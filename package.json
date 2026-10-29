@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "check:public-bundle": "node --experimental-strip-types --no-warnings scripts/check-public-bundle.mjs dist",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

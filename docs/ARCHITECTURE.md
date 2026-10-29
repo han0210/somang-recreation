@@ -393,6 +393,15 @@ participant phones ──> participant-join function (name match, device token) 
 | Participant join | Operator toggles boarding | `participant-join` function; operator boarding kept as a correction tool |
 | Roster and ranking | Participants only | Unchanged; the operator is never added |
 
+### 14.6.1 O1 status (2026-10-29)
+
+- Done in local mode:
+  - Vite multi-page build: `operator/index.html` → `/operator/` and `display/index.html` → `/display/`.
+  - `/display` receives only `PublicView` messages through `src/sync/publicChannel.ts`. Its `PublicTransport` interface is the adapter boundary that a Supabase Realtime transport replaces.
+  - `/operator` publishes through `src/operator/connectPublisher.ts`.
+  - Legacy `#/host` and `#/projector` redirect to the new pages.
+- Not yet secure: the operator and dev-menu bundles (`HostPanel` chunk) still contain answers and are downloadable from the same host. `/operator` has no authentication. Synchronization works only between windows of one browser.
+
 ### 14.7 Stage 3 state (added 2026-10-29)
 
 - Stage 3 is a stage with `mode: 'escape'` in the same event log. There is no separate scoring engine.

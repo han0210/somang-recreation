@@ -459,7 +459,7 @@ Decision: ✅ Option A, dedicated operator observer mode (`ARCHITECTURE.md` Sect
 
 | Step | Dates | Work | Done when |
 |---|---|---|---|
-| O1 | Oct 31 | Split pages: `/operator`, `/display`, participant page (Vite multi-page); the display consumes `PublicView` only | Display bundle contains no question data (TC-073) |
+| O1 | Oct 31 | Split pages: `/operator`, `/display`, participant page (Vite multi-page); the display consumes `PublicView` only | ✅ Done 2026-10-29 for `/operator` and `/display` (local mode). The participant page moves to O5. `/display` bundle check passes; answers remain in the operator and dev-menu bundles until O2–O3 |
 | O2 | Oct 31–Nov 1 | Backend schema: sessions, events (unique session + seq, unique session + `commandId`), public state, operator-only question content, participants | Constraints tested |
 | O3 | Nov 1–2 | Operator sign-in and `game-command` function reusing `engine.ts`; role check on every command | TC-007–010, TC-069, TC-071–072 pass |
 | O4 | Nov 2–3 | Realtime subscriptions for `/operator` and `/display`; restore on refresh; sync status | TC-074–076 pass |

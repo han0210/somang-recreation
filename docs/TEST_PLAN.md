@@ -426,6 +426,8 @@ Participant and display connections calling the command endpoint or writing to b
 
 Before a reveal, the display's network messages, stored state, and JavaScript bundle contain no answers, correct options, or crossword letters; after the reveal only the revealed content appears.
 
+Status (2026-10-29): bundle part automated by `npm run check:public-bundle` (passes for `/display`) and `src/display/importBoundary.test.ts`. Network and server parts are pending the backend.
+
 ### TC-074 — Real-Time Synchronization
 
 `/operator` and `/display` in two different browsers (and on two devices) show the same state within one second after each command.

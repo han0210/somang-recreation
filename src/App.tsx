@@ -1,5 +1,7 @@
 /**
- * 해시 라우팅: #/host(진행자) · #/projector(프로젝터) · #/demo(한 화면 데모) · 기본(메뉴)
+ * 개발용 메뉴·디자인 데모 페이지 (해시 라우팅).
+ * 실제 행사 화면은 별도 페이지다: 운영자 /operator/ · 공개 화면 /display/ (O1).
+ * 예전 주소 #/host, #/projector는 새 페이지로 이동시킨다.
  * 라우터 라이브러리 없이 해시만 쓰는 이유: 정적 호스팅/로컬 파일 어디서든 새로고침해도 동작하도록.
  */
 import { useEffect, useMemo, useState } from 'react';
@@ -12,7 +14,7 @@ import { DesignV2 } from './design2/DesignV2';
 import { TrainDemo } from './design3/TrainDemo';
 import { HostPanel } from './host/HostPanel';
 import { ProjectorScreen } from './projector/ProjectorScreen';
-import { createHostStore, createViewerStore } from './shared/gameStore';
+import { createHostStore } from './shared/gameStore';
 
 function useHashRoute(): string {
   const [hash, setHash] = useState(window.location.hash);
@@ -24,21 +26,10 @@ function useHashRoute(): string {
   return hash.replace(/^#\/?/, '');
 }
 
-function HostPage() {
-  const store = useMemo(() => createHostStore(GAME_CONTEXT), []);
-  return <HostPanel store={store} ctx={GAME_CONTEXT} />;
-}
-
-function ProjectorPage() {
-  const source = useMemo(() => createViewerStore(GAME_CONTEXT), []);
-  return (
-    <>
-      <ProjectorScreen source={source} />
-      <button className="fullscreen-btn" onClick={() => void document.documentElement.requestFullscreen?.()}>
-        전체화면
-      </button>
-    </>
-  );
+/** 예전 해시 주소를 새 페이지로 이동 */
+function Redirect({ to }: { to: string }) {
+  useEffect(() => window.location.replace(to), [to]);
+  return null;
 }
 
 function DemoPage() {
@@ -59,16 +50,16 @@ function Menu() {
       <a href="#/design2">STAGE 1 디자인 시안 v2</a>
       <a href="#/design">디자인 데모 (배경·효과 비교)</a>
       <a href="#/demo">한 화면 데모 (프로젝터 + 진행자)</a>
-      <a href="#/host">진행자 화면 (노트북)</a>
-      <a href="#/projector">프로젝터 화면 (TV)</a>
+      <a href="./operator/">운영자 화면 /operator (노트북)</a>
+      <a href="./display/">공개 화면 /display (프로젝터)</a>
     </div>
   );
 }
 
 export function App() {
   const route = useHashRoute();
-  if (route === 'host') return <HostPage />;
-  if (route === 'projector') return <ProjectorPage />;
+  if (route === 'host') return <Redirect to="./operator/" />;
+  if (route === 'projector') return <Redirect to="./display/" />;
   if (route === 'demo') return <DemoPage />;
   if (route === 'design') return <DesignDemo />;
   if (route === 'chibi') return <ChibiPreview />;
