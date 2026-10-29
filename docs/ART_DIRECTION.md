@@ -121,6 +121,8 @@ Visual characteristics:
 - Railway and station elements
 - Calm, welcoming atmosphere
 
+Approved reference (2026-10-29): `design-references/stage1/stage1-approved.png`. Sky, castle walls, and forest stay restrained behind a central crossword board on a stone frame. Two stone tower columns with arched windows hold the participant cards. Wooden and blue plates form the HUD. A small decorative train runs on the bottom rail.
+
 ### Stage 2 — Library of Memories
 
 **Status:** ✅ Theme confirmed
@@ -131,7 +133,9 @@ Visual characteristics:
 - Bookshelves and ancient books
 - Warm lantern lighting
 - Glowing books and memory-themed objects
-- Question presentation through a book-like interface
+- ~~Question presentation through a book-like interface~~ (superseded on 2026-10-29)
+
+Approved reference (2026-10-29): `design-references/stage2/stage2-approved.png`. A dim blue library stage with bookshelves, wall lamps, and spotlights forms a quiz-show set. It has a large central question board, blue and magenta group banners with open-book emblems, and two rows of five quiz desks per side, each with a name plate and an EXP counter.
 
 ### Stage 3 — Not Finalized (working name: Final Destination)
 
@@ -286,3 +290,21 @@ Rules:
 5. Do not store original participant photographs in Git. Only approved, derived pixel art may be committed.
 6. Do not replace, overwrite, or re-export an approved design reference without explicit user approval.
 7. If a required reference image is missing, report it. Do not generate a replacement automatically.
+
+### Design status vs implementation status (2026-10-29)
+
+| Element | Design | Implementation |
+|---|---|---|
+| Stage 1 composition (crossword, side towers, HUD) | ✅ Approved reference | Not started |
+| Stage 2 composition (quiz board, banners, desks) | ✅ Approved reference | Not started |
+| Personalized character art | ⏳ `design-references/characters/` has no approved file yet | Generated placeholders (`src/art/chibi.ts`) |
+| Stage 3 | ⏳ Undecided | Prototype only |
+
+Preserve in implementation:
+
+- Original high-quality 2D pixel art
+- The approved screen composition
+- Readable Korean quiz text, validated on the event display (the bundled Galmuri fonts; any new font requires approval)
+- Personalized characters on the left and right
+- Calm backgrounds that do not compete with the question
+- Minimal effects: one short EXP effect on the recipient, a level-up effect only when a level changes, no screen flashes

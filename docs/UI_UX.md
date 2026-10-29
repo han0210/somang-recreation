@@ -112,6 +112,8 @@ Recommended layout:
 +------------------------------------------+
 ```
 
+Stage 1 and Stage 2 operator screens are specified in Section 13.3.
+
 ### Critical Behavior
 
 - One click on an eligible participant awards EXP.
@@ -284,3 +286,75 @@ The operator should not need to wait for optional decorative effects before rega
 ## 12. Implementation Status
 
 🛠 Current screen layouts and visual assets require verification against the project codebase.
+
+## 13. Stage 1 and Stage 2 Screens (added 2026-10-29)
+
+Approved references: `design-references/stage1/stage1-approved.png` and `design-references/stage2/stage2-approved.png`. Build every element as an independent, state-driven component and keep the approved composition (`ART_DIRECTION.md` Section 13).
+
+### 13.1 Screen D-06 — Stage 1 Crossword (projector)
+
+**Design:** ✅ Approved · **Implementation:** Not started
+
+Composition (left to right): Brothers column · crossword area · Sisters column.
+
+- Top HUD: title plate "소망부 구원열차", stage plate "STAGE 1 · 기도의 숲", progress (revealed entries / total entries, with bar), informational timer.
+- Clue card above the board: entry label (for example "가로 3번") and clue text. Empty-state text while no entry is selected.
+- Crossword board: numbered cells, blocked cells, selected-entry highlight, revealed letters that stay visible.
+- Bottom strip: replaces the mockup's answer-input bar with a non-interactive status strip (🟡 proposal: selected entry, or "정답!" after confirmation). No input fields or buttons.
+- Side columns: participant cards (character, name, level, EXP progression).
+- Small decorative Salvation Train on the bottom rail (✅ in the reference; its behavior depends on decision D1).
+
+### 13.2 Screen D-07 — Stage 2 Quiz Show (projector)
+
+**Design:** ✅ Approved · **Implementation:** Not started
+
+- Top HUD: title plate, stage plate "STAGE 2 · 기억의 도서관", progress (question number / stage total), informational timer.
+- Group banners: "형제" left, "자매" right (display labels only; the mockup's member counts are shown, no team score).
+- Central question board: category tag, question text, four numbered option cards. After the reveal the correct option is highlighted and the others are dimmed.
+- Seats: two rows of five per side; each seat shows character, name, level, and an EXP counter.
+- ⏳ Photograph questions: layout pending decision D3.
+
+### 13.3 Operator screens for Stages 1 and 2
+
+**Design:** 🟡 Proposed · **Implementation:** Not started
+
+O-04 Stage 1 control:
+
+- Entry list grouped by direction (number, direction, answer length, revealed state) and a small board preview.
+- Selecting an entry shows its clue and the prepared answer to the operator only.
+- [정답 확인] confirms the answer and reveals the cells.
+- Participant grid split into left and right groups for one-click awards; Undo always visible.
+- [다음 단계] moves from Stage 1 to the next stage; it is disabled while a confirmation is pending.
+
+O-05 Stage 2 control:
+
+- Current question, four options, and the correct option marked for the operator only.
+- [정답 공개], participant grid, Undo, [다음 문제].
+
+Shared:
+
+- Timer controls: restart and stop (display only).
+- The operator screen is never shown on the projector.
+
+### 13.4 Display group layout and overflow (🟡 proposal for review)
+
+Each side is laid out independently, in roster order (`displayOrder`). Groups are never mixed.
+
+| Participants on one side | Stage 1 columns | Stage 2 seats |
+|---|---|---|
+| 1–10 | 2 columns × 5 rows (approved) | 2 rows × 5 seats (approved) |
+| 11–15 | 3 columns × 5 rows; cards about two-thirds as wide; the column panel widens into the side margin, the board keeps its size | 3 rows × 5 seats; seats about 80% as tall |
+| 16–20 | 4 columns × 5 rows, compact cards (bust, name, level only); requires a real-display readability test | 4 rows × 5 seats, compact; requires a readability test |
+
+- Unused slots on a smaller side are hidden; the column frame keeps its size so the composition stays stable.
+- If the final roster has at most ten per side, only the approved layout is needed. The roster split is needed by Nov 2 (`DEVELOPMENT_PLAN.md` Section 16.3).
+
+### 13.5 Status summary
+
+| Item | Design status | Implementation status |
+|---|---|---|
+| D-06 Stage 1 crossword projector | ✅ Approved reference | Not started |
+| D-07 Stage 2 quiz show projector | ✅ Approved reference | Not started |
+| O-04 / O-05 operator controls | 🟡 Proposed | Not started |
+| Overflow layout (>10 per side) | 🟡 Proposed | Not started |
+| Current production projector | — | 🛠 Bus scene (`src/projector/*`), to be replaced |

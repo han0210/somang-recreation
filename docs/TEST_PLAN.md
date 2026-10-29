@@ -77,6 +77,8 @@ The answer remains hidden before the operator reveals it.
 
 The operator can enter and modify the answer as permitted by the current phase.
 
+Since 2026-10-29 this applies to live-entered questions. Stages 1 and 2 use prepared answers (TC-051, TC-055).
+
 ### TC-014 — Answer Reveal
 
 The official answer becomes visible only after an authorized reveal command.
@@ -292,7 +294,9 @@ Confirmed dates: release candidate and feature freeze on 2026-11-12, full rehear
 | Oct 31–Nov 1 | Backend authorization and concurrency tests | TC-007–011, TC-018–019, TC-021 |
 | Nov 2–3 | Joining, reconnection, 20 simulated clients, stale messages | TC-001–006, TC-031–036 |
 | Nov 4–5 | Train scene and real-display readability | TC-024–028, TC-037–043, TC-047–048 |
-| Nov 6–8 | Stage content and results | TC-029, TC-044–046, ranking checks |
+| Oct 30–31 | Stage engine and content modules (unit) | TC-049–053, TC-055–056, TC-060–062 |
+| Nov 3–7 | Stage 1 and Stage 2 screens | TC-054, TC-057–059, TC-063 |
+| Nov 6–8 | Stage content and results | TC-029, TC-044–046, ranking checks, content validator on real data |
 | Nov 9 | Animation-failure and recovery tests | TC-030, TC-034–036 |
 | Nov 10 | Full automated end-to-end run; real phones on the venue-like network | All P0 cases |
 | Nov 11 | Mini rehearsal with the operator and a few participants | Section 11 steps 1–12 |
@@ -311,3 +315,67 @@ Rules after the feature freeze:
 🛠 These are planned test cases.
 
 No test result should be marked as passed until it has been executed against the actual application and its result recorded.
+
+## 16. Stage 1 and Stage 2 Tests (added 2026-10-29)
+
+All cases below are planned; none has been run. Unit cases use TDD (test first).
+
+### TC-049 — Crossword Data Validation (unit)
+
+Invalid puzzles are rejected: an entry outside the grid, conflicting letters at a shared cell, duplicate number and direction, two numbers on one start cell, duplicate question IDs, an empty answer.
+
+### TC-050 — Entry Selection (unit)
+
+`SELECT_QUESTION` succeeds for an unrevealed entry of the current stage and fails for a revealed entry, another stage's question, or an unknown ID.
+
+### TC-051 — Answer Confirmation (unit)
+
+Confirming an entry adds it to the revealed set, does not award EXP, and does not change the selection or stage.
+
+### TC-052 — Hidden Crossword Letters (unit)
+
+The public crossword view contains no letters of unrevealed entries; shared cells show a letter only if a revealed entry covers them.
+
+### TC-053 — Reveal Persistence (unit)
+
+Replaying the event log restores every revealed entry; the reveals stay until Stage 1 ends.
+
+### TC-054 — Reveal Persistence on Reload (integration)
+
+Reloading the projector and the operator screen keeps the revealed cells, the selection, and the progress count.
+
+### TC-055 — Hidden Correct Option (unit)
+
+The public Stage 2 view contains all four options but not the correct option before the reveal.
+
+### TC-056 — Multiple-Choice Reveal (unit)
+
+The reveal exposes the correct option, does not award EXP, and does not advance.
+
+### TC-057 — Shared Scoring (unit and integration)
+
+An award, a duplicate attempt, and an Undo behave identically for a crossword entry and a multiple-choice question; levels and ranking match on every screen.
+
+### TC-058 — No Operator Controls on the Projector
+
+The Stage 1 and Stage 2 projector screens contain no input fields or operator buttons.
+
+### TC-059 — Display Groups
+
+Rosters of 10/10, 6/12, 12/6, and 0/8 render each participant on its own side with character, name, level, and EXP. Nobody is moved to the other side. No team totals appear.
+
+### TC-060 — Individual Ranking (unit)
+
+`displayGroup` has no effect on ranking or levels.
+
+### TC-061 — Informational Timer (unit)
+
+When the timer reaches zero, nothing changes except the timer display: no EXP change, no rejected award, no question advance.
+
+### TC-062 — Stage Transition (unit)
+
+`START_STAGE` accepts only the next stage; Stage 1 starts with no selection; Stage 2 starts with its first question; awards from Stage 1 remain.
+
+### TC-063 — Approved Composition (visual)
+
+Screenshots of the Stage 1 and Stage 2 screens at 1920×1080 are compared side by side with the approved references for element placement, proportions, and hierarchy. Readable Korean text from the back of the room.

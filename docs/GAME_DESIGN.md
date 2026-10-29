@@ -44,6 +44,8 @@ The game combines personal progression with a shared journey, encouraging fellow
 - Participants do not directly move or control characters.
 - Participants receive EXP when selected by the operator.
 - Individual levels and EXP persist during the session.
+- ✅ (2026-10-29) Each participant belongs to one display group: left ("형제" / Brothers) or right ("자매" / Sisters). Internally this is the neutral field `displayGroup: 'left' | 'right'`.
+- ✅ (2026-10-29) Display groups only decide where a participant appears on screen. The game is an individual competition: there are no team scores, team rankings, team rewards, or team victory conditions.
 
 ### 🟡 Proposed
 
@@ -70,6 +72,8 @@ The game combines personal progression with a shared journey, encouraging fellow
 13. The next question begins after arrival.
 
 The train must never advance automatically after an EXP award.
+
+⚠ **Conflict pending decision (2026-10-29):** Steps 1, 5, 12, and 13 describe a train stop and departure for every question and an answer typed by the operator. The approved Stage 1 and Stage 2 screens show participants in left and right columns instead of train carriages, and Stage 1 and Stage 2 answers come from prepared content that the operator confirms or reveals. The stage-specific flows in Section 6 apply to Stages 1 and 2. The role of the train during Stages 1 and 2 is decision D1 in `DEVELOPMENT_PLAN.md` Section 18.4. Until D1 is decided, the operator-controlled departure requirement stays in force.
 
 ## 5. Train and Progression
 
@@ -100,56 +104,79 @@ The final carriage count and camera layout require a 20-participant readability 
 
 ### Stage 1 — Forest of Prayer
 
-**Status:** ✅ Confirmed
+**Status:** ✅ Confirmed (gameplay updated 2026-10-29)
 
-**Theme:** Bright forest and railway environment
+**Theme:** Bright forest, sky, and castle walls around a railway
 
-**Primary Activity:** Name and initial-letter quizzes
+**Visual reference:** `design-references/stage1/stage1-approved.png` — ✅ approved design · 🛠 not implemented
 
-Participants identify names from prayer-request-related material approved for use in the event.
+**Primary Activity:** Numbered crossword puzzle
 
-Potential presentation methods:
+Confirmed flow:
 
-- Korean initial consonants
-- Partial name reveals
-- Progressive hints
-- Text-based word puzzles
+1. The crossword board is displayed with numbered entries.
+2. A participant verbally chooses a number and direction (for example, "가로 3번").
+3. The operator selects that entry on the operator screen.
+4. The entry's clue is displayed on the projector.
+5. The participant answers verbally.
+6. The operator confirms the correct answer.
+7. The entry's cells are revealed and stay visible for the rest of the stage.
+8. The operator clicks the participant who answered correctly to award EXP.
 
-The operator controls answer entry, reveal, and EXP awards.
+Rules:
 
-🛠 **Preserved (pending verification):** the existing name-masking behavior is documented in `RULES.md` Section 9.
+- The board is built from manually prepared puzzle data: word positions, directions, answers, and clues. Automatic puzzle generation is not allowed.
+- The approved mockup is a visual reference only. Its grid, numbers, and clue text are not puzzle content.
+- EXP, levels, ranking, duplicate prevention, and Undo use the shared engine. Stage 1 has no separate scoring.
+- Operator controls never appear on the projector.
 
-**Privacy requirement:** Only approved names or consented material may be used. Sensitive prayer details must not be displayed.
+**Superseded (2026-10-29):** Name and initial-consonant quizzes are no longer the Stage 1 activity. 🛠 The name-masking code stays in the repository (`RULES.md` Section 9) but is not used by Stage 1. Removing it requires approval.
+
+**Privacy requirement:** Clues and answers use approved content only. Sensitive prayer details must not be displayed.
 
 ### Stage 2 — Library of Memories
 
-**Status:** ✅ Confirmed
+**Status:** ✅ Confirmed (gameplay updated 2026-10-29)
 
-**Theme:** A magical library inspired by memories and shared experiences
+**Theme:** A library-themed quiz show
 
-**Primary Activity:** Quizzes about the Somang department, church, members, and shared events.
+**Visual reference:** `design-references/stage2/stage2-approved.png` — ✅ approved design · 🛠 not implemented
 
-Supported question categories:
+**Primary Activity:** Four-option multiple-choice quiz show with a speed-quiz atmosphere
 
-- Somang department events
-- Church-related knowledge
+Question topics:
+
+- Somang department events and history
+- Church activities
 - Members and their activities
 - Shared memories
-- Event photographs
-- Historical moments from the department
 
-Supported content:
+Confirmed flow:
 
-- Text questions
-- Images
-- Clues
-- Operator-entered answers
+1. The question and four numbered options appear in the central panel.
+2. Participants raise their hands and answer verbally.
+3. The operator reveals the correct option.
+4. The operator clicks each correct participant to award EXP.
+5. The operator moves to the next question.
 
-### 🟡 Proposed Presentation
+Rules:
 
-A large magical book opens to reveal the current question or an associated image.
+- The timer is informational only. It causes no penalties, no time-based EXP bonuses, and no automatic advancement.
+- Questions use shared, recognizable experiences rather than private information or facts known only to small friendship groups.
+- ⏳ Photograph questions (`FUNCTIONS.md` FR-019) remain confirmed for Stage 2, but the approved reference has no image area. The image layout is decision D3 in `DEVELOPMENT_PLAN.md` Section 18.4.
 
-Questions should emphasize recognizable shared experiences rather than private information or facts known only to small friendship groups.
+**Superseded (2026-10-29):** The earlier 🟡 "large magical book" presentation proposal is replaced by the approved quiz-show composition.
+
+### Shared Screen Layout for Stages 1 and 2
+
+**Status:** ✅ Confirmed (2026-10-29)
+
+- Brothers are shown on the left and Sisters on the right.
+- The approved layout shows up to ten participants per side.
+- Each participant has an individual character, name, level, and progression (EXP) display.
+- Uneven group sizes are allowed. Groups are never mixed automatically to balance the sides.
+- 🟡 A layout for more than ten participants on one side is proposed in `UI_UX.md` Section 13.4 and requires review.
+- The approved screens are implemented as independent components, not as a flattened background image (`ART_DIRECTION.md` Section 13).
 
 ### Stage 3 — Not Finalized
 

@@ -100,9 +100,11 @@ The current question appears on the projector when the train arrives. The questi
 
 ### FR-008 — Operator Answer Entry
 
-**Status:** ✅ Confirmed
+**Status:** ✅ Confirmed for live-entered questions (FR-020); replaced by prepared answers in Stages 1 and 2 (latest decision, 2026-10-29)
 
 The operator enters the answer after the question is displayed and participants respond verbally.
+
+In Stage 1 the operator confirms the prepared answer of the selected crossword entry (FR-029). In Stage 2 the operator reveals the prepared correct option (FR-031). 🟡 Proposed: the operator may correct a prepared Stage 2 answer before the reveal if the content contains a mistake.
 
 **Acceptance Criteria**
 
@@ -292,7 +294,7 @@ The exact drawing or prize allocation policy requires approval.
 
 ### FR-027 — Stage 1 Name Masking
 
-**Status:** 🛠 Preserved (pending verification)
+**Status:** 🛠 Preserved code; no longer used by Stage 1 (Stage 1 became a crossword on 2026-10-29). Removal requires approval.
 
 Name-guessing questions hide part of the approved name and reveal it progressively through hints. The exact behavior is documented in RULES.md Section 9.
 
@@ -339,6 +341,9 @@ Do not build these without further approval:
 - Automatic verbal-answer recognition
 - Unapproved Stage 3 boss mechanics
 - Unapproved EXP bonuses or penalties
+- Automatic crossword puzzle generation
+- Team scores, team rankings, team rewards, or team victory conditions
+- Timer-driven penalties, bonuses, or question advancement
 
 ## 10. Implementation Verification
 
@@ -379,3 +384,142 @@ Method: code inspection, unit tests (`npm test`), and earlier browser screenshot
 | FR-025 Operator recovery | Partial | Reset and Undo only |
 | FR-026 Read-only projector | Partial | Projector has no controls; routes have no access control |
 | FR-027 Name masking | Implemented (local) | Unit-tested |
+
+## 11. Stage 1 and Stage 2 Requirements (added 2026-10-29)
+
+Each requirement lists two separate statuses: **Design** (is the behavior or visual approved?) and **Implementation** (does the repository have it?). None of these requirements is implemented yet.
+
+### FR-028 — Crossword Puzzle Data
+
+**Design:** ✅ Confirmed · **Implementation:** Not started
+
+Stage 1 uses one manually prepared puzzle: grid size, and for every entry its number, direction, start cell, answer, and clue.
+
+**Acceptance Criteria**
+
+- The board is rendered only from prepared puzzle data; nothing is generated automatically.
+- A validation step rejects invalid data before the event (out-of-bounds entries, conflicting letters at a shared cell, duplicate number and direction, different numbers on one start cell).
+- Each answer cell holds one Hangul syllable (or one character).
+- The approved mockup is never used as a source of answers or cell positions.
+
+### FR-029 — Crossword Entry Selection and Confirmation
+
+**Design:** ✅ Confirmed · **Implementation:** Not started
+
+**Acceptance Criteria**
+
+- The operator selects an entry by number and direction.
+- The projector highlights the selected cells and shows the clue with a label such as "가로 3번".
+- Answer letters are not in the public data before confirmation.
+- Confirming reveals the entry's cells; the confirmation does not award EXP or advance the game.
+- Awarding EXP uses FR-010–FR-013 with the entry as the question.
+
+### FR-030 — Persistent Crossword Reveals
+
+**Design:** ✅ Confirmed · **Implementation:** Not started
+
+**Acceptance Criteria**
+
+- Revealed entries stay visible until the end of Stage 1.
+- Reveals are restored after a projector or operator reload.
+- Progress shows revealed entries out of total entries.
+
+### FR-031 — Stage 2 Multiple-Choice Questions
+
+**Design:** ✅ Confirmed · **Implementation:** Not started
+
+**Acceptance Criteria**
+
+- Each question has a prompt, exactly four numbered options, and one correct option.
+- The four options are visible from the start; the correct option is not in the public data before the reveal.
+- The reveal highlights the correct option and does not award EXP or advance the game.
+- ⏳ Photograph questions: layout pending decision D3.
+
+### FR-032 — Participant Display Groups
+
+**Design:** ✅ Confirmed · **Implementation:** Not started
+
+**Acceptance Criteria**
+
+- Every participant has `displayGroup: 'left' | 'right'` in the prepared roster.
+- Left is labeled "형제" and right "자매"; the labels are display text only.
+- Each participant shows an individual character, name, level, and EXP progression.
+- Uneven group sizes render without moving anyone to the other side.
+- No team totals, team rankings, or team results exist anywhere.
+- 🟡 More than ten on one side uses the overflow layout in `UI_UX.md` Section 13.4 after review.
+
+### FR-033 — Informational Timer
+
+**Design:** ✅ Confirmed (informational only) · 🟡 start behavior and duration proposed · **Implementation:** Not started
+
+**Acceptance Criteria**
+
+- The timer is shown in the HUD for Stages 1 and 2.
+- Reaching zero changes only the timer display.
+- The timer never changes EXP, never blocks an award, and never advances a question.
+- After a reload the timer shows the same remaining time (it is derived from a recorded start time).
+
+### FR-034 — Projector Without Operator Controls
+
+**Design:** ✅ Confirmed · **Implementation:** Not started for the new stage screens (the current projector has no controls)
+
+**Acceptance Criteria**
+
+- The Stage 1 and Stage 2 projector screens contain no input fields or operator buttons.
+- The answer-input area shown in the Stage 1 mockup is not reproduced on the projector.
+
+### FR-035 — Shared Scoring Across Stages
+
+**Design:** ✅ Confirmed · **Implementation:** Engine exists; stage integration not started
+
+**Acceptance Criteria**
+
+- Stages 1 and 2 use the same commands for awards and Undo.
+- Duplicate prevention works per participant per question (crossword entry or multiple-choice question).
+- Levels and ranking are identical on every screen.
+
+## 12. Stage 1 and Stage 2 Data Models (🟡 proposed for implementation)
+
+```ts
+type CrosswordDirection = 'across' | 'down';
+
+interface CrosswordEntry {
+  questionId: QuestionId;      // links the entry to the engine's question record
+  number: number;              // number printed in the start cell
+  direction: CrosswordDirection;
+  row: number;                 // 0-based start cell
+  col: number;
+  answer: string;              // one syllable per cell, no spaces
+  clue: string;
+  difficulty: Difficulty;      // selects the EXP amount
+}
+
+interface CrosswordPuzzle {
+  id: string;
+  stageId: 1;
+  rows: number;
+  cols: number;
+  entries: CrosswordEntry[];
+}
+
+interface ChoiceQuestion {
+  id: QuestionId;
+  stageId: 2;
+  kind: 'choice';
+  prompt: string;
+  options: [string, string, string, string];
+  correctOption: 1 | 2 | 3 | 4;
+  difficulty: Difficulty;
+  imageUrl?: string;           // pending decision D3
+}
+
+interface Participant {
+  // existing fields …
+  displayGroup: 'left' | 'right';
+  displayOrder: number;        // position inside its group
+}
+```
+
+- Crossword entries are converted into engine questions (`kind: 'crossword'`, prompt = clue), so awards, duplicate prevention, and Undo need no new scoring code.
+- The public crossword view contains cell shapes and numbers for all entries but letters only for revealed entries.
+- Game state gains `stageId`, `currentQuestionId` (null while the Stage 1 board waits for a selection), `revealedQuestionIds`, and a display-only `timer`. See `DEVELOPMENT_PLAN.md` Section 18.2.

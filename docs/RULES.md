@@ -80,6 +80,8 @@ The game must not advance automatically after an EXP award.
 
 🛠 Implementation gap: the current code has no answer-entry field. Answers are pre-registered in `src/data/questions.ts` and only revealed by the operator. The confirmed rule is that the operator enters the answer after the question is displayed. Pre-filling an editable answer from prepared question data is a 🟡 proposal, not an approved rule.
 
+**Stages 1 and 2 (✅ latest decision, 2026-10-29):** answers come from prepared content. In Stage 1 the operator confirms the prepared answer of the selected crossword entry. In Stage 2 the operator reveals the prepared correct option. Typed operator answer entry (FR-008) remains for live-entered questions (FR-020). Steps 1, 11, and 12 (train arrival and departure per question) are subject to decision D1 (`DEVELOPMENT_PLAN.md` Section 18.4).
+
 ## 6. EXP Award Rules
 
 ### ✅ Confirmed
@@ -145,16 +147,34 @@ Existing behavior in `src/game/ranking.ts` (`rankParticipants`):
 
 This behavior was requested by the project owner during earlier planning and is kept until it is re-reviewed together with the award policy (Section 11).
 
+### ✅ Individual competition (2026-10-29)
+
+- Ranking is individual only.
+- Display groups (left "형제", right "자매") never affect EXP, levels, or ranking.
+- There are no team scores, team rankings, team rewards, or team victory conditions.
+
 ## 9. Stage Rules
 
 ### Stage 1 — Forest of Prayer
 
-#### ✅ Confirmed
+#### ✅ Confirmed (2026-10-29)
 
-- Name-guessing and Korean initial-consonant questions.
-- Only approved names may be used. Sensitive prayer details must not be displayed.
+- Stage 1 is a numbered crossword puzzle built from manually prepared puzzle data (positions, directions, answers, clues). Automatic generation is not allowed.
+- A participant verbally chooses a number and direction. The operator selects that entry, and its clue is displayed.
+- The participant answers verbally. The operator confirms the correct answer.
+- Confirming reveals the entry's cells, which stay visible for the rest of the stage, including after reloads.
+- The operator clicks the correct participant to award EXP. Each crossword entry is one question for duplicate prevention and Undo.
+- Only approved content may be used. Sensitive prayer details must not be displayed.
 
-#### 🛠 Preserved (pending verification) — Name masking
+#### 🟡 Proposed
+
+- An entry that is already revealed cannot be selected again.
+- Selecting an entry has no scoring effect; the timer it may start (decision D4) is informational only.
+- An operator correction command for a wrongly confirmed entry (decision D5).
+
+#### 🛠 Preserved code, not used by Stage 1 — Name masking
+
+Since 2026-10-29 Stage 1 is a crossword. The behavior below remains in `src/game/mask.ts` and is supported by the engine for `name` questions, but no Stage 1 content uses it. Removing it requires approval.
 
 Existing behavior in `src/game/mask.ts`:
 
@@ -167,11 +187,23 @@ Existing behavior in `src/game/mask.ts`:
 
 ### Stage 2 — Library of Memories
 
-#### ✅ Confirmed
+#### ✅ Confirmed (2026-10-29)
 
-- Somang department, church, member, and shared-memory questions.
-- Text and photograph-based questions.
-- Questions must use shared, recognizable experiences rather than private information.
+- Four-option multiple-choice questions about Somang, church activities, members, and shared memories.
+- Participants raise their hands and answer verbally.
+- The operator reveals the correct option. The correct option is never visible on the projector before the reveal.
+- The operator awards EXP by clicking each correct participant.
+- Questions use shared, recognizable experiences rather than private information.
+- ⏳ Photograph-based questions remain confirmed; their layout is decision D3.
+
+### Shared rules for Stages 1 and 2
+
+#### ✅ Confirmed (2026-10-29)
+
+- The operator alone starts the game, selects or advances questions, confirms and reveals answers, and awards EXP.
+- One scoring path: the existing EXP, level, ranking, duplicate-prevention, and Undo logic. No stage has its own scoring engine.
+- The timer is informational only: no automatic penalties, no time-based EXP bonuses, no automatic question advancement.
+- Game state persists across reloads.
 
 ### Stage 3 — Not finalized
 
@@ -218,3 +250,8 @@ Existing behavior in `src/game/mask.ts`:
 - Participant-side scoring or progression actions
 - Unapproved Stage 3 boss mechanics
 - Unapproved EXP bonuses or penalties
+- Team scores, team rankings, team rewards, or team victory conditions
+- Automatic crossword puzzle generation
+- Timer-based penalties, time bonuses, or automatic advancement
+- Operator controls on the projector screen
+- Using design reference images as flattened gameplay backgrounds

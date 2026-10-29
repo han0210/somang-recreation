@@ -71,13 +71,16 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 - Names are matched to pre-created personalized characters.
 - Only the operator starts the game.
 - Participants answer questions verbally after raising their hands.
-- The question is displayed before the operator enters the answer.
+- The question is displayed before the operator enters the answer (live-entered questions; Stages 1 and 2 use prepared answers since 2026-10-29).
 - The operator explicitly reveals the answer.
 - The operator clicks a participant to award EXP.
 - EXP awards can be undone, and duplicate awards are prevented.
-- The train departs only after the operator clicks Next Question.
-- Stage 1 is Forest of Prayer.
-- Stage 2 is Library of Memories.
+- The train departs only after the operator clicks Next Question (its role during Stages 1 and 2 is decision D1).
+- Stage 1 is Forest of Prayer: a numbered crossword built from manually prepared puzzle data (2026-10-29).
+- Stage 2 is Library of Memories: a four-option multiple-choice quiz show (2026-10-29).
+- Stages 1 and 2 show Brothers (left) and Sisters (right) as display groups only; the game is an individual competition with no team scoring (2026-10-29).
+- The timer is informational only (2026-10-29).
+- Approved visual references: `design-references/stage1/stage1-approved.png`, `design-references/stage2/stage2-approved.png`.
 - Stage 3 is not finalized.
 - Event date: 2026-11-14 (Sat). Development completion and feature freeze: 2026-11-12 (Thu). Full rehearsal: 2026-11-13 (Fri). See DEVELOPMENT_PLAN.md Section 16.
 - Release priorities P0 / P1 / P2 are defined in DEVELOPMENT_PLAN.md Section 14.
@@ -85,7 +88,7 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 ## Preserved Rules (pending verification)
 
 - Shared ranking for tied scores (RULES.md Section 8)
-- Existing participant name-masking behavior (RULES.md Section 9)
+- Existing participant name-masking code (RULES.md Section 9); no longer used by Stage 1
 
 ## Proposed, Not Finalized
 
@@ -107,6 +110,7 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 - Operator authentication approach
 - Final real-time backend
 - Number of questions per stage
+- Stage 1 and Stage 2 decisions D1–D6, including the train's role during stages (DEVELOPMENT_PLAN.md Section 18.4)
 
 ## Documentation Maintenance
 
@@ -123,6 +127,7 @@ Avoid duplicating complete requirements across every document. Use references to
 
 ## Change Log
 
+- 2026-10-29 — Stage 1 and Stage 2 requirements aligned: crossword and multiple-choice gameplay, display groups, informational timer; implementation plan in DEVELOPMENT_PLAN.md Section 18; new FR-028–FR-035 and TC-049–TC-063.
 - 2026-10-29 — Design references registered: `design-references/stage1/stage1-approved.png` and `design-references/stage2/stage2-approved.png` approved; reference rules added to ART_DIRECTION.md section 13 and CLAUDE.md section 8.
 - 2026-10-29 — Release schedule added: event Nov 14, freeze Nov 12, rehearsal Nov 13; priorities P0–P2; test and rehearsal schedule.
 - 2026-10-29 — Phase 0 alignment: RULES.md restored (truncated tail reconstructed) and added to this index; confirmed, preserved, proposed, and undecided items synchronized across documents; TRAIN_REVIEW.md translated to English.
