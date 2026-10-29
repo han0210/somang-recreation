@@ -1,3 +1,5 @@
+import type { EscapeCommand, EscapeEventBody, EscapeScript, EscapeState } from './escapeTypes';
+
 /**
  * 게임 도메인 타입 정의.
  * - 게임 상태는 "이벤트 로그"를 순서대로 적용(reduce)해서 계산한다.
@@ -51,8 +53,9 @@ export interface Question {
  * 스테이지 진행 방식.
  * - sequence: 등록 순서대로 한 문제씩 진행 (Stage 2 4지선다 등)
  * - select: 운영자가 스테이지 안의 문제를 골라 진행 (Stage 1 크로스워드)
+ * - escape: 협동 방탈출 (Stage 3, ctx.escape 대본으로 진행, 개인 EXP 없음)
  */
-export type StageMode = 'select' | 'sequence';
+export type StageMode = 'select' | 'sequence' | 'escape';
 
 export interface StageMeta {
   id: StageId;
@@ -73,6 +76,7 @@ export interface GameContext {
   questions: Question[];
   stages: StageMeta[];
   config: GameConfig;
+  escape?: EscapeScript; // Stage 3 대본 (escape 모드 스테이지가 있을 때)
 }
 
 export type Phase = 'lobby' | 'playing' | 'finished';
@@ -106,6 +110,7 @@ export interface GameState {
   exp: Record<ParticipantId, number>;
   grants: Grant[];
   timer: TimerState | null; // null = 기본 시간으로 멈춰 있음
+  escape: EscapeState | null; // Stage 3 진행 상태 (escape 스테이지 진입 시 생성)
   commandIds: Record<string, { seq: number; type: GameCommandBody['type'] }>; // 처리한 commandId (멱등성)
   lastSeq: number;
 }
@@ -127,7 +132,8 @@ export type GameCommandBody =
   | { type: 'START_TIMER' }
   | { type: 'PAUSE_TIMER' }
   | { type: 'RESET_TIMER'; durationMs?: number }
-  | { type: 'FINISH_GAME' };
+  | { type: 'FINISH_GAME' }
+  | EscapeCommand;
 
 /**
  * commandId: 네트워크 재전송 등으로 같은 명령이 두 번 와도 한 번만 처리하기 위한 고유 ID (선택).
@@ -137,11 +143,12 @@ export type GameCommand = GameCommandBody & { commandId?: string };
 /** 검증 시점에 계산해 이벤트에 고정하는 값이 있는 명령 */
 type DerivedEventBody =
   | { type: 'GRANT_EXP'; participantId: ParticipantId; questionId: QuestionId; amount: number }
-  | { type: 'START_GAME'; stageId: StageId; toQuestionId: QuestionId | null }
-  | { type: 'START_STAGE'; stageId: StageId; toQuestionId: QuestionId | null }
+  | { type: 'START_GAME'; stageId: StageId; toQuestionId: QuestionId | null; escape?: true }
+  | { type: 'START_STAGE'; stageId: StageId; toQuestionId: QuestionId | null; escape?: true } // escape: Stage 3 상태 생성
   | { type: 'NEXT_QUESTION'; toQuestionId: QuestionId | null }
   | { type: 'START_TIMER'; durationMs: number }
-  | { type: 'RESET_TIMER'; durationMs: number };
+  | { type: 'RESET_TIMER'; durationMs: number }
+  | Extract<EscapeEventBody, { type: 'ESCAPE_INVESTIGATE' | 'ESCAPE_SUBMIT_ANSWER' }>;
 
 /** 검증을 통과해 로그에 기록되는 이벤트 본문 */
 export type GameEventBody =

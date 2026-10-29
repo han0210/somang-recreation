@@ -1,0 +1,113 @@
+/**
+ * Stage 3 "사라진 종착역" 협동 방탈출 데이터 모델.
+ * 대본(EscapeScript)은 콘텐츠 데이터이고, 진행 상태(EscapeState)는 이벤트 로그로 계산된다.
+ * 대본에는 정답이 들어 있으므로 서버에서는 운영자 전용 데이터로 다룬다 (ARCHITECTURE.md 14.7).
+ */
+
+/** 12단계 흐름의 단계 종류: 이동 / 장애물 등장 / 조사 / 해결 / 엔딩 */
+export type EscapeStepKind = 'travel' | 'obstacle' | 'investigation' | 'resolution' | 'ending';
+
+export interface EscapeStep {
+  id: string;
+  kind: EscapeStepKind;
+  chapterId?: string; // obstacle·investigation·resolution 단계는 필수
+  title: string;
+  narration: string;
+}
+
+export interface EscapeChapter {
+  id: string;
+  order: 1 | 2 | 3;
+  title: string;
+  obstacle: string; // 화면에 보일 장애물 설명
+  difficultyLabel: string; // 예: 초급~중급
+}
+
+/** 조사 가능한 물건 (시계, 수첩, 시간표 …). 조사하면 evidenceIds의 단서가 공개된다 */
+export interface InvestigationObject {
+  id: string;
+  chapterId: string;
+  label: string;
+  evidenceIds: string[];
+}
+
+/**
+ * 단서 출처
+ * - story: 이야기 속 가상 단서 (역무원 수첩 등)
+ * - verified: 확인된 교회·멤버 자료 (sourceRef 필수)
+ * - placeholder: 확인 자료가 오기 전 임시 단서 (최종 대본에 남으면 안 됨)
+ */
+export type EvidenceOrigin = 'story' | 'verified' | 'placeholder';
+
+export interface EvidenceItem {
+  id: string;
+  chapterId: string;
+  objectId?: string; // 없으면 운영자가 직접 공개 (퍼즐 보상 등)
+  title: string;
+  content: string;
+  imageUrl?: string;
+  origin: EvidenceOrigin;
+  sourceRef?: string;
+}
+
+export type PuzzleType = 'code' | 'sequence' | 'ordering' | 'matching' | 'deduction';
+
+export interface EscapePuzzle {
+  id: string;
+  chapterId: string;
+  type: PuzzleType;
+  title: string;
+  prompt: string;
+  evidenceIds: string[]; // 풀이에 필요한 단서 (운영자·검증기용, 공개 화면에는 보내지 않음)
+  requiresPuzzleIds?: string[]; // 잠금 해제 조건: 먼저 풀어야 하는 퍼즐
+  acceptedAnswers: string[]; // 정규화 후 비교 (normalizeAnswer)
+  hints: string[]; // 운영자가 1단계씩 공개
+  solutionPath: string[]; // 풀이 단계 (검토·검증용)
+  required?: boolean; // 기본 true: 장애물 해결에 필요
+  major?: boolean; // 기본 true: 힌트 3개 이상 필요
+}
+
+export interface EscapeScript {
+  id: string;
+  title: string;
+  steps: EscapeStep[];
+  chapters: EscapeChapter[];
+  objects: InvestigationObject[];
+  evidence: EvidenceItem[];
+  puzzles: EscapePuzzle[];
+}
+
+export interface EscapeAttempt {
+  seq: number;
+  puzzleId: string;
+  answer: string;
+  correct: boolean;
+}
+
+/** Stage 3 진행 상태 (게임 상태의 일부) */
+export interface EscapeState {
+  stepIndex: number;
+  investigatedObjectIds: string[];
+  evidenceIds: string[]; // 공개된 단서 (발견 순서)
+  hintLevels: Record<string, number>; // 퍼즐별 공개된 힌트 수
+  attempts: EscapeAttempt[];
+  solvedPuzzleIds: string[];
+  revealedSolutionIds: string[]; // 운영자가 정답을 공개해 해결 처리한 퍼즐
+  activePuzzleId: string | null; // 공개 화면에 띄운 퍼즐
+}
+
+/** Stage 3 운영자 명령 */
+export type EscapeCommand =
+  | { type: 'ESCAPE_ADVANCE'; toStep: number }
+  | { type: 'ESCAPE_INVESTIGATE'; objectId: string }
+  | { type: 'ESCAPE_REVEAL_EVIDENCE'; evidenceId: string }
+  | { type: 'ESCAPE_SELECT_PUZZLE'; puzzleId: string }
+  | { type: 'ESCAPE_REVEAL_HINT'; puzzleId: string; level: number }
+  | { type: 'ESCAPE_SUBMIT_ANSWER'; puzzleId: string; answer: string }
+  | { type: 'ESCAPE_REVEAL_SOLUTION'; puzzleId: string };
+
+/** 검증 시점에 계산해 이벤트에 고정하는 값이 있는 Stage 3 이벤트 */
+export type EscapeEventBody =
+  | Exclude<EscapeCommand, { type: 'ESCAPE_INVESTIGATE' | 'ESCAPE_SUBMIT_ANSWER' }>
+  | { type: 'ESCAPE_INVESTIGATE'; objectId: string; evidenceIds: string[] } // 새로 공개되는 단서
+  | { type: 'ESCAPE_SUBMIT_ANSWER'; puzzleId: string; answer: string; correct: boolean }; // 제출 시점의 판정

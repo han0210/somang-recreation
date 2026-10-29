@@ -4,6 +4,7 @@
  * 핵심 규칙: 정답 공개 전에는 answer 및 마스킹 전 이름이 절대 포함되지 않는다.
  */
 import { currentQuestion, isAnswerRevealed, maxHintsFor, stageModeOf, stageQuestions } from './engine';
+import { type PublicEscapeView, toPublicEscape } from './escape';
 import { levelFromExp } from './level';
 import { createNameMask, renderMaskedName } from './mask';
 import { rankParticipants } from './ranking';
@@ -53,6 +54,7 @@ export interface PublicView {
   participants: PublicParticipant[]; // 좌석 순
   ranking: PublicParticipant[]; // 순위 순 (순위 대상만)
   boss: { hp: number; maxHp: number } | null;
+  escape: PublicEscapeView | null; // Stage 3 공개 상태 (정답·미공개 정보 제외)
 }
 
 const BOSS_STAGE = 3;
@@ -133,5 +135,6 @@ export function toPublicView(state: GameState, ctx: GameContext): PublicView {
     participants,
     ranking: participants.filter((p) => p.rank !== null).sort((a, b) => a.rank! - b.rank! || a.seat - b.seat),
     boss,
+    escape: state.escape && ctx.escape ? toPublicEscape(state.escape, ctx.escape) : null,
   };
 }
