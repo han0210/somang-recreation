@@ -243,8 +243,9 @@ A complete rehearsal should include:
 10. Advancing questions
 11. Recovering after a projector reload
 12. Recovering after a temporary connection failure
-13. Completing the approved final stage
-14. Displaying final results
+13. Completing the approved final stage (if Stage 3 is approved)
+14. Displaying final results and running the approved prize mechanism
+15. Starting the emergency fallback mode (only if approved, see DEVELOPMENT_PLAN.md Section 16.6)
 
 ## 12. Severity Levels
 
@@ -281,7 +282,31 @@ A release candidate must satisfy:
 - Acceptable projector readability
 - Complete end-to-end rehearsal
 
-## 14. Test Status
+## 14. Test and Rehearsal Schedule
+
+Confirmed dates: release candidate and feature freeze on 2026-11-12, full rehearsal on 2026-11-13, event on 2026-11-14.
+
+| Date | Activity | Test cases |
+|---|---|---|
+| Oct 29–30 | Unit tests for command IDs, answer entry, live question entry, view split | TC-012–023 |
+| Oct 31–Nov 1 | Backend authorization and concurrency tests | TC-007–011, TC-018–019, TC-021 |
+| Nov 2–3 | Joining, reconnection, 20 simulated clients, stale messages | TC-001–006, TC-031–036 |
+| Nov 4–5 | Train scene and real-display readability | TC-024–028, TC-037–043, TC-047–048 |
+| Nov 6–8 | Stage content and results | TC-029, TC-044–046, ranking checks |
+| Nov 9 | Animation-failure and recovery tests | TC-030, TC-034–036 |
+| Nov 10 | Full automated end-to-end run; real phones on the venue-like network | All P0 cases |
+| Nov 11 | Mini rehearsal with the operator and a few participants | Section 11 steps 1–12 |
+| Nov 12 | Release gate: Section 13 criteria; production deployment check | Release criteria |
+| Nov 13 | Full rehearsal at the venue if possible; critical fixes only, each followed by a re-run of the affected tests | Section 11 |
+| Nov 14 | Smoke test before doors open: QR join with two phones, one award and Undo on a test session, projector reload | TC-001, TC-017, TC-020, TC-034 |
+
+Rules after the feature freeze:
+
+- Only Critical defects (Section 12) may be fixed on Nov 13.
+- Every fix is followed by the unit tests and the affected end-to-end cases.
+- The event session is created fresh on Nov 14; rehearsal data is not reused.
+
+## 15. Test Status
 
 🛠 These are planned test cases.
 

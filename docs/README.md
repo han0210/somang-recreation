@@ -79,6 +79,8 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 - Stage 1 is Forest of Prayer.
 - Stage 2 is Library of Memories.
 - Stage 3 is not finalized.
+- Event date: 2026-11-14 (Sat). Development completion and feature freeze: 2026-11-12 (Thu). Full rehearsal: 2026-11-13 (Fri). See DEVELOPMENT_PLAN.md Section 16.
+- Release priorities P0 / P1 / P2 are defined in DEVELOPMENT_PLAN.md Section 14.
 
 ## Preserved Rules (pending verification)
 
@@ -98,9 +100,8 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 ## Open Decisions
 
 - Stage 3 gameplay and theme
-- Final award and drawing rules
+- Final award and drawing rules (P0: needed by 2026-11-04)
 - Late-joining eligibility details
-- Event date
 - Final EXP balance and level progression
 - Exact train composition and character dimensions
 - Operator authentication approach
@@ -122,4 +123,5 @@ Avoid duplicating complete requirements across every document. Use references to
 
 ## Change Log
 
+- 2026-10-29 — Release schedule added: event Nov 14, freeze Nov 12, rehearsal Nov 13; priorities P0–P2; test and rehearsal schedule.
 - 2026-10-29 — Phase 0 alignment: RULES.md restored (truncated tail reconstructed) and added to this index; confirmed, preserved, proposed, and undecided items synchronized across documents; TRAIN_REVIEW.md translated to English.
