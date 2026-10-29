@@ -263,3 +263,26 @@ The actual project must be inspected before replacing assets or changing animati
 - A Salvation Train prototype with 32×40 characters exists only in the demo route `#/train` (`src/design3/*`, `src/art/train.ts`, `src/art/trainLayout.ts`).
 - The production scene still uses a screen flash on level-up and stage transitions longer than 3 seconds. Both differ from the proposals above.
 - Phaser `Scale.FIT` produces non-integer scaling on displays that are not 1920×1080 (for example 1366×768). This must be tested on the event display.
+
+## 13. Design References
+
+Approved design references are stored in `design-references/`:
+
+| Path | Status | Purpose |
+|---|---|---|
+| `design-references/stage1/stage1-approved.png` | ✅ Confirmed | Authoritative visual reference for Stage 1 (Forest of Prayer, crossword) |
+| `design-references/stage2/stage2-approved.png` | ✅ Confirmed | Authoritative visual reference for Stage 2 (Library of Memory) |
+| `design-references/stage3/` | ⏳ Undecided | No approved reference yet; Stage 3 is not finalized |
+| `design-references/characters/` | ⏳ Undecided | Approved character art references only (no original photographs) |
+
+An approved reference defines layout, composition, palette, and atmosphere for its stage. Where it conflicts with a confirmed gameplay rule or a mandatory constraint in `CLAUDE.md` (for example operator controls shown on the projector), report the conflict instead of copying it.
+
+Rules:
+
+1. Reference images are not flattened gameplay backgrounds. Never ship a reference image (or a crop of it) as a single background with UI baked in.
+2. Implement every interactive or data-driven element (HUD, timer, progress, question panel, crossword board, roster cards, names, levels, EXP, buttons) as an independent component driven by game state.
+3. Preserve the approved layout and composition: element placement, proportions, grouping, and visual hierarchy.
+4. Actual game assets live under `public/assets/` (or are generated in `src/art/`). Never load files from `design-references/` at runtime.
+5. Do not store original participant photographs in Git. Only approved, derived pixel art may be committed.
+6. Do not replace, overwrite, or re-export an approved design reference without explicit user approval.
+7. If a required reference image is missing, report it. Do not generate a replacement automatically.

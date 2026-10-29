@@ -37,3 +37,11 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Original participant photographs must never be committed
+design-references/characters/originals/
+design-references/characters/**/*.jpg
+design-references/characters/**/*.jpeg
+design-references/characters/**/*.heic
+design-references/characters/**/*.HEIC
+design-references/characters/**/*.JPG

@@ -27,6 +27,7 @@ Primary references:
 - `docs/UI_UX.md` — Interface behavior
 - `docs/DEVELOPMENT_PLAN.md` — Development milestones
 - `docs/TEST_PLAN.md` — Testing requirements
+- `design-references/` — Approved visual references (see section 8)
 
 Do not assume a documented feature is already implemented.
 
@@ -102,3 +103,21 @@ Use original 2D pixel-art assets.
 
 DAVE THE DIVER may be used as a benchmark for quality and atmosphere, not as a source for copying protected artwork.
 
+## 8. Design References
+
+Approved references (authoritative for their stage's visual layout):
+
+- `design-references/stage1/stage1-approved.png` — Stage 1
+- `design-references/stage2/stage2-approved.png` — Stage 2
+- `design-references/stage3/` — no approved reference yet
+- `design-references/characters/` — approved character art only
+
+Details: `docs/ART_DIRECTION.md` section 13.
+
+1. Reference images are not flattened gameplay backgrounds. Never ship a reference image (or a crop of it) as a single background with UI baked in.
+2. Implement every interactive or data-driven element (HUD, timer, progress, question panel, crossword board, roster cards, names, levels, EXP, buttons) as an independent component driven by game state.
+3. Preserve the approved layout and composition: element placement, proportions, grouping, and visual hierarchy.
+4. Actual game assets live under `public/assets/` (or are generated in `src/art/`). Never load files from `design-references/` at runtime.
+5. Do not store original participant photographs in Git. Only approved, derived pixel art may be committed.
+6. Do not replace, overwrite, or re-export an approved design reference without explicit user approval.
+7. If a required reference image is missing, report it. Do not generate a replacement automatically.

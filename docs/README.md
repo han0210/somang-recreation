@@ -123,5 +123,6 @@ Avoid duplicating complete requirements across every document. Use references to
 
 ## Change Log
 
+- 2026-10-29 — Design references registered: `design-references/stage1/stage1-approved.png` and `design-references/stage2/stage2-approved.png` approved; reference rules added to ART_DIRECTION.md section 13 and CLAUDE.md section 8.
 - 2026-10-29 — Release schedule added: event Nov 14, freeze Nov 12, rehearsal Nov 13; priorities P0–P2; test and rehearsal schedule.
 - 2026-10-29 — Phase 0 alignment: RULES.md restored (truncated tail reconstructed) and added to this index; confirmed, preserved, proposed, and undecided items synchronized across documents; TRAIN_REVIEW.md translated to English.
