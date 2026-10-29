@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGameEngine } from './engine';
+import { createGameEngine, isAnswerRevealed } from './engine';
 import { ctx } from './testFixtures';
 import type { GameCommand } from './types';
 
@@ -20,10 +20,11 @@ const boardAll: GameCommand[] = [
 ];
 
 describe('탑승과 시작', () => {
-  it('초기 상태는 lobby, 문제 인덱스 -1', () => {
+  it('초기 상태는 lobby, 스테이지·문제 없음', () => {
     const e = createGameEngine(ctx);
     expect(e.state.phase).toBe('lobby');
-    expect(e.state.questionIndex).toBe(-1);
+    expect(e.state.stageId).toBeNull();
+    expect(e.state.currentQuestionId).toBeNull();
   });
   it('등록되지 않은 참가자는 탑승 불가', () => {
     const r = createGameEngine(ctx).dispatch({ type: 'BOARD', participantId: 'nobody' });
@@ -36,7 +37,8 @@ describe('탑승과 시작', () => {
   it('일부만 탑승해도 시작 가능, 시작하면 첫 문제', () => {
     const e = run([{ type: 'BOARD', participantId: 'p1' }, { type: 'START_GAME' }]);
     expect(e.state.phase).toBe('playing');
-    expect(e.state.questionIndex).toBe(0);
+    expect(e.state.stageId).toBe(1);
+    expect(e.state.currentQuestionId).toBe('q1');
   });
   it('게임 중 늦게 탑승 가능(0 EXP로 시작)', () => {
     const e = run([{ type: 'START_GAME' }, { type: 'BOARD', participantId: 'p2' }]);
@@ -84,12 +86,12 @@ describe('EXP 지급과 취소', () => {
     expect(e.state.exp.p1).toBe(50);
   });
   it('다음 문제로 넘어간 뒤에도 이전 지급을 취소할 수 있다', () => {
-    const e = run([...boardAll, { type: 'START_GAME' }, { type: 'GRANT_EXP', participantId: 'p1' }, { type: 'NEXT_QUESTION' }]);
+    const e = run([...boardAll, { type: 'START_GAME' }, { type: 'GRANT_EXP', participantId: 'p1' }, { type: 'START_STAGE', stageId: 2 }]);
     expect(e.dispatch({ type: 'REVOKE_GRANT', grantId: e.state.grants[0]!.id }).ok).toBe(true);
     expect(e.state.exp.p1).toBe(0);
   });
   it('지급 금액은 이벤트에 고정된다(normal=75)', () => {
-    const e = run([...boardAll, { type: 'START_GAME' }, { type: 'NEXT_QUESTION' }, { type: 'GRANT_EXP', participantId: 'p3' }]);
+    const e = run([...boardAll, { type: 'START_GAME' }, { type: 'START_STAGE', stageId: 2 }, { type: 'GRANT_EXP', participantId: 'p3' }]);
     expect(e.events.at(-1)).toMatchObject({ type: 'GRANT_EXP', questionId: 'q2', amount: 75 });
   });
   it('수동 보정: 0 미만이 되는 보정은 거부', () => {
@@ -103,10 +105,10 @@ describe('EXP 지급과 취소', () => {
 describe('문제 진행', () => {
   it('정답 공개는 한 번만, 다음 문제로 가면 초기화', () => {
     const e = run([{ type: 'START_GAME' }, { type: 'REVEAL_ANSWER' }]);
-    expect(e.state.answerRevealed).toBe(true);
+    expect(isAnswerRevealed(e.state)).toBe(true);
     expect(e.dispatch({ type: 'REVEAL_ANSWER' }).ok).toBe(false);
-    e.dispatch({ type: 'NEXT_QUESTION' });
-    expect(e.state.answerRevealed).toBe(false);
+    e.dispatch({ type: 'START_STAGE', stageId: 2 });
+    expect(isAnswerRevealed(e.state)).toBe(false);
     expect(e.state.hintsRevealed).toBe(0);
   });
   it('힌트는 최대 개수까지만 공개 (이름 문제 3글자 → 2개)', () => {
@@ -115,12 +117,14 @@ describe('문제 진행', () => {
     expect(e.dispatch({ type: 'REVEAL_HINT' }).ok).toBe(false);
   });
   it('텍스트 문제 힌트 수는 hints 배열 길이', () => {
-    const e = run([{ type: 'START_GAME' }, { type: 'NEXT_QUESTION' }, { type: 'REVEAL_HINT' }, { type: 'REVEAL_HINT' }]);
+    const e = run([{ type: 'START_GAME' }, { type: 'START_STAGE', stageId: 2 }, { type: 'REVEAL_HINT' }, { type: 'REVEAL_HINT' }]);
     expect(e.dispatch({ type: 'REVEAL_HINT' }).ok).toBe(false);
   });
-  it('정답자 없이도 다음 문제로 진행 가능, 마지막 문제 다음은 거부', () => {
-    const e = run([{ type: 'START_GAME' }, { type: 'NEXT_QUESTION' }, { type: 'NEXT_QUESTION' }, { type: 'NEXT_QUESTION' }]);
-    expect(e.state.questionIndex).toBe(3);
+  it('정답자 없이도 다음 문제로 진행 가능, 스테이지 마지막 문제 다음은 거부', () => {
+    const e = run([
+      { type: 'START_GAME' }, { type: 'START_STAGE', stageId: 2 }, { type: 'START_STAGE', stageId: 3 }, { type: 'NEXT_QUESTION' },
+    ]);
+    expect(e.state.currentQuestionId).toBe('q4');
     expect(e.dispatch({ type: 'NEXT_QUESTION' }).ok).toBe(false);
   });
   it('게임 종료 후에는 지급·진행 불가', () => {
@@ -135,7 +139,7 @@ describe('복구(이벤트 재생)', () => {
   it('이벤트 로그로 새 엔진을 만들면 같은 상태가 된다', () => {
     const e = run([
       ...boardAll, { type: 'START_GAME' }, { type: 'GRANT_EXP', participantId: 'p1' },
-      { type: 'NEXT_QUESTION' }, { type: 'GRANT_EXP', participantId: 'p2' },
+      { type: 'START_STAGE', stageId: 2 }, { type: 'GRANT_EXP', participantId: 'p2' },
     ]);
     const restored = createGameEngine(ctx, e.events);
     expect(restored.state).toEqual(e.state);

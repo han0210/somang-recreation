@@ -12,8 +12,9 @@ import { createGameEngine, type GameEngine } from '../game/engine';
 import { toPublicView, type PublicView } from '../game/publicView';
 import type { CommandResult, GameCommand, GameContext, GameEvent, GameState } from '../game/types';
 
-const STORAGE_KEY = 'somang:v1:events';
-const CHANNEL_NAME = 'somang:v1';
+// v2: 스테이지 진행·타이머·commandId가 추가된 이벤트 형식 (v1 개발용 기록은 이어받지 않음)
+const STORAGE_KEY = 'somang:v2:events';
+const CHANNEL_NAME = 'somang:v2';
 
 type Message =
   | { type: 'events'; events: GameEvent[] }
@@ -119,7 +120,7 @@ export function createHostStore(ctx: GameContext, { persist = true }: HostStoreO
     onSkipTravel: skips.subscribe,
     dispatch(cmd) {
       const result = engine.dispatch(cmd);
-      if (result.ok) commit();
+      if (result.ok && !result.duplicate) commit(); // 중복 commandId는 저장·전파할 변경이 없다
       return result;
     },
     skipTravel() {

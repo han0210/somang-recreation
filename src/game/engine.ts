@@ -2,27 +2,37 @@
  * 게임 규칙 엔진 (순수 로직, 화면/네트워크와 무관).
  *
  * 흐름: 진행자 명령(GameCommand)
- *   → validateCommand: 현재 상태에서 허용되는지 검사 + 이벤트로 변환(지급 금액 고정)
+ *   → validateCommand: 현재 상태에서 허용되는지 검사 + 이벤트로 변환(지급 금액·목적지 문제 등 고정)
  *   → applyEvent: 상태를 새로 계산(불변 업데이트)
  *   → 이벤트 로그에 추가 (저장·동기화·Undo·새로고침 복구의 원본)
  *
  * 상태를 직접 수정하지 않고 이벤트를 쌓기 때문에
  * 같은 로그를 다시 재생(replay)하면 언제나 같은 상태가 나온다.
+ *
+ * 스테이지 진행 (DEVELOPMENT_PLAN.md 18.2)
+ * - sequence 스테이지: NEXT_QUESTION으로 같은 스테이지의 다음 문제로 이동
+ * - select 스테이지(크로스워드): SELECT_QUESTION으로 문제를 고르고, NEXT_QUESTION은 보드로 복귀
+ * - 스테이지 사이 이동은 START_STAGE만 가능 (D1: 열차 출발은 스테이지 사이에서만)
  */
 import { maxNameHints } from './mask';
+import { isValidTimerDuration, timerView } from './timer';
 import type {
-  CommandResult, GameCommand, GameContext, GameEvent, GameEventBody, GameState, Question,
+  CommandResult, GameCommand, GameCommandBody, GameContext, GameEvent, GameEventBody, GameState,
+  Question, QuestionId, StageId, StageMode,
 } from './types';
 
 export function createInitialState(): GameState {
   return {
     phase: 'lobby',
-    questionIndex: -1,
-    answerRevealed: false,
+    stageId: null,
+    currentQuestionId: null,
+    revealedQuestionIds: [],
     hintsRevealed: 0,
     boarded: {},
     exp: {},
     grants: [],
+    timer: null,
+    commandIds: {},
     lastSeq: 0,
   };
 }
@@ -33,8 +43,41 @@ export function maxHintsFor(question: Question): number {
   return question.hints?.length ?? 0;
 }
 
+/** 스테이지 진행 방식. 설정이 없으면 순차 진행 */
+export function stageModeOf(ctx: GameContext, stageId: StageId): StageMode {
+  return ctx.stages.find((s) => s.id === stageId)?.mode ?? 'sequence';
+}
+
+/** 스테이지에 속한 문제 (등록 순서 유지) */
+export function stageQuestions(ctx: GameContext, stageId: StageId): Question[] {
+  return ctx.questions.filter((q) => q.stageId === stageId);
+}
+
 export function currentQuestion(state: GameState, ctx: GameContext): Question | null {
-  return ctx.questions[state.questionIndex] ?? null;
+  if (state.currentQuestionId === null) return null;
+  return ctx.questions.find((q) => q.id === state.currentQuestionId) ?? null;
+}
+
+/** 현재 문제의 정답이 공개되었는가 */
+export function isAnswerRevealed(state: GameState): boolean {
+  return state.currentQuestionId !== null && state.revealedQuestionIds.includes(state.currentQuestionId);
+}
+
+/** 주어진 스테이지 다음에 오는, 문제가 있는 스테이지 (null이면 첫 스테이지부터 찾음) */
+export function nextStageId(ctx: GameContext, after: StageId | null): StageId | null {
+  const ids = [...new Set(ctx.questions.map((q) => q.stageId))].sort((a, b) => a - b);
+  return ids.find((id) => after === null || id > after) ?? null;
+}
+
+/** 스테이지 진입 시 처음 보여줄 문제: sequence는 첫 문제, select는 선택 대기(null) */
+function entryQuestionId(ctx: GameContext, stageId: StageId): QuestionId | null {
+  if (stageModeOf(ctx, stageId) === 'select') return null;
+  return stageQuestions(ctx, stageId)[0]?.id ?? null;
+}
+
+/** commandId 형식 검사: 1~100자의 공백이 아닌 문자열 */
+function isValidCommandId(id: unknown): boolean {
+  return typeof id === 'string' && id.trim().length > 0 && id.length <= 100;
 }
 
 type Validation = { ok: true; body: GameEventBody } | { ok: false; error: string };
@@ -43,34 +86,62 @@ type Validation = { ok: true; body: GameEventBody } | { ok: false; error: string
  * 명령이 현재 상태에서 유효한지 검사하고, 기록할 이벤트 본문을 만든다.
  * 진행자 권한 검증(누가 보냈는가)은 이 함수 밖(서버 RLS 등)의 책임이고,
  * 여기서는 "게임 규칙상 가능한가"만 판단한다.
+ * @param now 타이머 검사용 현재 시각 (재생 시에는 이벤트 시각)
  */
-export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameContext): Validation {
+export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameContext, now = 0): Validation {
   const fail = (error: string): Validation => ({ ok: false, error });
+  if (cmd.commandId !== undefined && !isValidCommandId(cmd.commandId)) return fail('명령 ID가 올바르지 않습니다.');
   const exists = (id: string) => ctx.participants.some((p) => p.id === id);
   const playing = state.phase === 'playing';
   const question = currentQuestion(state, ctx);
+  const timer = timerView(state.timer, ctx.config.timerDefaultMs, now);
 
   switch (cmd.type) {
     case 'BOARD':
       if (!exists(cmd.participantId)) return fail('등록되지 않은 참가자입니다.');
       if (state.boarded[cmd.participantId]) return fail('이미 탑승한 참가자입니다.');
       if (state.phase === 'finished') return fail('게임이 종료되었습니다.');
-      return { ok: true, body: cmd };
+      return { ok: true, body: { type: cmd.type, participantId: cmd.participantId } };
     case 'UNBOARD':
       if (!state.boarded[cmd.participantId]) return fail('탑승하지 않은 참가자입니다.');
-      return { ok: true, body: cmd };
-    case 'START_GAME':
+      return { ok: true, body: { type: cmd.type, participantId: cmd.participantId } };
+    case 'START_GAME': {
       if (state.phase !== 'lobby') return fail('이미 시작된 게임입니다.');
-      if (ctx.questions.length === 0) return fail('등록된 문제가 없습니다.');
-      return { ok: true, body: cmd };
+      const stageId = nextStageId(ctx, null);
+      if (stageId === null) return fail('등록된 문제가 없습니다.');
+      return { ok: true, body: { type: cmd.type, stageId, toQuestionId: entryQuestionId(ctx, stageId) } };
+    }
+    case 'START_STAGE': {
+      if (!playing) return fail('진행 중인 게임이 아닙니다.');
+      const expected = nextStageId(ctx, state.stageId);
+      if (expected === null) return fail('다음 스테이지가 없습니다. 게임 종료를 눌러 주세요.');
+      if (cmd.stageId !== expected) return fail(`다음 스테이지는 STAGE ${expected}입니다.`);
+      return { ok: true, body: { type: cmd.type, stageId: expected, toQuestionId: entryQuestionId(ctx, expected) } };
+    }
+    case 'SELECT_QUESTION': {
+      if (!playing || state.stageId === null) return fail('진행 중인 게임이 아닙니다.');
+      if (stageModeOf(ctx, state.stageId) !== 'select') return fail('이 스테이지는 문제를 순서대로 진행합니다.');
+      const target = ctx.questions.find((q) => q.id === cmd.questionId);
+      if (!target) return fail('없는 문제입니다.');
+      if (target.stageId !== state.stageId) return fail('현재 스테이지의 문제가 아닙니다.');
+      if (state.currentQuestionId === target.id) return fail('이미 선택된 문제입니다.');
+      return { ok: true, body: { type: cmd.type, questionId: target.id } };
+    }
     case 'REVEAL_HINT':
       if (!playing || !question) return fail('진행 중인 문제가 없습니다.');
       if (state.hintsRevealed >= maxHintsFor(question)) return fail('더 공개할 힌트가 없습니다.');
-      return { ok: true, body: cmd };
+      return { ok: true, body: { type: cmd.type } };
     case 'REVEAL_ANSWER':
       if (!playing || !question) return fail('진행 중인 문제가 없습니다.');
-      if (state.answerRevealed) return fail('이미 정답을 공개했습니다.');
-      return { ok: true, body: cmd };
+      if (isAnswerRevealed(state)) return fail('이미 정답을 공개했습니다.');
+      return { ok: true, body: { type: cmd.type } };
+    case 'HIDE_ANSWER': {
+      if (!playing) return fail('진행 중인 게임이 아닙니다.');
+      if (!state.revealedQuestionIds.includes(cmd.questionId)) return fail('공개되지 않은 문제입니다.');
+      const target = ctx.questions.find((q) => q.id === cmd.questionId);
+      if (!target || target.stageId !== state.stageId) return fail('현재 스테이지의 문제만 되돌릴 수 있습니다.');
+      return { ok: true, body: { type: cmd.type, questionId: cmd.questionId } };
+    }
     case 'GRANT_EXP': {
       if (!playing || !question) return fail('진행 중인 문제가 없습니다.');
       if (!state.boarded[cmd.participantId]) return fail('탑승하지 않은 참가자입니다.');
@@ -79,35 +150,64 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
       );
       if (duplicated) return fail('이 문제에서 이미 EXP를 받은 참가자입니다.');
       const amount = ctx.config.expByDifficulty[question.difficulty];
-      return { ok: true, body: { ...cmd, questionId: question.id, amount } };
+      return { ok: true, body: { type: cmd.type, participantId: cmd.participantId, questionId: question.id, amount } };
     }
     case 'REVOKE_GRANT': {
       const grant = state.grants.find((g) => g.id === cmd.grantId);
       if (!grant) return fail('지급 기록을 찾을 수 없습니다.');
       if (grant.revoked) return fail('이미 취소된 지급입니다.');
       if ((state.exp[grant.participantId] ?? 0) - grant.amount < 0) return fail('취소하면 EXP가 0 미만이 됩니다.');
-      return { ok: true, body: cmd };
+      return { ok: true, body: { type: cmd.type, grantId: cmd.grantId } };
     }
     case 'ADJUST_EXP':
       if (!exists(cmd.participantId)) return fail('등록되지 않은 참가자입니다.');
       if (!Number.isInteger(cmd.delta) || cmd.delta === 0) return fail('보정값은 0이 아닌 정수여야 합니다.');
       if ((state.exp[cmd.participantId] ?? 0) + cmd.delta < 0) return fail('EXP는 0 미만이 될 수 없습니다.');
-      return { ok: true, body: cmd };
-    case 'NEXT_QUESTION':
+      return { ok: true, body: { type: cmd.type, participantId: cmd.participantId, delta: cmd.delta } };
+    case 'NEXT_QUESTION': {
+      if (!playing || state.stageId === null) return fail('진행 중인 게임이 아닙니다.');
+      if (stageModeOf(ctx, state.stageId) === 'select') {
+        if (state.currentQuestionId === null) return fail('선택된 문제가 없습니다.');
+        return { ok: true, body: { type: cmd.type, toQuestionId: null } };
+      }
+      const list = stageQuestions(ctx, state.stageId);
+      const next = list[list.findIndex((q) => q.id === state.currentQuestionId) + 1];
+      if (!next) return fail('이 스테이지의 마지막 문제입니다. 다음 스테이지로 출발하거나 게임을 종료해 주세요.');
+      return { ok: true, body: { type: cmd.type, toQuestionId: next.id } };
+    }
+    case 'START_TIMER':
       if (!playing) return fail('진행 중인 게임이 아닙니다.');
-      if (state.questionIndex >= ctx.questions.length - 1) return fail('마지막 문제입니다. 게임 종료를 눌러 주세요.');
-      return { ok: true, body: cmd };
+      if (timer.running) return fail('타이머가 이미 진행 중입니다.');
+      if (timer.timeUp) return fail('시간이 끝났습니다. 리셋 후 다시 시작해 주세요.');
+      return { ok: true, body: { type: cmd.type, durationMs: timer.durationMs } };
+    case 'PAUSE_TIMER':
+      if (!playing) return fail('진행 중인 게임이 아닙니다.');
+      if (!timer.running) return fail('타이머가 진행 중이 아닙니다.');
+      return { ok: true, body: { type: cmd.type } };
+    case 'RESET_TIMER': {
+      if (!playing) return fail('진행 중인 게임이 아닙니다.');
+      const durationMs = cmd.durationMs ?? ctx.config.timerDefaultMs;
+      if (!isValidTimerDuration(durationMs)) return fail('타이머 시간이 올바르지 않습니다.');
+      return { ok: true, body: { type: cmd.type, durationMs } };
+    }
     case 'FINISH_GAME':
       if (!playing) return fail('진행 중인 게임이 아닙니다.');
-      return { ok: true, body: cmd };
+      return { ok: true, body: { type: cmd.type } };
   }
 }
 
 /** 검증된 이벤트를 상태에 적용 (불변 업데이트) */
 export function applyEvent(state: GameState, event: GameEvent): GameState {
   const next: GameState = { ...state, lastSeq: Math.max(state.lastSeq, event.seq) };
+  if (event.commandId !== undefined) {
+    next.commandIds = { ...state.commandIds, [event.commandId]: { seq: event.seq, type: event.type } };
+  }
   const addExp = (id: string, delta: number) => {
     next.exp = { ...next.exp, [id]: (next.exp[id] ?? 0) + delta };
+  };
+  /** 문제가 바뀌면 힌트를 초기화하고, 타이머는 멈춘 기본 상태로 (자동 시작 없음, D4) */
+  const moveTo = (questionId: QuestionId | null) => {
+    Object.assign(next, { currentQuestionId: questionId, hintsRevealed: 0, timer: null });
   };
 
   switch (event.type) {
@@ -118,13 +218,30 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
       next.boarded = { ...state.boarded, [event.participantId]: false };
       break;
     case 'START_GAME':
-      Object.assign(next, { phase: 'playing', questionIndex: 0, answerRevealed: false, hintsRevealed: 0 });
+      next.phase = 'playing';
+      next.stageId = event.stageId;
+      moveTo(event.toQuestionId);
+      break;
+    case 'START_STAGE':
+      next.stageId = event.stageId;
+      moveTo(event.toQuestionId);
+      break;
+    case 'SELECT_QUESTION':
+      moveTo(event.questionId);
+      break;
+    case 'NEXT_QUESTION':
+      moveTo(event.toQuestionId);
       break;
     case 'REVEAL_HINT':
       next.hintsRevealed = state.hintsRevealed + 1;
       break;
     case 'REVEAL_ANSWER':
-      next.answerRevealed = true;
+      if (state.currentQuestionId !== null && !state.revealedQuestionIds.includes(state.currentQuestionId)) {
+        next.revealedQuestionIds = [...state.revealedQuestionIds, state.currentQuestionId];
+      }
+      break;
+    case 'HIDE_ANSWER':
+      next.revealedQuestionIds = state.revealedQuestionIds.filter((id) => id !== event.questionId);
       break;
     case 'GRANT_EXP':
       next.grants = [...state.grants, {
@@ -143,8 +260,17 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
     case 'ADJUST_EXP':
       addExp(event.participantId, event.delta);
       break;
-    case 'NEXT_QUESTION':
-      Object.assign(next, { questionIndex: state.questionIndex + 1, answerRevealed: false, hintsRevealed: 0 });
+    case 'START_TIMER':
+      next.timer = { durationMs: event.durationMs, elapsedMs: state.timer?.elapsedMs ?? 0, runningSince: event.at };
+      break;
+    case 'PAUSE_TIMER': {
+      const t = state.timer;
+      if (!t || t.runningSince === null) break;
+      next.timer = { ...t, elapsedMs: Math.min(t.durationMs, t.elapsedMs + Math.max(0, event.at - t.runningSince)), runningSince: null };
+      break;
+    }
+    case 'RESET_TIMER':
+      next.timer = { durationMs: event.durationMs, elapsedMs: 0, runningSince: null };
       break;
     case 'FINISH_GAME':
       next.phase = 'finished';
@@ -153,15 +279,39 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
   return next;
 }
 
-/** 이벤트 본문에서 명령 부분만 추출 (재생 시 재검증용) */
+/** 이벤트에서 seq·at·commandId를 뺀 본문 */
+function bodyOf(event: GameEvent): GameEventBody {
+  const { seq: _seq, at: _at, commandId: _cid, ...body } = event;
+  return body as GameEventBody;
+}
+
+/** 이벤트를 원래 명령으로 되돌림 (재생 시 재검증용). 검증 때 계산해 붙인 값은 뺀다. */
 function toCommand(event: GameEvent): GameCommand {
-  if (event.type === 'GRANT_EXP') return { type: 'GRANT_EXP', participantId: event.participantId };
-  const { seq: _seq, at: _at, ...body } = event;
-  return body as GameCommand;
+  switch (event.type) {
+    case 'GRANT_EXP': return { type: 'GRANT_EXP', participantId: event.participantId };
+    case 'START_GAME': return { type: 'START_GAME' };
+    case 'START_STAGE': return { type: 'START_STAGE', stageId: event.stageId };
+    case 'NEXT_QUESTION': return { type: 'NEXT_QUESTION' };
+    case 'START_TIMER': return { type: 'START_TIMER' };
+    default: return bodyOf(event) as GameCommandBody;
+  }
+}
+
+/**
+ * 기록된 값이 기준인 필드: 지급 금액·타이머 시간은 설정이 바뀌어도 과거 기록을 그대로 쓴다.
+ * 그 외 필드(문제 ID, 목적지 문제, 스테이지)는 재계산 결과와 같아야 한다.
+ */
+const RECORDED_FIELDS = new Set(['amount', 'durationMs']);
+function sameDerivedBody(recomputed: GameEventBody, recorded: GameEventBody): boolean {
+  const a = recomputed as Record<string, unknown>;
+  const b = recorded as Record<string, unknown>;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every((k) => RECORDED_FIELDS.has(k) || a[k] === b[k]);
 }
 
 /**
  * 이벤트 로그 재생. 각 이벤트를 다시 검증해서 손상되거나 규칙에 어긋난 이벤트는 건너뛴다.
+ * 같은 commandId가 이미 적용된 이벤트도 건너뛴다(중복 전송 방지).
  * @returns 최종 상태와 실제로 적용된 이벤트 목록
  */
 export function replayEvents(events: readonly GameEvent[], ctx: GameContext) {
@@ -169,10 +319,9 @@ export function replayEvents(events: readonly GameEvent[], ctx: GameContext) {
   const applied: GameEvent[] = [];
   for (const event of [...events].sort((a, b) => a.seq - b.seq)) {
     if (event.seq <= state.lastSeq) continue;
-    const check = validateCommand(state, toCommand(event), ctx);
-    if (!check.ok) continue;
-    // 지급 이벤트는 기록된 금액/문제를 그대로 사용 (설정이 바뀌어도 과거 지급은 불변)
-    if (event.type === 'GRANT_EXP' && check.body.type === 'GRANT_EXP' && check.body.questionId !== event.questionId) continue;
+    if (event.commandId !== undefined && (!isValidCommandId(event.commandId) || state.commandIds[event.commandId])) continue;
+    const check = validateCommand(state, toCommand(event), ctx, event.at);
+    if (!check.ok || !sameDerivedBody(check.body, bodyOf(event))) continue;
     state = applyEvent(state, event);
     applied.push(event);
   }
@@ -198,9 +347,23 @@ export function createGameEngine(ctx: GameContext, initialEvents: readonly GameE
     get state() { return state; },
     get events() { return events; },
     dispatch(cmd, now = Date.now()) {
-      const check = validateCommand(state, cmd, ctx);
+      // 이미 처리한 commandId면 기록하지 않고 원래 결과를 돌려준다 (재전송 대비)
+      if (cmd.commandId !== undefined && isValidCommandId(cmd.commandId)) {
+        const seen = state.commandIds[cmd.commandId];
+        if (seen) {
+          if (seen.type !== cmd.type) return { ok: false, error: '이미 다른 명령에 사용된 명령 ID입니다.' };
+          const original = events.find((e) => e.seq === seen.seq);
+          if (original) return { ok: true, event: original, duplicate: true };
+        }
+      }
+      const check = validateCommand(state, cmd, ctx, now);
       if (!check.ok) return check;
-      const event = { ...check.body, seq: state.lastSeq + 1, at: now } as GameEvent;
+      const event = {
+        ...check.body,
+        seq: state.lastSeq + 1,
+        at: now,
+        ...(cmd.commandId !== undefined ? { commandId: cmd.commandId } : {}),
+      } as GameEvent;
       state = applyEvent(state, event);
       events = [...events, event];
       return { ok: true, event };

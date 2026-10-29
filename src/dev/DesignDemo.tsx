@@ -34,8 +34,8 @@ function sceneEvents(stage: StageId): GameEvent[] {
     if (DEMO_EXP[i]) run({ type: 'ADJUST_EXP', participantId: p.id, delta: DEMO_EXP[i]! });
   });
   run({ type: 'START_GAME' });
-  const target = GAME_CONTEXT.questions.findIndex((q) => q.stageId === stage);
-  for (let i = 0; i < target; i++) run({ type: 'NEXT_QUESTION' });
+  // 스테이지 사이 이동은 START_STAGE로만 가능 (D1)
+  for (let s = 2; s <= stage; s++) run({ type: 'START_STAGE', stageId: s as StageId });
   return [...engine.events];
 }
 

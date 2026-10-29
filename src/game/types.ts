@@ -47,15 +47,24 @@ export interface Question {
   imageUrl?: string;
 }
 
+/**
+ * 스테이지 진행 방식.
+ * - sequence: 등록 순서대로 한 문제씩 진행 (Stage 2 4지선다 등)
+ * - select: 운영자가 스테이지 안의 문제를 골라 진행 (Stage 1 크로스워드)
+ */
+export type StageMode = 'select' | 'sequence';
+
 export interface StageMeta {
   id: StageId;
   title: string;
   subtitle: string;
+  mode?: StageMode; // 없으면 sequence
 }
 
 export interface GameConfig {
   expByDifficulty: Record<Difficulty, number>;
   expPerLevel: number;
+  timerDefaultMs: number; // 정보 표시용 타이머 기본 시간 (D4: 30초)
 }
 
 /** 게임 규칙 계산에 필요한 정적 데이터 묶음 */
@@ -77,37 +86,70 @@ export interface Grant {
   revoked: boolean;
 }
 
+/**
+ * 정보 표시용 타이머 상태 (D4). 점수·진행에는 전혀 영향을 주지 않는다.
+ * 남은 시간 = durationMs - elapsedMs - (진행 중이면 now - runningSince)
+ */
+export interface TimerState {
+  durationMs: number;
+  elapsedMs: number; // 일시정지 전까지 흐른 시간
+  runningSince: number | null; // 진행 중이면 시작(재개) 시각, 멈춤이면 null
+}
+
 export interface GameState {
   phase: Phase;
-  questionIndex: number; // lobby에서는 -1
-  answerRevealed: boolean;
+  stageId: StageId | null; // lobby에서는 null
+  currentQuestionId: QuestionId | null; // select 스테이지에서 아직 고르지 않았으면 null
+  revealedQuestionIds: QuestionId[]; // 정답이 공개된 문제 (크로스워드 칸 공개의 원본)
   hintsRevealed: number;
   boarded: Record<ParticipantId, boolean>;
   exp: Record<ParticipantId, number>;
   grants: Grant[];
+  timer: TimerState | null; // null = 기본 시간으로 멈춰 있음
+  commandIds: Record<string, { seq: number; type: GameCommandBody['type'] }>; // 처리한 commandId (멱등성)
   lastSeq: number;
 }
 
-/** 진행자가 요청하는 명령 (검증 전) */
-export type GameCommand =
+/** 진행자가 요청하는 명령 본문 (검증 전) */
+export type GameCommandBody =
   | { type: 'BOARD'; participantId: ParticipantId }
   | { type: 'UNBOARD'; participantId: ParticipantId }
   | { type: 'START_GAME' }
+  | { type: 'START_STAGE'; stageId: StageId } // 다음 스테이지로 출발 (D1: 열차 이동은 이때만)
+  | { type: 'SELECT_QUESTION'; questionId: QuestionId } // select 스테이지에서 문제 선택
   | { type: 'REVEAL_HINT' }
   | { type: 'REVEAL_ANSWER' }
+  | { type: 'HIDE_ANSWER'; questionId: QuestionId } // 잘못 공개한 정답 되돌리기 (D5). EXP는 그대로
   | { type: 'GRANT_EXP'; participantId: ParticipantId }
   | { type: 'REVOKE_GRANT'; grantId: number }
   | { type: 'ADJUST_EXP'; participantId: ParticipantId; delta: number }
-  | { type: 'NEXT_QUESTION' }
+  | { type: 'NEXT_QUESTION' } // 같은 스테이지 안에서만 이동 (select 스테이지는 보드로 복귀)
+  | { type: 'START_TIMER' }
+  | { type: 'PAUSE_TIMER' }
+  | { type: 'RESET_TIMER'; durationMs?: number }
   | { type: 'FINISH_GAME' };
 
-/** 검증을 통과해 로그에 기록되는 이벤트. GRANT_EXP는 지급 시점의 문제/금액을 고정 저장한다. */
-export type GameEventBody =
-  | Exclude<GameCommand, { type: 'GRANT_EXP' }>
-  | { type: 'GRANT_EXP'; participantId: ParticipantId; questionId: QuestionId; amount: number };
+/**
+ * commandId: 네트워크 재전송 등으로 같은 명령이 두 번 와도 한 번만 처리하기 위한 고유 ID (선택).
+ */
+export type GameCommand = GameCommandBody & { commandId?: string };
 
-export type GameEvent = GameEventBody & { seq: number; at: number };
+/** 검증 시점에 계산해 이벤트에 고정하는 값이 있는 명령 */
+type DerivedEventBody =
+  | { type: 'GRANT_EXP'; participantId: ParticipantId; questionId: QuestionId; amount: number }
+  | { type: 'START_GAME'; stageId: StageId; toQuestionId: QuestionId | null }
+  | { type: 'START_STAGE'; stageId: StageId; toQuestionId: QuestionId | null }
+  | { type: 'NEXT_QUESTION'; toQuestionId: QuestionId | null }
+  | { type: 'START_TIMER'; durationMs: number }
+  | { type: 'RESET_TIMER'; durationMs: number };
+
+/** 검증을 통과해 로그에 기록되는 이벤트 본문 */
+export type GameEventBody =
+  | Exclude<GameCommandBody, { type: DerivedEventBody['type'] }>
+  | DerivedEventBody;
+
+export type GameEvent = GameEventBody & { seq: number; at: number; commandId?: string };
 
 export type CommandResult =
-  | { ok: true; event: GameEvent }
+  | { ok: true; event: GameEvent; duplicate?: boolean } // duplicate: 이미 처리한 commandId
   | { ok: false; error: string };

@@ -1,5 +1,5 @@
 import { DEFAULT_CONFIG, STAGES } from './config';
-import type { GameContext, Participant, Question } from './types';
+import type { GameContext, Participant, Question, StageMeta } from './types';
 
 /** 테스트 전용 최소 데이터 (실존 인물 아님) */
 const avatar = { skin: 0, hairStyle: 'short', hairColor: 0, glasses: 'none', shirt: 0 } as const;
@@ -18,3 +18,20 @@ export const Q: Question[] = [
 ];
 
 export const ctx: GameContext = { participants: P, questions: Q, stages: STAGES, config: DEFAULT_CONFIG };
+
+/**
+ * 선택형(크로스워드식) 스테이지 테스트용 데이터.
+ * 스테이지1을 select 모드로 두고, 스테이지마다 문제를 2~3개씩 둔다.
+ */
+export const SELECT_STAGES: StageMeta[] = STAGES.map((s) => (s.id === 1 ? { ...s, mode: 'select' as const } : s));
+
+export const QS: Question[] = [
+  { id: 'c1', stageId: 1, kind: 'text', prompt: '가로 1번 힌트', answer: '소망', difficulty: 'easy' },
+  { id: 'c2', stageId: 1, kind: 'text', prompt: '세로 2번 힌트', answer: '망원경', difficulty: 'normal' },
+  { id: 'c3', stageId: 1, kind: 'text', prompt: '가로 3번 힌트', answer: '기도', difficulty: 'hard' },
+  { id: 's2a', stageId: 2, kind: 'text', prompt: '추억 문제1', answer: '수련회', difficulty: 'easy' },
+  { id: 's2b', stageId: 2, kind: 'text', prompt: '추억 문제2', answer: '체육대회', difficulty: 'normal' },
+  { id: 's3a', stageId: 3, kind: 'text', prompt: '마지막 문제', answer: 'X', difficulty: 'hard' },
+];
+
+export const ctxSelect: GameContext = { participants: P, questions: QS, stages: SELECT_STAGES, config: DEFAULT_CONFIG };

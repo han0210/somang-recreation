@@ -3,12 +3,12 @@
  * 프로젝터·참가자 휴대폰에 보내도 되는 정보만 담는다.
  * 핵심 규칙: 정답 공개 전에는 answer 및 마스킹 전 이름이 절대 포함되지 않는다.
  */
-import { currentQuestion, maxHintsFor } from './engine';
+import { currentQuestion, isAnswerRevealed, maxHintsFor, stageModeOf, stageQuestions } from './engine';
 import { levelFromExp } from './level';
 import { createNameMask, renderMaskedName } from './mask';
 import { rankParticipants } from './ranking';
 import type {
-  AvatarSpec, Difficulty, GameContext, GameState, Phase, QuestionKind, StageMeta,
+  AvatarSpec, Difficulty, GameContext, GameState, Phase, QuestionKind, StageMeta, StageMode, TimerState,
 } from './types';
 
 export interface PublicParticipant {
@@ -38,11 +38,16 @@ export interface PublicQuestion {
 
 export interface PublicView {
   phase: Phase;
-  questionIndex: number;
+  questionIndex: number; // 전체 문제 중 현재 문제 위치, 없으면 -1 (기존 화면 호환용 파생값)
   totalQuestions: number;
   stage: StageMeta | null;
-  numberInStage: number;
+  stageMode: StageMode | null;
+  numberInStage: number; // 현재 문제가 없으면 0
   stageQuestionCount: number;
+  revealedQuestionIds: string[]; // 정답이 공개된 문제 ID (크로스워드 칸 표시용)
+  revealedInStage: number; // 현재 스테이지에서 공개된 문제 수 (Stage 1 진행도)
+  timer: TimerState | null; // 남은 시간은 화면에서 timerView(timer, timerDefaultMs, now)로 계산
+  timerDefaultMs: number;
   question: PublicQuestion | null;
   answer: string | null;
   participants: PublicParticipant[]; // 좌석 순
@@ -54,8 +59,10 @@ const BOSS_STAGE = 3;
 
 export function toPublicView(state: GameState, ctx: GameContext): PublicView {
   const question = currentQuestion(state, ctx);
-  const stage = question ? ctx.stages.find((s) => s.id === question.stageId) ?? null : null;
-  const stageQuestions = question ? ctx.questions.filter((q) => q.stageId === question.stageId) : [];
+  const revealed = isAnswerRevealed(state);
+  // 스테이지는 현재 문제가 아니라 상태 기준 (select 스테이지는 문제 선택 전에도 스테이지가 있다)
+  const stage = state.stageId !== null ? ctx.stages.find((s) => s.id === state.stageId) ?? null : null;
+  const inStage = state.stageId !== null ? stageQuestions(ctx, state.stageId) : [];
   const activeGrants = state.grants.filter((g) => !g.revoked);
   const correctNow = new Set(activeGrants.filter((g) => g.questionId === question?.id).map((g) => g.participantId));
 
@@ -94,7 +101,7 @@ export function toPublicView(state: GameState, ctx: GameContext): PublicView {
     if (question.kind === 'name') {
       const mask = createNameMask(question.answer, question.id);
       // 정답 공개 후에는 전체 이름, 공개 전에는 마스킹 이름
-      publicQuestion.maskedName = state.answerRevealed
+      publicQuestion.maskedName = revealed
         ? question.answer
         : renderMaskedName(question.answer, mask, state.hintsRevealed);
     }
@@ -102,22 +109,27 @@ export function toPublicView(state: GameState, ctx: GameContext): PublicView {
 
   let boss: PublicView['boss'] = null;
   if (question?.stageId === BOSS_STAGE) {
-    const maxHp = stageQuestions.length;
+    const maxHp = inStage.length;
     const hitQuestions = new Set(
-      activeGrants.map((g) => g.questionId).filter((id) => stageQuestions.some((q) => q.id === id)),
+      activeGrants.map((g) => g.questionId).filter((id) => inStage.some((q) => q.id === id)),
     );
     boss = { maxHp, hp: state.phase === 'finished' ? 0 : Math.max(0, maxHp - hitQuestions.size) };
   }
 
   return {
     phase: state.phase,
-    questionIndex: state.questionIndex,
+    questionIndex: question ? ctx.questions.findIndex((q) => q.id === question.id) : -1,
     totalQuestions: ctx.questions.length,
     stage,
-    numberInStage: question ? stageQuestions.findIndex((q) => q.id === question.id) + 1 : 0,
-    stageQuestionCount: stageQuestions.length,
+    stageMode: state.stageId !== null ? stageModeOf(ctx, state.stageId) : null,
+    numberInStage: question ? inStage.findIndex((q) => q.id === question.id) + 1 : 0,
+    stageQuestionCount: inStage.length,
+    revealedQuestionIds: [...state.revealedQuestionIds],
+    revealedInStage: inStage.filter((q) => state.revealedQuestionIds.includes(q.id)).length,
+    timer: state.timer,
+    timerDefaultMs: ctx.config.timerDefaultMs,
     question: publicQuestion,
-    answer: question && state.answerRevealed ? question.answer : null,
+    answer: question && revealed ? question.answer : null,
     participants,
     ranking: participants.filter((p) => p.rank !== null).sort((a, b) => a.rank! - b.rank! || a.seat - b.seat),
     boss,

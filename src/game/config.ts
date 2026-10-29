@@ -4,6 +4,7 @@ import type { GameConfig, StageMeta } from './types';
 export const DEFAULT_CONFIG: GameConfig = {
   expByDifficulty: { easy: 50, normal: 75, hard: 100 },
   expPerLevel: 100,
+  timerDefaultMs: 30_000, // D4: 정보 표시용 타이머 기본 30초
 };
 
 export const STAGES: StageMeta[] = [

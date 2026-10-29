@@ -28,7 +28,7 @@ describe('toPublicView', () => {
   });
   it('텍스트 문제는 공개된 힌트만 제공', () => {
     const e = playing();
-    e.dispatch({ type: 'NEXT_QUESTION' });
+    e.dispatch({ type: 'START_STAGE', stageId: 2 });
     e.dispatch({ type: 'REVEAL_HINT' });
     expect(toPublicView(e.state, ctx).question?.hints).toEqual(['여름']);
   });
@@ -42,8 +42,8 @@ describe('toPublicView', () => {
   });
   it('스테이지 정보와 스테이지 내 문제 번호', () => {
     const e = playing();
-    e.dispatch({ type: 'NEXT_QUESTION' });
-    e.dispatch({ type: 'NEXT_QUESTION' });
+    e.dispatch({ type: 'START_STAGE', stageId: 2 });
+    e.dispatch({ type: 'START_STAGE', stageId: 3 });
     const v = toPublicView(e.state, ctx);
     expect(v.stage?.id).toBe(3);
     expect(v.numberInStage).toBe(1);
@@ -51,8 +51,8 @@ describe('toPublicView', () => {
   });
   it('보스 HP: 스테이지3 문제 수만큼, 정답자가 나온 문제마다 1 감소', () => {
     const e = playing();
-    e.dispatch({ type: 'NEXT_QUESTION' });
-    e.dispatch({ type: 'NEXT_QUESTION' });
+    e.dispatch({ type: 'START_STAGE', stageId: 2 });
+    e.dispatch({ type: 'START_STAGE', stageId: 3 });
     expect(toPublicView(e.state, ctx).boss).toEqual({ hp: 2, maxHp: 2 });
     e.dispatch({ type: 'GRANT_EXP', participantId: 'p1' });
     e.dispatch({ type: 'GRANT_EXP', participantId: 'p2' }); // 같은 문제 추가 정답자는 추가 피해 없음
@@ -61,8 +61,8 @@ describe('toPublicView', () => {
   it('보스는 스테이지3에서만 표시, 게임 종료 시 HP 0', () => {
     const e = playing();
     expect(toPublicView(e.state, ctx).boss).toBeNull();
-    e.dispatch({ type: 'NEXT_QUESTION' });
-    e.dispatch({ type: 'NEXT_QUESTION' });
+    e.dispatch({ type: 'START_STAGE', stageId: 2 });
+    e.dispatch({ type: 'START_STAGE', stageId: 3 });
     e.dispatch({ type: 'FINISH_GAME' });
     expect(toPublicView(e.state, ctx).boss?.hp).toBe(0);
   });

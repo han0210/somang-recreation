@@ -4,7 +4,7 @@
  * 버튼 비활성화는 편의일 뿐이며, 잘못된 명령이 들어와도 엔진이 거부한다.
  */
 import { useState, useSyncExternalStore } from 'react';
-import { currentQuestion } from '../game/engine';
+import { currentQuestion, isAnswerRevealed, nextStageId, validateCommand } from '../game/engine';
 import type { GameCommand, GameContext } from '../game/types';
 import type { HostStore } from '../shared/gameStore';
 import { PixelAvatar } from '../shared/PixelAvatar';
@@ -22,7 +22,10 @@ export function HostPanel({ store, ctx, compact }: Props) {
   const [confirmReset, setConfirmReset] = useState(false);
   const question = currentQuestion(state, ctx);
   const q = view.question;
-  const isLast = view.questionIndex >= view.totalQuestions - 1;
+  const answerRevealed = isAnswerRevealed(state);
+  // 같은 스테이지에 다음 문제가 없으면 다음 스테이지 출발(START_STAGE), 마지막 스테이지면 게임 종료
+  const canNext = validateCommand(state, { type: 'NEXT_QUESTION' }, ctx).ok;
+  const upcomingStage = nextStageId(ctx, state.stageId);
 
   const send = (cmd: GameCommand, success?: string) => {
     const r = store.dispatch(cmd);
@@ -84,13 +87,15 @@ export function HostPanel({ store, ctx, compact }: Props) {
             <button onClick={() => send({ type: 'REVEAL_HINT' })} disabled={!q || q.hintsRevealed >= q.maxHints}>
               힌트 공개 ({q?.hintsRevealed ?? 0}/{q?.maxHints ?? 0})
             </button>
-            <button className="accent" onClick={() => send({ type: 'REVEAL_ANSWER' })} disabled={state.answerRevealed}>
+            <button className="accent" onClick={() => send({ type: 'REVEAL_ANSWER' })} disabled={answerRevealed}>
               정답 공개
             </button>
-            {isLast ? (
-              <button className="primary" onClick={() => send({ type: 'FINISH_GAME' })}>🏁 게임 종료 · 순위 발표</button>
-            ) : (
+            {canNext ? (
               <button className="primary" onClick={() => send({ type: 'NEXT_QUESTION' })}>다음 문제 ▶ (버스 출발)</button>
+            ) : upcomingStage !== null ? (
+              <button className="primary" onClick={() => send({ type: 'START_STAGE', stageId: upcomingStage })}>STAGE {upcomingStage} 출발 ▶</button>
+            ) : (
+              <button className="primary" onClick={() => send({ type: 'FINISH_GAME' })}>🏁 게임 종료 · 순위 발표</button>
             )}
             <button onClick={() => store.skipTravel()}>이동 건너뛰기</button>
           </>
@@ -102,7 +107,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
         <section className="host-question">
           <div className="hq-prompt">Q{view.questionIndex + 1}. {question.prompt}</div>
           {q?.maskedName && <div>화면 표시: <b>{q.maskedName}</b></div>}
-          <div className="hq-answer">정답(진행자만 보임): <b>{question.answer}</b> {state.answerRevealed ? '· 공개됨' : '· 비공개'}</div>
+          <div className="hq-answer">정답(진행자만 보임): <b>{question.answer}</b> {answerRevealed ? '· 공개됨' : '· 비공개'}</div>
         </section>
       )}
 
