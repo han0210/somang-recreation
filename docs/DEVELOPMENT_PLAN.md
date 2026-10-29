@@ -303,7 +303,7 @@ The owner proposed the milestones in the first table. The second table is the �
 | Item | Needed by | Blocks |
 |---|---|---|
 | Backend approval (Supabase proposed) and a project/account created by the owner | Oct 31 | M2, M3 |
-| Operator authentication approach | Oct 31 | M2 |
+| Operator authentication mechanism (role model ✅ decided; 🟡 proposal: one operator account in the backend's auth service) | Oct 31 | M2 |
 | Hosting choice and account (static frontend) | Nov 3 | Phone testing |
 | GitHub push completed by the owner | Oct 31 | Off-machine backup |
 | Late-join policy | Nov 2 | M3 |
@@ -414,8 +414,8 @@ Pure modules (TDD, S2):
 
 | Step | Dates | Work | Done when |
 |---|---|---|---|
-| S0 | Oct 29–30 | Failing unit tests written for 18.2 | Tests fail for the expected reason |
-| S1 | Oct 30–31 | Engine state and commands (18.2), `commandId`, timer events | New and existing tests pass; typecheck and build pass |
+| S0 | Oct 29–30 | Failing unit tests written for 18.2 | ✅ Done 2026-10-29 |
+| S1 | Oct 30–31 | Engine state and commands (18.2), `commandId`, timer events | ✅ Done 2026-10-29 (commit `0815a3f`, 109 tests) |
 | S2 | Oct 31 | Crossword, choice, and display-group modules; clearly labeled sample data; crossword preview route | Validator rejects every invalid fixture; preview renders the sample puzzle |
 | S3 | Nov 1–4 | Backend, synchronization, joining (M2–M3) using the new engine | M2/M3 exit criteria |
 | S4 | Nov 3–5 | Stage 1 projector D-06 and operator O-04 | Stage 1 playable locally with sample data |
@@ -450,3 +450,18 @@ Stage 3 (⏳ undecided; its gameplay is not modified), EXP amounts, the level fo
 - Required tests for the stage work: persistence (TC-053, TC-054), reconnection (TC-005, TC-034–TC-036), command idempotency (TC-019, TC-066), and synchronized displays (TC-031–TC-033).
 - Operator controls and projector content stay strictly separated (FR-026, FR-034, TC-058).
 - When time is short, visual effects and polish (P1/P2) are cut before any reliability item.
+
+## 19. Operator Observer Mode Checklist (added 2026-10-29)
+
+Decision: ✅ Option A, dedicated operator observer mode (`ARCHITECTURE.md` Section 14). Minimum changes are listed in `ARCHITECTURE.md` Section 14.6. No change to the approved Stage 1/2 screens or to Stage 3.
+
+| Step | Dates | Work | Done when |
+|---|---|---|---|
+| O1 | Oct 31 | Split pages: `/operator`, `/display`, participant page (Vite multi-page); the display consumes `PublicView` only | Display bundle contains no question data (TC-073) |
+| O2 | Oct 31–Nov 1 | Backend schema: sessions, events (unique session + seq, unique session + `commandId`), public state, operator-only question content, participants | Constraints tested |
+| O3 | Nov 1–2 | Operator sign-in and `game-command` function reusing `engine.ts`; role check on every command | TC-007–010, TC-069, TC-071–072 pass |
+| O4 | Nov 2–3 | Realtime subscriptions for `/operator` and `/display`; restore on refresh; sync status | TC-074–076 pass |
+| O5 | Nov 3–4 | `participant-join` function; presence and connection status on `/operator` | TC-001–006, TC-070 pass |
+| O6 | Nov 3–7 | Stage screens inside `/display` and controls inside `/operator` (S4–S5) | Stage 1 and Stage 2 playable across two browsers |
+
+O1–O5 replace the generic M2–M3 tasks (Section 16.2) and keep their dates. Blockers: backend approval and account, plus the operator authentication mechanism (Section 16.3, due Oct 31).

@@ -401,3 +401,47 @@ Image-based Stage 2 questions keep the four options readable at 1920×1080; a mi
 The preview shows the board, numbers, directions, answers, and validation errors for the prepared content before it is finalized.
 
 Reliability cases that also apply to the Stage 1 and Stage 2 screens: TC-005, TC-019, TC-031–TC-036.
+
+## 17. Operator Observer Mode Tests (added 2026-10-29)
+
+All planned; none run yet unless stated.
+
+### TC-069 — Operator Access Without Registration
+
+The operator signs in and runs the game without the QR flow; the participant roster and participant count are unchanged.
+
+### TC-070 — Operator Exclusion
+
+The operator never appears in the roster, the display, rankings, winner selection, or prize drawings, and has no EXP or level.
+
+### TC-071 — Operator-Only Command Authorization
+
+Every game command succeeds only with a valid operator session; expired or missing sessions are rejected by the server.
+
+### TC-072 — Unauthorized Command Rejection
+
+Participant and display connections calling the command endpoint or writing to backend tables directly are rejected for every command type.
+
+### TC-073 — Display Answer Confidentiality
+
+Before a reveal, the display's network messages, stored state, and JavaScript bundle contain no answers, correct options, or crossword letters; after the reveal only the revealed content appears.
+
+### TC-074 — Real-Time Synchronization
+
+`/operator` and `/display` in two different browsers (and on two devices) show the same state within one second after each command.
+
+### TC-075 — Restoration After Refresh or Reconnection
+
+Refreshing or disconnecting either screen restores the current stage, question, crossword reveals, timer, EXP, and ranking.
+
+### TC-076 — Duplicate Command Prevention
+
+Retrying a command with the same `commandId` (including after a network timeout) applies it once. Engine level: ✅ unit-tested in S1 (`src/game/stageFlow.test.ts`); server level: planned.
+
+### TC-077 — EXP Award and Undo Through the Server
+
+Award, duplicate award, and Undo behave as TC-017–TC-021 when issued from `/operator` through the server, and the display updates accordingly.
+
+### TC-078 — Extended Display Setup
+
+On a MacBook in extended-display mode, `/display` runs fullscreen on the external screen while `/operator` stays on the built-in screen; no operator UI is visible on the external screen.

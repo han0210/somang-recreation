@@ -85,6 +85,8 @@ After implementation:
 - EXP Undo support
 - Operator-controlled train departure
 - Server-authoritative gameplay state
+- Operator observer mode: the operator is an authenticated controller (`OPERATOR` role), never a participant (`docs/ARCHITECTURE.md` Section 14)
+- `/operator` (private controls) and `/display` (read-only public screen) are separate routes; the display never shows controls or unrevealed answers
 - Consistent synchronization across clients
 
 ## 6. Gameplay Architecture
@@ -121,3 +123,12 @@ Details: `docs/ART_DIRECTION.md` section 13.
 5. Do not store original participant photographs in Git. Only approved, derived pixel art may be committed.
 6. Do not replace, overwrite, or re-export an approved design reference without explicit user approval.
 7. If a required reference image is missing, report it. Do not generate a replacement automatically.
+
+## 9. Operator and Display Separation
+
+- The operator authenticates separately from participant registration and is never in the participant roster: no character, EXP, level, ranking, or prize eligibility.
+- Never create a fake participant to represent the operator.
+- Every operator command is authorized on the server. Hidden buttons and client-side role checks are not security.
+- Participant and display connections can never execute operator commands.
+- Unrevealed answer keys never reach the display or participant clients, including through the JavaScript bundle.
+- Commands carry a `commandId` and are processed idempotently.

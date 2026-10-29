@@ -12,7 +12,7 @@ The implementation must keep gameplay decisions separate from animation renderin
 
 ## 2. Logical Architecture
 
-**Status:** 🟡 Proposed architecture
+**Status:** 🟡 Proposed architecture. Roles, routes, and data visibility are now confirmed in Section 14 (operator observer mode, 2026-10-29).
 
 ```text
 Participant Phones
@@ -60,6 +60,10 @@ Participants can:
 - Enter their names
 - Confirm their character
 - View their own progress
+
+The public display (✅ 2026-10-29) can only read the public game state. It sends no commands.
+
+The operator (✅ 2026-10-29) is an authenticated `OPERATOR` role outside the participant model. See Section 14.
 
 ### 🟡 Proposed Technical Rule
 
@@ -282,7 +286,7 @@ The operator should be able to identify the last successful action after an inte
 ## 12. Unresolved Architecture Decisions
 
 - Backend provider
-- Authentication implementation
+- Authentication implementation (operator role ✅ decided in Section 14; mechanism 🟡 proposed)
 - Data retention policy
 - Detailed schema
 - Offline recovery design
@@ -303,4 +307,85 @@ The operator should be able to identify the last successful action after an inte
 - Data exposure: question answers are bundled into the client code (`src/data/questions.ts`).
 - Train state: travel is a visual transition only; the authoritative state has no `TRAVELING` phase.
 
+### Update (2026-10-29, commit `0815a3f`, S1)
+
+- Engine: stage-aware flow (`stageId`, `currentQuestionId`, `START_STAGE`, `SELECT_QUESTION`), persistent reveals with rollback (`revealedQuestionIds`, `HIDE_ANSWER`), display-only timer, and `commandId` idempotency (duplicates return the original result; replay skips repeats). Unit-tested.
+- Still local only: authority, synchronization, and answers in the bundle are unchanged (Section 14.6).
+
 Inspect the actual repository before using it as a migration plan.
+
+## 14. Operator Observer Mode
+
+**Status:** ✅ Confirmed by the project owner on 2026-10-29 (Option A, dedicated operator observer mode). Implementation: not started.
+
+### 14.1 Roles
+
+| Role | Identity | Can do | Cannot do |
+|---|---|---|---|
+| `OPERATOR` | Authenticated account; separate from participant registration | All game commands for every stage; view answers privately; monitor registrations, connections, and sync | Join through the QR flow; appear in the roster; own a character, EXP, level, rank, or prize |
+| Participant | Name match plus device token (QR flow) | Join, confirm character, view own progress | Any game command |
+| Display | Read-only public subscription | Read the public game state | Any command; read private question data |
+
+- The operator is never stored in the participant roster, and no fake participant represents the operator.
+- Operator authentication and participant registration are separate systems.
+
+### 14.2 Routes and physical setup
+
+- `/operator`: private dashboard on the MacBook's built-in screen; requires operator sign-in.
+- `/display`: read-only public screen, fullscreen on the external projector or monitor (macOS extended display, not mirroring).
+- Both routes stay synchronized through the backend even in separate browsers or on separate devices. A same-browser channel is not enough.
+- 🟡 Proposed: build `/operator`, `/display`, and the participant page as separate Vite pages (multi-page build, no new dependency), so the display bundle contains no operator code or question data and the static host needs no rewrite rules.
+- Superseded: the hash routes `#/host` and `#/projector` are development-only once `/operator` and `/display` exist.
+
+### 14.3 Server components (🟡 proposed; backend approval pending)
+
+```text
+/operator ──(operator JWT)──> game-command function ──> engine.ts (validate + apply)
+    ^                                  |                         |
+    |  operator view (with answers)    v                         v
+    +─────────────────────────── events table (unique session+seq, unique session+commandId)
+                                       |
+                                       v
+                               public_state (PublicView only)
+                                       |
+                 Realtime subscription (read-only)
+                    /display        participant phones
+participant phones ──> participant-join function (name match, device token) ──> BOARD event
+```
+
+- `game-command` checks the caller's operator role on every request, runs the shared engine, appends the event, and publishes the new `PublicView`.
+- `participant-join` accepts only name matching and character confirmation and can only board the matched participant.
+- The display and participants read `public_state` only. Row-level security blocks every write from them.
+- Question content with answers is stored server-side and readable only by the operator role.
+
+### 14.4 Data visibility
+
+| Data | Operator | Display | Participant |
+|---|---|---|---|
+| Unrevealed answers, correct options, crossword letters | ✅ | ❌ | ❌ |
+| Revealed answers and revealed crossword cells | ✅ | ✅ | ✅ |
+| Participant names, characters, levels, EXP, ranking | ✅ | ✅ | Own progress (others 🟡) |
+| Event history and grant IDs (for Undo) | ✅ | ❌ | ❌ |
+| Connection and sync status | ✅ | ❌ | ❌ |
+
+### 14.5 Synchronization and restoration
+
+- The server assigns `seq` and `at`. Clients ignore states older than the last `seq` they rendered.
+- After a refresh or reconnection, `/operator` and `/display` load the latest state from the server, then subscribe.
+- The timer is computed from server time. Clients estimate their clock offset from server responses.
+- `/operator` shows sync status (connected, last `seq`, pending command) and participant connection status (presence).
+- Commands are retried with the same `commandId`; the engine returns the original result instead of applying a duplicate.
+
+### 14.6 Minimum required changes
+
+| Area | Current | Required |
+|---|---|---|
+| Engine rules | Shared, pure TypeScript; `commandId` done (S1) | Reuse unchanged on the server |
+| Operator identity | None (anyone opening `#/host` controls the game) | `OPERATOR` role with server-checked authentication |
+| Authority | Operator browser (`createHostStore`) | Server `game-command` function |
+| Sync | `BroadcastChannel` + `localStorage` (same browser only) | Backend realtime; local mode kept only as the 🟡 emergency fallback |
+| Display data | Replays the full event log with the bundled question data | Receives `PublicView` only; no question data in its bundle |
+| Answers | Bundled in `src/data/questions.ts` | Server-side content, operator-only |
+| Routes | `#/host`, `#/projector` | `/operator`, `/display` |
+| Participant join | Operator toggles boarding | `participant-join` function; operator boarding kept as a correction tool |
+| Roster and ranking | Participants only | Unchanged; the operator is never added |

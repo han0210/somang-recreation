@@ -70,6 +70,7 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 - Participants manually enter their names.
 - Names are matched to pre-created personalized characters.
 - Only the operator starts the game.
+- Operator observer mode (2026-10-29): the operator is an authenticated `OPERATOR` role, never a participant; private `/operator` dashboard and read-only `/display` screen (ARCHITECTURE.md Section 14).
 - Participants answer questions verbally after raising their hands.
 - The question is displayed before the operator enters the answer (live-entered questions; Stages 1 and 2 use prepared answers since 2026-10-29).
 - The operator explicitly reveals the answer.
@@ -128,6 +129,7 @@ Avoid duplicating complete requirements across every document. Use references to
 
 ## Change Log
 
+- 2026-10-29 — Operator observer mode approved (Option A): `/operator` and `/display`, server-side authorization, answer confidentiality; FR-037–FR-042, TC-069–TC-078, DEVELOPMENT_PLAN Section 19. Engine S0–S1 completed.
 - 2026-10-29 — Decisions D1–D6 resolved (train between stages only, provisional crossword format, image questions, operator-controlled timer, reveal rollback, conditional overflow); FR-036 and TC-064–TC-068 added.
 - 2026-10-29 — Stage 1 and Stage 2 requirements aligned: crossword and multiple-choice gameplay, display groups, informational timer; implementation plan in DEVELOPMENT_PLAN.md Section 18; new FR-028–FR-035 and TC-049–TC-063.
 - 2026-10-29 — Design references registered: `design-references/stage1/stage1-approved.png` and `design-references/stage2/stage2-approved.png` approved; reference rules added to ART_DIRECTION.md section 13 and CLAUDE.md section 8.

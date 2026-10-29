@@ -82,6 +82,7 @@ Only the operator can start the game.
 
 - Participants cannot issue start commands.
 - The backend validates operator authorization.
+- The operator starts the game from `/operator` without registering as a participant (FR-037).
 - The projector transitions from lobby to gameplay.
 - The game can start before every registered member has joined.
 
@@ -329,7 +330,7 @@ Provide a clear recovery path for interrupted sessions and accidental actions.
 
 ### FR-026 — Read-Only Projector
 
-**Status:** ✅ Confirmed
+**Status:** ✅ Confirmed; detailed by FR-039 (`/display`) on 2026-10-29
 
 The public display must not expose privileged game controls.
 
@@ -455,7 +456,7 @@ Stage 1 uses one manually prepared puzzle: grid size, and for every entry its nu
 
 ### FR-033 — Informational Timer
 
-**Design:** ✅ Confirmed (D4, 2026-10-29) · **Implementation:** Engine in progress (S1)
+**Design:** ✅ Confirmed (D4, 2026-10-29) · **Implementation:** Engine done and unit-tested (S1, `src/game/timer.ts`); screens not started
 
 **Acceptance Criteria**
 
@@ -487,7 +488,7 @@ Stage 1 uses one manually prepared puzzle: grid size, and for every entry its nu
 
 ### FR-036 — Crossword Reveal Rollback
 
-**Design:** ✅ Confirmed (D5, 2026-10-29) · **Implementation:** Engine in progress (S1)
+**Design:** ✅ Confirmed (D5, 2026-10-29) · **Implementation:** Engine command `HIDE_ANSWER` done and unit-tested (S1); cell recalculation in S2
 
 **Acceptance Criteria**
 
@@ -541,3 +542,59 @@ interface Participant {
 - Crossword entries are converted into engine questions (`kind: 'crossword'`, prompt = clue), so awards, duplicate prevention, and Undo need no new scoring code.
 - The public crossword view contains cell shapes and numbers for all entries but letters only for revealed entries.
 - Game state gains `stageId`, `currentQuestionId` (null while the Stage 1 board waits for a selection), `revealedQuestionIds`, a display-only `timer`, and the IDs of processed commands. See `DEVELOPMENT_PLAN.md` Section 18.2.
+
+## 13. Operator Observer Mode Requirements (added 2026-10-29)
+
+**Design:** ✅ Confirmed (Option A). **Implementation:** not started unless stated.
+
+### FR-037 — Operator Role and Authentication
+
+- The operator signs in with an operator account (`OPERATOR` role) before any private control is shown.
+- The operator never uses the QR participant flow and is never added to the roster.
+- No character, EXP, level, ranking, or prize eligibility exists for the operator.
+- No fake participant account represents the operator.
+- 🟡 Mechanism: one operator account in the backend's authentication service; the role is checked on the server (owner approval of the backend is pending, `DEVELOPMENT_PLAN.md` Section 16.3).
+
+### FR-038 — Operator Dashboard (`/operator`)
+
+The operator can:
+
+1. Monitor participant registrations and connection status.
+2. Start and manage game stages.
+3. Select questions or crossword entries.
+4. View correct answers privately.
+5. Reveal answers on the public display.
+6. Select a participant to award EXP.
+7. Undo an incorrect EXP award.
+8. Rely on duplicate-award prevention (the button is disabled, and the server rejects duplicates).
+9. Start, pause, and reset the timer.
+10. Advance questions and transition between stages.
+11. Monitor the current game state and synchronization status.
+
+The Stage 1 and Stage 2 controls (`UI_UX.md` Section 13.3) live inside this dashboard.
+
+### FR-039 — Public Display (`/display`)
+
+- Shows the approved stage designs, participant characters, names, levels, and public EXP information.
+- Shows questions and answer options; reveals answers only after operator confirmation.
+- Shows EXP awards, level-ups, and stage transitions.
+- Never shows operator controls. It is strictly read-only and sends no commands.
+- Runs fullscreen on the external display in macOS extended-display mode.
+
+### FR-040 — Server-Side Command Authorization
+
+- Every game command is authorized on the server for the `OPERATOR` role.
+- Participant and display connections cannot execute operator commands, including through direct backend requests.
+- Participant joining uses a separate endpoint that can only board the matched participant.
+- Every command carries a `commandId`; duplicates return the original result (engine support done in S1).
+
+### FR-041 — Display Answer Confidentiality
+
+- The display and participant clients never receive unrevealed answers, correct options, or crossword letters, whether in network messages, stored state, or JavaScript bundles.
+- Question content is served only to the authenticated operator.
+
+### FR-042 — Synchronization and Restoration
+
+- `/operator` and `/display` stay synchronized in separate browsers and on separate devices.
+- After a refresh or reconnection, each client restores the latest server state, including crossword reveals, the current question, the timer, and EXP.
+- `/operator` shows the synchronization status and the last applied sequence number.

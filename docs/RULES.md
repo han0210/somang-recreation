@@ -29,6 +29,14 @@ Rules marked as undecided must not be implemented as finalized behavior.
 - Participants cannot modify gameplay state.
 - Participants answer questions verbally after raising their hands.
 
+### ✅ Operator observer mode (2026-10-29)
+
+- The operator is an authenticated `OPERATOR` role, separate from participant registration.
+- The operator never registers through the QR flow, is never in the participant roster, and has no character, EXP, level, or ranking.
+- The operator cannot answer as a contestant and is excluded from prize drawings and winner selection.
+- The operator manages gameplay in every stage from the private `/operator` dashboard.
+- The public `/display` is read-only and shows answers only after the operator reveals them.
+
 ## 4. Participant Registration
 
 ### ✅ Confirmed
@@ -243,6 +251,7 @@ Existing behavior in `src/game/mask.ts`:
 
 - The event includes prizes for first, second, and third place.
 - The operator controls the end of the game.
+- ✅ (2026-10-29) Only participants are eligible for rankings, winners, and prize drawings; the operator is excluded.
 
 ### ⏳ Undecided
 
@@ -263,3 +272,5 @@ Existing behavior in `src/game/mask.ts`:
 - Timer-based penalties, time bonuses, or automatic advancement
 - Operator controls on the projector screen
 - Using design reference images as flattened gameplay backgrounds
+- Representing the operator as a participant, or giving the operator EXP, rank, or prizes
+- Operator commands from participant or display connections

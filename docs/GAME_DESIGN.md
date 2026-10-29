@@ -45,6 +45,7 @@ The game combines personal progression with a shared journey, encouraging fellow
 - Participants receive EXP when selected by the operator.
 - Individual levels and EXP persist during the session.
 - ✅ (2026-10-29) Each participant belongs to one display group: left ("형제" / Brothers) or right ("자매" / Sisters). Internally this is the neutral field `displayGroup: 'left' | 'right'`.
+- ✅ (2026-10-29) The operator is an authenticated game controller, not a participant: no QR registration, no roster entry, no character, EXP, level, ranking, contestant answers, or prize eligibility. See `ARCHITECTURE.md` Section 14.
 - ✅ (2026-10-29) Display groups only decide where a participant appears on screen. The game is an individual competition: there are no team scores, team rankings, team rewards, or team victory conditions.
 
 ### 🟡 Proposed
@@ -233,6 +234,8 @@ The final stage should offer a memorable conclusion and connect naturally to the
 Detailed rules: `RULES.md` Sections 6–7.
 
 ## 8. Ranking and Awards
+
+✅ (2026-10-29) Rankings, winners, and prize drawings include participants only. The operator is never eligible.
 
 ### ✅ Confirmed
 

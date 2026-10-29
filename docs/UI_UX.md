@@ -77,6 +77,13 @@ Do not overload participant phones with unnecessary live animation.
 
 ## 4. Operator Dashboard
 
+**Route:** `/operator` (✅ 2026-10-29). Private; operator sign-in required. The operator is a controller, not a participant (`ARCHITECTURE.md` Section 14).
+
+### Screen O-00 — Operator Sign-In
+
+- Account sign-in only; no QR code, name entry, or character selection.
+- After sign-in, the dashboard shows a persistent status bar: session, connection, last synchronized sequence number, pending command.
+
 ### Screen O-01 — Lobby Control
 
 Required:
@@ -135,6 +142,12 @@ Suggested functions:
 - Adjust session state through validated recovery controls
 
 ## 5. Projector Interface
+
+**Route:** `/display` (✅ 2026-10-29). Read-only, fullscreen on the external display.
+
+Physical setup: one MacBook in macOS extended-display mode (not mirroring); `/operator` on the MacBook screen, `/display` fullscreen on the projector or main monitor. The two screens synchronize through the backend, so they also work in separate browsers or on separate devices.
+
+The display never shows operator controls, sign-in prompts, sync diagnostics, or unrevealed answers.
 
 ### Screen D-01 — Lobby
 
@@ -318,6 +331,8 @@ Composition (left to right): Brothers column · crossword area · Sisters column
 - Timer at zero shows "Time Up" (시간 종료) only.
 
 ### 13.3 Operator screens for Stages 1 and 2
+
+These controls are part of `/operator` (FR-038).
 
 **Design:** 🟡 Proposed · **Implementation:** Not started
 
