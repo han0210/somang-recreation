@@ -207,14 +207,17 @@ A special animation plays when a participant gains a level.
 
 **Status:** ✅ Confirmed
 
-The train departs only after the operator selects Next Question. The train travels from left to right with the locomotive facing right.
+The train departs only after an explicit operator command. The train travels from left to right with the locomotive facing right.
+
+✅ D1 (2026-10-29): the train appears in the lobby and boarding sequence, between stages, and in the finale; no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain. Departure is triggered by the operator's stage-start command, not by Next Question within a stage.
 
 **Acceptance Criteria**
 
 - EXP awards do not trigger departure.
 - Repeated advance commands do not skip questions.
-- The train shows a travel animation.
-- The next question starts after arrival.
+- The train shows a travel animation between stages.
+- The next stage starts after arrival.
+- No train movement occurs between questions of the same stage.
 
 ### FR-017 — Stage Transitions
 
@@ -398,8 +401,10 @@ Stage 1 uses one manually prepared puzzle: grid size, and for every entry its nu
 **Acceptance Criteria**
 
 - The board is rendered only from prepared puzzle data; nothing is generated automatically.
-- A validation step rejects invalid data before the event (out-of-bounds entries, conflicting letters at a shared cell, duplicate number and direction, different numbers on one start cell).
-- Each answer cell holds one Hangul syllable (or one character).
+- A validation step rejects invalid data before the event: out-of-bounds entries, conflicting intersections, duplicate question IDs, malformed answers (empty, spaces, or non-Hangul-syllable characters), duplicate number and direction, and different numbers on one start cell.
+- Each answer cell holds one Korean syllable.
+- D2 (provisional): about 10×10 cells and 12–15 entries to start; the final size fits valid intersections.
+- A crossword preview (development route) shows the board, numbers, and answers so the content can be checked before it is finalized.
 - The approved mockup is never used as a source of answers or cell positions.
 
 ### FR-029 — Crossword Entry Selection and Confirmation
@@ -433,7 +438,7 @@ Stage 1 uses one manually prepared puzzle: grid size, and for every entry its nu
 - Each question has a prompt, exactly four numbered options, and one correct option.
 - The four options are visible from the start; the correct option is not in the public data before the reveal.
 - The reveal highlights the correct option and does not award EXP or advance the game.
-- ⏳ Photograph questions: layout pending decision D3.
+- ✅ D3: text-only and image-based questions are both supported. An image question shows the image in the central question area with four readable options below. A missing image shows a safe fallback (FR-019).
 
 ### FR-032 — Participant Display Groups
 
@@ -446,15 +451,17 @@ Stage 1 uses one manually prepared puzzle: grid size, and for every entry its nu
 - Each participant shows an individual character, name, level, and EXP progression.
 - Uneven group sizes render without moving anyone to the other side.
 - No team totals, team rankings, or team results exist anywhere.
-- 🟡 More than ten on one side uses the overflow layout in `UI_UX.md` Section 13.4 after review.
+- ✅ D6: up to ten per group in the approved layout. An overflow layout is prepared only if the actual roster requires more than ten on one side.
 
 ### FR-033 — Informational Timer
 
-**Design:** ✅ Confirmed (informational only) · 🟡 start behavior and duration proposed · **Implementation:** Not started
+**Design:** ✅ Confirmed (D4, 2026-10-29) · **Implementation:** Engine in progress (S1)
 
 **Acceptance Criteria**
 
-- The timer is shown in the HUD for Stages 1 and 2.
+- The timer is shown in the HUD for Stages 1 and 2. The default duration is 30 seconds.
+- It starts only when the operator starts it; the operator can start, pause or stop, and reset it.
+- At zero the projector shows "Time Up" (시간 종료).
 - Reaching zero changes only the timer display.
 - The timer never changes EXP, never blocks an award, and never advances a question.
 - After a reload the timer shows the same remaining time (it is derived from a recorded start time).
@@ -477,6 +484,17 @@ Stage 1 uses one manually prepared puzzle: grid size, and for every entry its nu
 - Stages 1 and 2 use the same commands for awards and Undo.
 - Duplicate prevention works per participant per question (crossword entry or multiple-choice question).
 - Levels and ranking are identical on every screen.
+
+### FR-036 — Crossword Reveal Rollback
+
+**Design:** ✅ Confirmed (D5, 2026-10-29) · **Implementation:** Engine in progress (S1)
+
+**Acceptance Criteria**
+
+- The operator can hide an entry that was revealed by mistake.
+- Visible cells are recalculated from the remaining revealed entries; a letter shared with another revealed entry stays visible.
+- Hiding an entry does not change EXP; EXP Undo stays a separate action.
+- The rollback survives reloads and replay.
 
 ## 12. Stage 1 and Stage 2 Data Models (🟡 proposed for implementation)
 
@@ -522,4 +540,4 @@ interface Participant {
 
 - Crossword entries are converted into engine questions (`kind: 'crossword'`, prompt = clue), so awards, duplicate prevention, and Undo need no new scoring code.
 - The public crossword view contains cell shapes and numbers for all entries but letters only for revealed entries.
-- Game state gains `stageId`, `currentQuestionId` (null while the Stage 1 board waits for a selection), `revealedQuestionIds`, and a display-only `timer`. See `DEVELOPMENT_PLAN.md` Section 18.2.
+- Game state gains `stageId`, `currentQuestionId` (null while the Stage 1 board waits for a selection), `revealedQuestionIds`, a display-only `timer`, and the IDs of processed commands. See `DEVELOPMENT_PLAN.md` Section 18.2.

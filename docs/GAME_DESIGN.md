@@ -73,7 +73,7 @@ The game combines personal progression with a shared journey, encouraging fellow
 
 The train must never advance automatically after an EXP award.
 
-⚠ **Conflict pending decision (2026-10-29):** Steps 1, 5, 12, and 13 describe a train stop and departure for every question and an answer typed by the operator. The approved Stage 1 and Stage 2 screens show participants in left and right columns instead of train carriages, and Stage 1 and Stage 2 answers come from prepared content that the operator confirms or reveals. The stage-specific flows in Section 6 apply to Stages 1 and 2. The role of the train during Stages 1 and 2 is decision D1 in `DEVELOPMENT_PLAN.md` Section 18.4. Until D1 is decided, the operator-controlled departure requirement stays in force.
+✅ **Resolved by decision D1 (2026-10-29):** The train appears in the lobby and boarding sequence, between stages, and in the finale; no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain. In Stages 1 and 2 the steps above apply without train arrival or departure (steps 1, 12, 13); questions change in place, and the stage-specific flows in Section 6 apply. The operator-triggered departure now happens between stages. Answers in Stages 1 and 2 come from prepared content that the operator confirms or reveals (step 5).
 
 ## 5. Train and Progression
 
@@ -86,6 +86,7 @@ The train must never advance automatically after an EXP award.
 - The game uses horizontal scrolling.
 - The train stops during quiz interactions.
 - The operator controls departure and stage progression.
+- ✅ D1 (2026-10-29): the train appears in the lobby and boarding sequence, between stages, and in the finale; no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain.
 
 ### 🟡 Proposed
 
@@ -122,6 +123,8 @@ Confirmed flow:
 6. The operator confirms the correct answer.
 7. The entry's cells are revealed and stay visible for the rest of the stage.
 8. The operator clicks the participant who answered correctly to award EXP.
+
+If an entry was revealed by mistake, the operator can hide it again (D5). Cells shared with other revealed entries stay visible. EXP Undo remains a separate action.
 
 Rules:
 
@@ -163,7 +166,7 @@ Rules:
 
 - The timer is informational only. It causes no penalties, no time-based EXP bonuses, and no automatic advancement.
 - Questions use shared, recognizable experiences rather than private information or facts known only to small friendship groups.
-- ⏳ Photograph questions (`FUNCTIONS.md` FR-019) remain confirmed for Stage 2, but the approved reference has no image area. The image layout is decision D3 in `DEVELOPMENT_PLAN.md` Section 18.4.
+- ✅ D3 (2026-10-29): Stage 2 supports text-only and image-based four-choice questions. An image question uses the central question area for the image and keeps four readable options below it.
 
 **Superseded (2026-10-29):** The earlier 🟡 "large magical book" presentation proposal is replaced by the approved quiz-show composition.
 
@@ -175,7 +178,7 @@ Rules:
 - The approved layout shows up to ten participants per side.
 - Each participant has an individual character, name, level, and progression (EXP) display.
 - Uneven group sizes are allowed. Groups are never mixed automatically to balance the sides.
-- 🟡 A layout for more than ten participants on one side is proposed in `UI_UX.md` Section 13.4 and requires review.
+- ✅ D6 (2026-10-29): The approved layout holds up to ten participants per group. An overflow layout is prepared only if the actual roster needs more than ten slots on either side (`UI_UX.md` Section 13.4).
 - The approved screens are implemented as independent components, not as a flattened background image (`ART_DIRECTION.md` Section 13).
 
 ### Stage 3 — Not Finalized

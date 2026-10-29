@@ -311,10 +311,9 @@ The owner proposed the milestones in the first table. The second table is the �
 | Prize mechanism (P0) and tie effect on prizes | Nov 4 | M5 results screen |
 | Stage 3: excluded, simple, or full | Nov 4 | Scope of M5 |
 | Event display size, resolution, and access for a test | Nov 5 | M4 readability check |
-| Train role in Stages 1–2 (decision D1) | Oct 31 | M4 |
 | Roster with display group (left/right) for every participant | Nov 2 | M3, overflow layout |
-| Stage 1 crossword puzzle data: grid, entries, answers, clues (decision D2) | Nov 4 | M5 |
-| Stage 2 multiple-choice questions (prompt, four options, correct option) and approved photographs; photo layout decision D3 by Nov 3 | Nov 6 | M5 |
+| Stage 1 crossword puzzle data: grid, entries, answers, clues (D2, provisional format) | Nov 4 | M5 |
+| Stage 2 multiple-choice questions (prompt, four options, correct option) and approved photographs; image layout per D3 | Nov 6 | M5 |
 | Final roster and character photos with consent | Nov 3 (for PNGs) | M6 |
 | Train palette and name-display decision | Nov 4 | M4 |
 
@@ -360,7 +359,7 @@ The project is event-ready on 2026-11-12 when:
 
 ## 18. Stage 1 and Stage 2 Implementation Plan (added 2026-10-29)
 
-**Status:** 🟡 Proposed plan based on the confirmed decisions of 2026-10-29. No application code has been changed yet.
+**Status:** ✅ Approved for S0–S1 on 2026-10-29 with decisions D1–D6 resolved (Section 18.4). Later steps follow this plan.
 
 ### 18.1 Reconciliation with the existing implementation
 
@@ -386,56 +385,68 @@ The project is event-ready on 2026-11-12 when:
 State:
 
 - `stageId: StageId | null`
-- `currentQuestionId: QuestionId | null` (replaces `questionIndex`; `null` while the Stage 1 board waits for a selection)
+- `currentQuestionId: QuestionId | null` (replaces `questionIndex`; `null` while a selection-mode stage waits for a selection)
 - `revealedQuestionIds: QuestionId[]`
-- `timer: { startedAt: number; durationMs: number } | null` (display only)
+- `timer: { durationMs; elapsedMs; runningSince } | null` (display only; `null` = stopped at the default duration)
+- `commandIds`: processed command IDs (idempotency)
 
-Commands (all carry a `commandId` for idempotency):
+Stage metadata gains `mode: 'select' | 'sequence'` (Stage 1 switches to `select` when the crossword content lands in S2; Stage 3 is unchanged).
 
-- `SELECT_QUESTION { questionId }`: playing; the question belongs to the current stage; it is not already revealed.
-- `START_STAGE { stageId }`: only the next stage; Stage 1 starts with no entry selected, Stage 2 with its first question.
-- `NEXT_QUESTION`: Stage 2 moves to the next question in the stage; Stage 1 returns to the board with no selection.
-- `REVEAL_ANSWER`: unchanged validation; also adds the question to `revealedQuestionIds`.
-- `START_TIMER { durationMs }` and `STOP_TIMER`: affect only `timer`.
-- Unchanged: `BOARD`, `UNBOARD`, `START_GAME`, `GRANT_EXP`, `REVOKE_GRANT`, `ADJUST_EXP`, `FINISH_GAME`.
+Commands (all accept an optional `commandId`; a repeated `commandId` returns the original result and records nothing):
 
-Pure modules (TDD):
+- `SELECT_QUESTION { questionId }`: selection-mode stage; the question belongs to the current stage; revealed entries may be selected again.
+- `NEXT_QUESTION`: sequence mode moves to the next question of the same stage and is rejected at the stage end; selection mode returns to the board. It never changes the stage.
+- `START_STAGE { stageId }`: only the next stage that has questions; the operator's departure command (D1).
+- `REVEAL_ANSWER`: adds the current question to `revealedQuestionIds`.
+- `HIDE_ANSWER { questionId }`: D5 rollback for a revealed question of the current stage; EXP is unchanged.
+- `START_TIMER`, `PAUSE_TIMER`, `RESET_TIMER { durationMs? }`: D4; affect only `timer`. Changing the question returns the timer to the stopped default.
+- Unchanged: `BOARD`, `UNBOARD`, `START_GAME`, `REVEAL_HINT`, `GRANT_EXP`, `REVOKE_GRANT`, `ADJUST_EXP`, `FINISH_GAME`.
 
-- `crossword.ts`: `validateCrosswordPuzzle`, `crosswordToQuestions`, `toPublicCrossword` (letters only for revealed entries).
+Derived values fixed in events at validation time (like `GRANT_EXP` amounts): the target question of `START_GAME`, `NEXT_QUESTION`, and `START_STAGE`, and the timer duration. Replay re-validates every event and skips one whose recomputed values differ.
+
+Pure modules (TDD, S2):
+
+- `crossword.ts`: `validateCrosswordPuzzle`, `crosswordToQuestions`, `toPublicCrossword` (letters only from revealed entries, so shared letters survive a rollback).
 - `choice.ts`: `validateChoiceQuestion`, public projection without `correctOption` before the reveal.
-- `displayGroups.ts`: split and order participants by group; layout tier for the overflow proposal.
+- `displayGroups.ts`: split and order participants by group.
 
 ### 18.3 Phased checklist
 
 | Step | Dates | Work | Done when |
 |---|---|---|---|
-| S0 | Oct 30 | Decisions D1–D2 requested; failing unit tests written for 18.2 | Tests fail for the expected reason |
+| S0 | Oct 29–30 | Failing unit tests written for 18.2 | Tests fail for the expected reason |
 | S1 | Oct 30–31 | Engine state and commands (18.2), `commandId`, timer events | New and existing tests pass; typecheck and build pass |
-| S2 | Oct 31 | Crossword, choice, and display-group modules; clearly labeled sample data | Validator rejects every invalid fixture |
+| S2 | Oct 31 | Crossword, choice, and display-group modules; clearly labeled sample data; crossword preview route | Validator rejects every invalid fixture; preview renders the sample puzzle |
 | S3 | Nov 1–4 | Backend, synchronization, joining (M2–M3) using the new engine | M2/M3 exit criteria |
 | S4 | Nov 3–5 | Stage 1 projector D-06 and operator O-04 | Stage 1 playable locally with sample data |
 | S5 | Nov 5–6 | Stage 2 projector D-07 and operator O-05 | Stage 2 playable locally |
-| S6 | Nov 6–7 | Train role per D1; overflow layout if the roster needs it | Lobby → Stage 1 → Stage 2 → results without manual steps |
+| S6 | Nov 6–7 | Train only in lobby/boarding, between stages, and finale (D1); overflow layout only if the roster needs it (D6) | Lobby → Stage 1 → Stage 2 → results without manual steps |
 | S7 | Nov 7–8 | Real content (puzzle by Nov 4, questions by Nov 6), results screen | Content validator passes; results per prize decision |
 | S8 | Nov 9 | Real-display checks for 10/15/20 participants and the new test cases | `TEST_PLAN.md` Section 16 cases pass |
 
 Then M7 (Nov 10–11), release candidate on Nov 12, rehearsal on Nov 13.
 
-Schedule impact: the engine work extends M1 by about one day and the stage screens are new UI. This is offset only if decision D1 removes per-question train travel from the stage screens. If D1 keeps per-question travel, the plan needs about two more days and P1 work (personalized art, extra effects) must yield first, per Section 14.
+Schedule impact: the engine work extends M1 by about one day. D1 removes per-question train travel, which offsets most of it. If the schedule slips, reliability work (persistence, reconnection, idempotency, synchronized displays) takes priority over visual effects (Section 18.6).
 
-### 18.4 Decisions required from the project owner
+### 18.4 Decisions (resolved 2026-10-29)
 
-| ID | Decision | Needed by | Proposal |
+| ID | Decision | Status | Resolution |
 |---|---|---|---|
-| D1 | Role of the train during Stages 1 and 2. The confirmed loop (train stops and departs per question) conflicts with the approved stage screens, which show participants in side columns. | Oct 31 | 🟡 The train appears in the lobby and boarding, in operator-triggered travel between stages, and at the finale. Within a stage, questions change without travel. The small train in Stage 1 is decorative. |
-| D2 | Crossword content: who prepares it, grid size, number of entries, one syllable per cell | Content by Nov 4 | 🟡 One puzzle, about 10×10, 12–20 entries, one Hangul syllable per cell, delivered as a table (number, direction, row, column, answer, clue, difficulty) |
-| D3 | Photograph questions in Stage 2 (confirmed by FR-019, but the approved reference has no image area) | Nov 3 | 🟡 Photo variant: the image replaces most of the question text area and the options form one row below it. The alternative, text-only Stage 2, removes a confirmed requirement and needs explicit approval. |
-| D4 | Timer default duration and start behavior | Nov 1 | 🟡 30 seconds; starts when a clue or question appears; the operator can restart or stop it; at zero it only shows "시간 종료" |
-| D5 | Correcting a wrongly confirmed crossword entry | Nov 1 | 🟡 An operator command hides the entry again; awards for that entry are undone separately with Undo |
-| D6 | Overflow layout for more than ten participants on one side | Nov 2 (with the roster) | 🟡 `UI_UX.md` Section 13.4; needed only if one side exceeds ten |
+| D1 | Train behavior | ✅ Approved | The train appears in the lobby and boarding sequence, between stages, and in the finale. No movement between individual questions. Small decorative train elements in the approved stage screens may remain. |
+| D2 | Stage 1 crossword | 🟡 Provisional | About 10×10 cells and 12–15 manually authored entries to start; final size fits valid intersections. One Korean syllable per cell. No automatic generation. Validation for out-of-bounds entries, conflicting intersections, duplicate question IDs, and malformed answers. A preview is reviewed before the content is finalized. Content due Nov 4. |
+| D3 | Stage 2 image questions | ✅ Approved | Text-only and image-based four-choice questions. Image questions use the central question area for the image with four readable options below. |
+| D4 | Timer | ✅ Modified | Default 30 seconds. Starts only on an explicit operator command. Start, pause/stop, and reset. At zero shows "Time Up"; no advancement, penalties, or EXP. |
+| D5 | Crossword reveal rollback | ✅ Approved | The operator can hide a wrongly revealed entry. Visible cells are recalculated from the remaining revealed entries. EXP Undo stays separate. |
+| D6 | Participant overflow | ✅ Conditional | Up to ten per display group by default. Groups are never mixed automatically. An overflow layout is prepared only if the actual roster needs more than ten on one side. |
 
-Unchanged open items: backend and operator authentication, prize mechanism, late-join policy, EXP balance, and Stage 3 (Section 16.3).
+No remaining decision blocks S0–S1. Open items outside this plan: backend and operator authentication, prize mechanism, late-join policy, EXP balance, and Stage 3 (undecided) — see Section 16.3.
 
 ### 18.5 Not changed by this plan
 
-Stage 3, EXP amounts, the level formula, tie handling in ranking, and the name-masking code.
+Stage 3 (⏳ undecided; its gameplay is not modified), EXP amounts, the level formula, tie handling in ranking, duplicate-award prevention, Undo, and the name-masking code.
+
+### 18.6 Reliability before effects
+
+- Required tests for the stage work: persistence (TC-053, TC-054), reconnection (TC-005, TC-034–TC-036), command idempotency (TC-019, TC-066), and synchronized displays (TC-031–TC-033).
+- Operator controls and projector content stay strictly separated (FR-026, FR-034, TC-058).
+- When time is short, visual effects and polish (P1/P2) are cut before any reliability item.

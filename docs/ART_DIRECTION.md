@@ -51,6 +51,7 @@ Required characteristics:
 - Departure and arrival animations
 - Stationary state during questions
 - Movement triggered by the operator
+- ✅ D1 (2026-10-29): the train appears in the lobby and boarding sequence, between stages, and in the finale; no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain
 
 ### 🟡 Proposed
 

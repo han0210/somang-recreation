@@ -80,7 +80,7 @@ The game must not advance automatically after an EXP award.
 
 🛠 Implementation gap: the current code has no answer-entry field. Answers are pre-registered in `src/data/questions.ts` and only revealed by the operator. The confirmed rule is that the operator enters the answer after the question is displayed. Pre-filling an editable answer from prepared question data is a 🟡 proposal, not an approved rule.
 
-**Stages 1 and 2 (✅ latest decision, 2026-10-29):** answers come from prepared content. In Stage 1 the operator confirms the prepared answer of the selected crossword entry. In Stage 2 the operator reveals the prepared correct option. Typed operator answer entry (FR-008) remains for live-entered questions (FR-020). Steps 1, 11, and 12 (train arrival and departure per question) are subject to decision D1 (`DEVELOPMENT_PLAN.md` Section 18.4).
+**Stages 1 and 2 (✅ latest decision, 2026-10-29):** answers come from prepared content. In Stage 1 the operator confirms the prepared answer of the selected crossword entry. In Stage 2 the operator reveals the prepared correct option. Typed operator answer entry (FR-008) remains for live-entered questions (FR-020). Under decision D1 (2026-10-29), steps 1, 11, and 12 do not involve train movement in Stages 1 and 2: questions change in place, and the train departs only between stages.
 
 ## 6. EXP Award Rules
 
@@ -166,11 +166,16 @@ This behavior was requested by the project owner during earlier planning and is 
 - The operator clicks the correct participant to award EXP. Each crossword entry is one question for duplicate prevention and Undo.
 - Only approved content may be used. Sensitive prayer details must not be displayed.
 
-#### 🟡 Proposed
+#### ✅ Confirmed (D2, D5 — 2026-10-29)
 
-- An entry that is already revealed cannot be selected again.
-- Selecting an entry has no scoring effect; the timer it may start (decision D4) is informational only.
-- An operator correction command for a wrongly confirmed entry (decision D5).
+- The puzzle is manually authored: about 10×10 cells and 12–15 entries to start, sized to fit valid intersections (D2 is provisional until the content is final). One Korean syllable per cell. Automatic generation is not allowed.
+- Puzzle data is validated before use: out-of-bounds entries, conflicting intersections, duplicate question IDs, and malformed answers are rejected. A preview of the board is reviewed before the content is finalized.
+- The operator can hide an incorrectly revealed entry. Visible cells are recalculated from the remaining revealed entries, so letters shared with another revealed entry stay visible. Hiding an entry never changes EXP; EXP Undo is a separate action.
+
+#### 🛠 Implementation choices (2026-10-29)
+
+- An already revealed entry may be selected again, so the operator can still award EXP for it after returning to the board.
+- Selecting an entry has no scoring effect.
 
 #### 🛠 Preserved code, not used by Stage 1 — Name masking
 
@@ -194,7 +199,7 @@ Existing behavior in `src/game/mask.ts`:
 - The operator reveals the correct option. The correct option is never visible on the projector before the reveal.
 - The operator awards EXP by clicking each correct participant.
 - Questions use shared, recognizable experiences rather than private information.
-- ⏳ Photograph-based questions remain confirmed; their layout is decision D3.
+- ✅ D3: text-only and image-based questions are both supported. Image questions show the image in the central question area and four readable options below.
 
 ### Shared rules for Stages 1 and 2
 
@@ -203,6 +208,8 @@ Existing behavior in `src/game/mask.ts`:
 - The operator alone starts the game, selects or advances questions, confirms and reveals answers, and awards EXP.
 - One scoring path: the existing EXP, level, ranking, duplicate-prevention, and Undo logic. No stage has its own scoring engine.
 - The timer is informational only: no automatic penalties, no time-based EXP bonuses, no automatic question advancement.
+- ✅ D4: the default duration is 30 seconds. The timer starts only when the operator starts it. The operator can start, pause or stop, and reset it. At zero the projector shows "Time Up" (시간 종료) and nothing else happens.
+- 🛠 Implementation choice: changing the question returns the timer to the stopped default state; it never starts by itself.
 - Game state persists across reloads.
 
 ### Stage 3 — Not finalized
@@ -221,7 +228,8 @@ Existing behavior in `src/game/mask.ts`:
 - The train travels from left to right. The locomotive faces right.
 - The train displays the Korean text "소망부".
 - The train stays stopped while a question is active.
-- The train departs only after the operator clicks Next Question.
+- The train departs only after an explicit operator command.
+- ✅ D1 (2026-10-29): the train appears in the lobby and boarding sequence, between stages, and in the finale; no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain.
 - EXP awards never trigger departure.
 - Repeated advance commands must not skip questions.
 

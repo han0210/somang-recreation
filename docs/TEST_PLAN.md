@@ -370,7 +370,7 @@ Rosters of 10/10, 6/12, 12/6, and 0/8 render each participant on its own side wi
 
 ### TC-061 — Informational Timer (unit)
 
-When the timer reaches zero, nothing changes except the timer display: no EXP change, no rejected award, no question advance.
+Default 30 seconds; the timer starts only on an operator command; start, pause/stop, and reset work and survive replay. When the timer reaches zero the projector shows "Time Up" and nothing else changes: no EXP change, no rejected award, no question advance.
 
 ### TC-062 — Stage Transition (unit)
 
@@ -379,3 +379,25 @@ When the timer reaches zero, nothing changes except the timer display: no EXP ch
 ### TC-063 — Approved Composition (visual)
 
 Screenshots of the Stage 1 and Stage 2 screens at 1920×1080 are compared side by side with the approved references for element placement, proportions, and hierarchy. Readable Korean text from the back of the room.
+
+### TC-064 — Crossword Rollback with Shared Letters (unit)
+
+Reveal two crossing entries, hide one: the shared cell keeps its letter, the hidden entry's other cells are blank again, and EXP is unchanged. Replay gives the same result.
+
+### TC-065 — Stage Departure (unit)
+
+`NEXT_QUESTION` never changes the stage; only `START_STAGE` for the next stage does. A repeated `START_STAGE` for the same stage is rejected.
+
+### TC-066 — Command Idempotency (unit)
+
+Dispatching the same `commandId` twice records one event and returns the original result; this holds for `GRANT_EXP`, `REVOKE_GRANT`, `NEXT_QUESTION`, and `START_STAGE`, and after replay.
+
+### TC-067 — Image Question Layout (visual)
+
+Image-based Stage 2 questions keep the four options readable at 1920×1080; a missing image shows the fallback.
+
+### TC-068 — Crossword Preview (manual)
+
+The preview shows the board, numbers, directions, answers, and validation errors for the prepared content before it is finalized.
+
+Reliability cases that also apply to the Stage 1 and Stage 2 screens: TC-005, TC-019, TC-031–TC-036.

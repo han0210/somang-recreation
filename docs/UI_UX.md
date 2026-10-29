@@ -150,6 +150,8 @@ Do not display operator-only controls.
 
 ### Screen D-02 — Travel
 
+✅ D1 (2026-10-29): shown between stages and in the finale only, never between questions of a stage.
+
 Display:
 
 - Train movement
@@ -302,7 +304,7 @@ Composition (left to right): Brothers column · crossword area · Sisters column
 - Crossword board: numbered cells, blocked cells, selected-entry highlight, revealed letters that stay visible.
 - Bottom strip: replaces the mockup's answer-input bar with a non-interactive status strip (🟡 proposal: selected entry, or "정답!" after confirmation). No input fields or buttons.
 - Side columns: participant cards (character, name, level, EXP progression).
-- Small decorative Salvation Train on the bottom rail (✅ in the reference; its behavior depends on decision D1).
+- Small decorative Salvation Train on the bottom rail (✅ D1: decorative only; it does not travel between questions).
 
 ### 13.2 Screen D-07 — Stage 2 Quiz Show (projector)
 
@@ -312,7 +314,8 @@ Composition (left to right): Brothers column · crossword area · Sisters column
 - Group banners: "형제" left, "자매" right (display labels only; the mockup's member counts are shown, no team score).
 - Central question board: category tag, question text, four numbered option cards. After the reveal the correct option is highlighted and the others are dimmed.
 - Seats: two rows of five per side; each seat shows character, name, level, and an EXP counter.
-- ⏳ Photograph questions: layout pending decision D3.
+- ✅ D3 image variant: the image fills the central question area (aspect ratio preserved), the question text becomes one short line above it, and the four option cards stay below in a readable size. A missing image shows a fallback panel.
+- Timer at zero shows "Time Up" (시간 종료) only.
 
 ### 13.3 Operator screens for Stages 1 and 2
 
@@ -333,10 +336,14 @@ O-05 Stage 2 control:
 
 Shared:
 
-- Timer controls: restart and stop (display only).
+- Timer controls (D4): start, pause/stop, reset; default 30 seconds; display only.
+- Stage 1: [가리기] hides a wrongly revealed entry (D5). It is separate from Undo and asks for confirmation.
+- [스테이지 출발] starts the next stage; this is the only control that triggers train travel (D1).
 - The operator screen is never shown on the projector.
 
-### 13.4 Display group layout and overflow (🟡 proposal for review)
+### 13.4 Display group layout and overflow
+
+✅ D6 (2026-10-29): the approved layout (up to ten per group) is the default. The overflow rows below are a 🟡 proposal that is prepared only if the actual roster requires more than ten slots on one side.
 
 Each side is laid out independently, in roster order (`displayOrder`). Groups are never mixed.
 
@@ -356,5 +363,5 @@ Each side is laid out independently, in roster order (`displayOrder`). Groups ar
 | D-06 Stage 1 crossword projector | ✅ Approved reference | Not started |
 | D-07 Stage 2 quiz show projector | ✅ Approved reference | Not started |
 | O-04 / O-05 operator controls | 🟡 Proposed | Not started |
-| Overflow layout (>10 per side) | 🟡 Proposed | Not started |
+| Overflow layout (>10 per side) | 🟡 Conditional (D6) | Only if the roster requires it |
 | Current production projector | — | 🛠 Bus scene (`src/projector/*`), to be replaced |
