@@ -220,25 +220,40 @@ Existing behavior in `src/game/mask.ts`:
 - 🛠 Implementation choice: changing the question returns the timer to the stopped default state; it never starts by itself.
 - Game state persists across reloads.
 
-### Stage 3 — Escape-Room Finale
+### Stage 3 — The Missing Final Station
 
 #### ✅ Confirmed (2026-10-29)
 
-- Three interconnected scenes form one continuous mystery: Scene 1 (Easy → Medium), Scene 2 (Medium → Hard), Scene 3 (Hard → Very Hard). See `GAME_DESIGN.md` Section 6 for the curve.
-- Scene 2 reuses at least one Scene 1 clue. Scene 3 cannot be solved without clues from both Scene 1 and Scene 2.
-- Difficulty comes from reasoning complexity. There are no time limits that cause failure.
-- Every puzzle has exactly one logically verifiable solution, with no ambiguous answers or unreasonable hidden assumptions.
-- Hints are progressive and revealed only by the operator.
-- There is no elimination and no permanent failure. The group can always continue.
-- Collected evidence stays available for the rest of the stage, including after reloads.
-- Stage 3 is cooperative. It awards no individual EXP and does not change levels or rankings. Individual results come from Stages 1 and 2.
-- Church and member facts come only from verified source material. Nothing is invented.
+Progression:
 
-#### ⏳ Undecided
+- The 12-step flow (`GAME_DESIGN.md` Section 6) is followed in order. The operator advances every step.
+- The train moves on travel steps and stops at each obstacle. An obstacle is removed only when its chapter's required puzzles are solved.
+- The ending is reached only after Chapter 3 is solved.
 
-- Story, puzzles, answers, hints, answer submission, completion condition, and the link to the award ceremony.
+Investigation:
 
-🛠 The boss HP prototype (`src/game/publicView.ts`, `src/projector/ProjectorScreen.tsx`) is not an approved rule and conflicts with the cooperative, EXP-free Stage 3. It must not be extended. The engine currently still allows `GRANT_EXP` in Stage 3; blocking it is part of the Stage 3 implementation (`DEVELOPMENT_PLAN.md` Section 20).
+- Participants verbally request an object to investigate. The operator selects it, and the display reveals its clue.
+- Discovered evidence goes into a persistent evidence inventory that stays available for the rest of the stage, including after reloads.
+- The operator controls when hidden evidence becomes public. Future clues are never shown before their unlock condition.
+- Investigated and unexplored objects are visually distinguishable where feasible.
+
+Puzzles:
+
+- The operator submits the group's proposed answer privately, and the game validates it.
+- A wrong answer shows a brief failure response. Evidence and completed chapters are kept, the group can retry immediately, and nothing is penalized or permanently failed.
+- Each major puzzle has at least three operator-controlled hints: (1) point to a relevant clue, (2) explain a relationship between clues, (3) give a strong direction without necessarily stating the answer.
+- Chapters do not fail automatically when time runs out. For schedule control, the operator may resolve a puzzle by revealing its solution (🛠 implementation choice, Section 9 "controlled progression").
+
+Cooperation and scoring:
+
+- Stage 3 is cooperative. `GRANT_EXP` is rejected in Stage 3. There is no Stage 3 ranking, elimination, or boss HP mechanic. Stage 1 and 2 results are never modified by Stage 3.
+- Operator corrections of earlier stages (Undo, manual adjustment) stay available, because they are not Stage 3 rewards.
+
+Content:
+
+- Church and participant facts must come from verified material. Invented facts are never presented as real; placeholders are labeled.
+
+🛠 The boss HP prototype (`src/game/publicView.ts`, `src/projector/ProjectorScreen.tsx`) is kept until its removal is approved and is not used for Stage 3.
 
 ## 10. Train Movement
 
@@ -248,6 +263,7 @@ Existing behavior in `src/game/mask.ts`:
 - The train displays the Korean text "소망부".
 - The train stays stopped while a question is active.
 - The train departs only after an explicit operator command.
+- ✅ Stage 3 exception (2026-10-29): in Stage 3 the train moves between obstacles as part of the gameplay; D1 below still applies to Stages 1 and 2.
 - ✅ D1 (2026-10-29): the train appears in the lobby and boarding sequence, between stages, and in the finale; no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain.
 - EXP awards never trigger departure.
 - Repeated advance commands must not skip questions.

@@ -446,24 +446,27 @@ Award, duplicate award, and Undo behave as TC-017–TC-021 when issued from `/op
 
 On a MacBook in extended-display mode, `/display` runs fullscreen on the external screen while `/operator` stays on the built-in screen; no operator UI is visible on the external screen.
 
-## 18. Stage 3 Tests (added 2026-10-29, planned)
+## 18. Stage 3 Tests (updated 2026-10-29)
 
-### TC-079 — Clue Dependency Validation (unit)
+Unit cases are written before implementation (TDD).
 
-The content validator rejects a script where Scene 2 uses no Scene 1 clue, Scene 3 lacks Scene 1 or Scene 2 clues, a required clue is not obtainable earlier, a puzzle has no hints or solution path, or a church/member fact has no source reference.
+| ID | Requirement | Level |
+|---|---|---|
+| TC-084 | 12-step progression in order; explicit target step; no skipping | Unit |
+| TC-085 | Obstacle stays until the chapter's required puzzles are solved; train state per step | Unit |
+| TC-086 | Investigation object selection: current chapter only, once, reveals its evidence | Unit |
+| TC-087 | Evidence persists across chapters and replay | Unit |
+| TC-088 | Cross-chapter dependencies enforced by the content validator (Chapter 2 uses Chapter 1; Chapter 3 uses Chapters 1 and 2; no future evidence) | Unit |
+| TC-089 | Answer validation with normalization; correctness fixed in the event; tampered events skipped on replay | Unit |
+| TC-090 | Wrong answer: failure response, retry, nothing lost, no EXP change | Unit |
+| TC-091 | Hints revealed one level at a time; never above the hint count; no lock | Unit |
+| TC-092 | Server-side operator authorization for Stage 3 commands | Server (with TC-071–072) |
+| TC-093 | Public projection contains no answers, solution paths, unrevealed hints, or future chapter data | Unit + TC-073 |
+| TC-094 | Reconnection restores the step, evidence, hints, and solved puzzles | Unit (replay) + TC-075 |
+| TC-095 | Duplicate `commandId` for Stage 3 commands applied once | Unit |
+| TC-096 | `GRANT_EXP` rejected in Stage 3; Stage 1/2 EXP and ranking unchanged | Unit |
+| TC-097 | Finale: ending reachable only after Chapter 3; `FINISH_GAME` leads to the final ranking | Unit |
+| TC-083 | Independent solve review of every puzzle (kept from the earlier plan) | Manual |
+| TC-081 | No failure state (kept) | Unit |
 
-### TC-080 — Cooperative, EXP-Free Stage (unit)
-
-`GRANT_EXP` is rejected in Stage 3; levels and rankings do not change during Stage 3.
-
-### TC-081 — No Failure State (unit)
-
-No timer value, wrong answer, or hint count ends the stage or locks a puzzle; the operator can always reveal more hints or confirm the solution.
-
-### TC-082 — Evidence Persistence (integration)
-
-Collected evidence stays visible across scenes and after refreshing `/display` and `/operator`.
-
-### TC-083 — Puzzle Solvability Review (manual)
-
-Before the content is finalized, a reviewer who did not write a puzzle solves it from its clues alone, using only the hints, and reaches the single canonical answer.
+TC-079, TC-080, and TC-082 are merged into TC-088, TC-096, and TC-087/TC-094.

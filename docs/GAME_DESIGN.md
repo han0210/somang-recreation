@@ -182,50 +182,64 @@ Rules:
 - ✅ D6 (2026-10-29): The approved layout holds up to ten participants per group. An overflow layout is prepared only if the actual roster needs more than ten slots on either side (`UI_UX.md` Section 13.4).
 - The approved screens are implemented as independent components, not as a flattened background image (`ART_DIRECTION.md` Section 13).
 
-### Stage 3 — Escape-Room Finale
+### Stage 3 — The Missing Final Station (사라진 종착역)
 
-**Status:** ✅ Format and difficulty curve confirmed (2026-10-29) · ⏳ setting, story, puzzles, and completion details undecided · 🛠 not implemented
+**Status:** ✅ Concept, gameplay direction, 12-step flow, difficulty curve, and cooperative policy approved (2026-10-29) · 🟡 individual puzzles, answers, narrative details, and scene-specific UI are refined during implementation · 🛠 engine core in progress
 
-**Concept reference:** `design-references/stage3/stage3-approved.png`. It is a concept reference, not an implementation specification. ⚠ The file is not in the repository yet (checked 2026-10-29).
+**References:** `design-references/stage3/stage3-approved.png` (concept) and `design-references/stage3/stage3-flow-approved.png` (12-step flow). Both were inspected on 2026-10-29. They are visual references only: their sample codes, dates, photographs, and texts are not puzzle content.
 
-**Format:** Three interconnected escape-room scenes forming one continuous mystery, solved cooperatively by all participants.
+**Format:** A cooperative, story-driven escape-room mystery. All participants investigate, collect evidence, discuss, and solve interconnected puzzles so the Salvation Train can reach its missing final destination. It is one continuous mystery, not three mini-games, and not a multiple-choice quiz or boss battle.
 
-#### Progressive difficulty curve (✅ confirmed)
+#### Core loop (✅)
 
-| Scene | Difficulty | Reasoning | Clue continuity |
-|---|---|---|---|
-| 1 — Introductory Investigation | Easy → Medium | About 1–2 reasoning steps; introduces investigation and clue interaction | Establishes clues that become relevant again later |
-| 2 — Intermediate Investigation | Medium → Hard | Combining several pieces of evidence; cross-checking, ordering, multi-step reasoning | Reuses at least one clue from Scene 1 |
-| 3 — Final Mystery | Hard → Very Hard | Multi-stage deduction and evidence synthesis | Clues from both Scene 1 and Scene 2 are essential; hardest puzzle and strongest narrative payoff |
+Train movement → obstacle encounter → investigation → evidence collection → group discussion → puzzle resolution → obstacle removal → train movement.
 
-#### Global design rules (✅ confirmed)
+#### 12-step flow (✅; configurable, order preserved)
 
-- Difficulty increases through reasoning complexity, not arbitrary time pressure.
-- Every puzzle has a logically verifiable solution.
-- No ambiguous answers and no unreasonable hidden assumptions.
-- Progressive hints, revealed only by the operator.
-- No elimination and no permanent failure states.
-- Collected evidence is preserved across scenes.
-- One continuous mystery across all three scenes.
-- Church- and member-related clues are mixed with traditional escape-room puzzles.
-- Stage 3 is cooperative and separate from the individual EXP competition.
+| Step | State | Description |
+|---|---|---|
+| 01 | Travel — prologue | The train departs toward its final destination |
+| 02 | Obstacle 1 | Abandoned station with a malfunctioning signal |
+| 03 | Chapter 1 investigation — Missing Stationmaster's Records | Investigate the station |
+| 04 | Chapter 1 resolution | Signal-control puzzle solved |
+| 05 | Travel | Signal restored; the train departs |
+| 06 | Obstacle 2 | A sealed tunnel blocks the route |
+| 07 | Chapter 2 investigation — Sealed Tunnel of Memories | Church and community memories |
+| 08 | Chapter 2 resolution | Multi-step puzzle with interconnected evidence |
+| 09 | Travel | The tunnel opens |
+| 10 | Obstacle 3 | Final station sealed; signals and identity hidden |
+| 11 | Chapter 3 investigation — The Secret of the Final Station | Combine all earlier evidence; hardest puzzle |
+| 12 | Final arrival and ending | Mystery resolved; all participant characters appear |
 
-#### Content sourcing
+**Train exception (✅):** The rule of no train movement within a stage (D1) still applies to Stages 1 and 2. In Stage 3, train movement between obstacles is part of the gameplay.
 
-- Church and member facts used in clues must come from verified source material supplied or approved by the project owner.
-- Do not invent or finalize such facts. Until verified material exists, use clearly labeled placeholders.
-- Private or sensitive personal information is never used (same rule as Stages 1 and 2).
+#### Progressive difficulty (✅ mandatory; counts are design targets)
 
-#### ⏳ Undecided
+| Chapter | Difficulty | Clues | Reasoning steps | Requirements |
+|---|---|---|---|---|
+| 1 | Easy → Medium | ~3–4 | ~1–2 | Teaches investigation; one clear puzzle; at least one clue that matters again later |
+| 2 | Medium → Hard | ~5–6 | ~3–4 | Combine evidence; sequencing, cross-referencing, or contradiction detection; reuses at least one Chapter 1 clue |
+| 3 | Hard → Very Hard | ~7–9 | 5+ | Requires evidence from Chapters 1 and 2; multi-stage deduction; unique solution; reveals the meaning of earlier evidence |
 
-- Setting, narrative, and the mystery's resolution
-- The actual puzzles, clues, answers, and hint texts
-- How the group submits answers (🟡 proposal: verbally, confirmed by the operator)
-- The number of puzzles per scene and the time budget
-- How the finale connects to the award ceremony
-- Release priority for the Nov 12 deadline (`DEVELOPMENT_PLAN.md` Section 20)
+Difficulty grows through reasoning, never through shorter timers, arbitrary numbers, or unjustified hidden information. Every puzzle is solvable from its evidence, with no obscure, unfair, or ambiguous solutions.
 
-**Superseded (2026-10-29):** The earlier candidate concepts (fantasy castle with a boss, race, treasure finale) are replaced by the escape-room format. 🛠 The boss HP prototype (`src/game/publicView.ts`, `src/projector/ProjectorScreen.tsx`) ties boss damage to EXP awards, which conflicts with the rule that Stage 3 is separate from EXP. It must not be used for Stage 3. The code is kept until its removal is approved.
+#### Church and participant content (✅)
+
+- Members, church activities and locations, event photographs, group memories, schedules, and anecdotes are used as evidence inside puzzles, not as unrelated trivia. For example, players compare photographs, schedules, and notes to find the order that unlocks a mechanism.
+- Only verified information is used. Real members' identities, anecdotes, and events are never invented. Fictional placeholders are clearly labeled and replaced only with verified material.
+- Photo consent and privacy are respected. Original private photographs are never committed to Git.
+- Participants may pool their knowledge, but every solution stays logically verifiable.
+
+#### Cooperative policy (✅)
+
+- No individual EXP rewards or penalties, no Stage 3 ranking, no elimination, no boss HP or EXP-based attacks.
+- The whole group shares one completion objective.
+- Stage 1 and Stage 2 EXP, levels, and rankings stay intact.
+- The finale leads into the existing final ranking and prize drawing.
+
+**Superseded (2026-10-29):** The earlier castle, boss, race, and treasure candidate concepts, and the "Escape-Room Finale" placeholder wording. 🛠 The boss HP prototype code is kept until its removal is approved; it is not used for Stage 3.
+
+Mechanics (investigation, evidence, puzzles, hints): `RULES.md` Section 9 and `FUNCTIONS.md` Section 14.
 
 ## 7. EXP and Level System
 

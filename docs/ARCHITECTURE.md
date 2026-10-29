@@ -367,6 +367,9 @@ participant phones ──> participant-join function (name match, device token) 
 | Participant names, characters, levels, EXP, ranking | ✅ | ✅ | Own progress (others 🟡) |
 | Event history and grant IDs (for Undo) | ✅ | ❌ | ❌ |
 | Connection and sync status | ✅ | ❌ | ❌ |
+| Stage 3 puzzle answers, validation rules, solution paths, unrevealed hints | ✅ | ❌ | ❌ |
+| Stage 3 future chapters' objects, evidence, puzzles | ✅ | ❌ | ❌ |
+| Stage 3 discovered evidence, revealed hints, attempt results, current step | ✅ | ✅ | ✅ |
 
 ### 14.5 Synchronization and restoration
 
@@ -389,3 +392,10 @@ participant phones ──> participant-join function (name match, device token) 
 | Routes | `#/host`, `#/projector` | `/operator`, `/display` |
 | Participant join | Operator toggles boarding | `participant-join` function; operator boarding kept as a correction tool |
 | Roster and ranking | Participants only | Unchanged; the operator is never added |
+
+### 14.7 Stage 3 state (added 2026-10-29)
+
+- Stage 3 is a stage with `mode: 'escape'` in the same event log. There is no separate scoring engine.
+- State slice `escape`: current step, investigated objects, discovered evidence, revealed hint levels, attempts, solved puzzles (the train state and active obstacle are derived from the step).
+- The script (`EscapeScript`) is content data validated by `validateEscapeScript`. On the server it is operator-only content like the questions.
+- Commands go through the same validation, `commandId` idempotency, and server authorization as all other commands. Answer correctness is computed at validation and fixed in the event.

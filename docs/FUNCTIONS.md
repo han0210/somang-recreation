@@ -599,25 +599,69 @@ The Stage 1 and Stage 2 controls (`UI_UX.md` Section 13.3) live inside this dash
 - After a refresh or reconnection, each client restores the latest server state, including crossword reveals, the current question, the timer, and EXP.
 - `/operator` shows the synchronization status and the last applied sequence number.
 
-## 14. Stage 3 Requirements (added 2026-10-29)
+## 14. Stage 3 Requirements (updated 2026-10-29)
 
-### FR-043 — Stage 3 Escape-Room Finale
+Design status: ✅ approved direction (puzzle content refined during implementation). Implementation status per item.
 
-**Design:** ✅ Format and difficulty curve confirmed · ⏳ content and completion undecided · **Implementation:** Not started
+### FR-043 — Stage 3 Narrative Progression
 
-**Acceptance Criteria**
+**Implementation:** Engine core (S3-E1)
 
-- Three scenes in order, each unlocked by the operator.
-- Scene 2 references at least one Scene 1 clue. The Scene 3 solution references clues from Scene 1 and Scene 2 (checked by the content validator, FR-044).
-- The operator reveals hints one at a time per puzzle and confirms solutions.
-- Collected evidence is shown on the display and persists across scenes and reloads.
-- No individual EXP, no elimination, no failure state, and no time limit that ends the stage.
-- Unsolved puzzles never block the operator from giving more hints or confirming the solution.
+- The 12-step flow runs in order from configurable script data. The operator advances each step with an explicit target step, so a double click cannot skip a step.
+- Leaving a chapter's investigation step requires all of its required puzzles to be solved.
+- The train state follows the step: moving on travel steps, stopped at obstacles and investigations, arrived at the ending.
+- The finale ends with the existing `FINISH_GAME` and final ranking.
 
 ### FR-044 — Stage 3 Content Validation
 
-**Design:** 🟡 Proposed · **Implementation:** Not started
+**Implementation:** Engine core (S3-E1)
 
-- Every puzzle has one canonical answer, a written solution path, and at least one ordered hint.
-- The clue dependencies meet the curve rules in FR-043.
-- Each church or member fact carries a source reference to verified material; unverified facts are flagged as placeholders and block the content from being finalized.
+- The validator rejects:
+  - unknown references or duplicate IDs
+  - evidence that a puzzle needs but that is only obtainable in a later chapter
+  - a Chapter 2 that uses no Chapter 1 evidence, or a Chapter 3 that lacks Chapter 1 or Chapter 2 evidence
+  - a puzzle without an accepted answer or a solution path, and a major puzzle with fewer than three hints
+  - a flow that breaks the travel → obstacle → investigation → (resolution) order or does not end with the ending step
+- It warns when chapter clue counts or reasoning steps fall outside the design targets.
+- Each evidence item declares its origin: `story` (fiction), `verified` (needs a source reference), or `placeholder`. Content with placeholders is not final.
+
+### FR-045 — Investigation Objects
+
+**Implementation:** Engine core (S3-E1); screens later
+
+- Objects (clocks, notebooks, signs, schedules, photographs, maps, locks, …) are independent elements of the current chapter.
+- The operator selects an object; its evidence becomes public and the object is marked investigated.
+- Objects of later chapters are not public.
+
+### FR-046 — Evidence Inventory
+
+**Implementation:** Engine core (S3-E1)
+
+- Each evidence item has a stable ID and a source chapter (and object, if any).
+- Discovered evidence persists through all later chapters, reloads, and reconnections.
+- The operator can also reveal evidence that has no object (for example, the reward of a solved puzzle).
+
+### FR-047 — Puzzles and Attempts
+
+**Implementation:** Engine core (S3-E1)
+
+- Puzzle data separates ID, chapter, type, prompt, relevant evidence, answer rules, unlock conditions, hints, and solution path.
+- Types: code, symbol sequence, ordering, matching, deduction. Answers are compared after normalization (case, spaces, and separators ignored).
+- The operator submits answers privately. The correctness result is fixed in the event log.
+- Wrong answers: brief failure response, immediate retry, no penalty, nothing lost.
+- 🛠 Operator solution reveal for schedule control (marks the puzzle solved and shows its solution).
+
+### FR-048 — Progressive Hints
+
+**Implementation:** Engine core (S3-E1)
+
+- At least three hints per major puzzle, revealed one level at a time by the operator.
+- Hints never end or lock a puzzle.
+
+### FR-049 — Stage 3 Screens
+
+**Implementation:** Not started
+
+- `/display`: train travel, obstacle, investigation scene with objects (investigated vs unexplored), evidence inventory, puzzle interface, attempt result, chapter transition, final arrival with all participant characters.
+- `/operator`: Stage 3 controls (`UI_UX.md` Section 14).
+- No answers, validation data, hints not yet revealed, or future chapter data reach `/display`.

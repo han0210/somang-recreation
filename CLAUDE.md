@@ -111,7 +111,8 @@ Approved references (authoritative for their stage's visual layout):
 
 - `design-references/stage1/stage1-approved.png` — Stage 1
 - `design-references/stage2/stage2-approved.png` — Stage 2
-- `design-references/stage3/stage3-approved.png` — Stage 3 concept reference only (⚠ not yet in the repository)
+- `design-references/stage3/stage3-approved.png` — Stage 3 concept reference
+- `design-references/stage3/stage3-flow-approved.png` — Stage 3 12-step flow reference
 - `design-references/characters/` — approved character art only
 
 Details: `docs/ART_DIRECTION.md` section 13.
@@ -132,3 +133,11 @@ Details: `docs/ART_DIRECTION.md` section 13.
 - Participant and display connections can never execute operator commands.
 - Unrevealed answer keys never reach the display or participant clients, including through the JavaScript bundle.
 - Commands carry a `commandId` and are processed idempotently.
+
+## 10. Stage 3 — The Missing Final Station
+
+- A cooperative escape-room mystery in 12 steps with three chapters of increasing difficulty (`docs/GAME_DESIGN.md` Section 6).
+- No individual EXP, ranking, elimination, or boss mechanics in Stage 3. The train moves between obstacles in Stage 3 only.
+- Never invent church or member facts. Label placeholders.
+- The display never receives answers, validation data, unrevealed hints, or future chapter data.
+- Keep the boss prototype until its removal is approved.

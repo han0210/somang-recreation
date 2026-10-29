@@ -138,17 +138,26 @@ Visual characteristics:
 
 Approved reference (2026-10-29): `design-references/stage2/stage2-approved.png`. A dim blue library stage with bookshelves, wall lamps, and spotlights forms a quiz-show set. It has a large central question board, blue and magenta group banners with open-book emblems, and two rows of five quiz desks per side, each with a name plate and an EXP counter.
 
-### Stage 3 — Not Finalized (working name: Final Destination)
+### Stage 3 — The Missing Final Station
 
-**Status:** ⏳ Theme undecided
+**Status:** ✅ Theme approved (2026-10-29): original 2D pixel-art fantasy railway mystery
 
-Potential visual concept:
+References: `design-references/stage3/stage3-approved.png` (concept) and `design-references/stage3/stage3-flow-approved.png` (12-step flow), inspected 2026-10-29. They are visual references, not backgrounds or specifications.
 
-- Fantasy castle
-- Dramatic final location
-- Distinctive award ceremony environment
+Visual states: travel, obstacle, investigation, close-up, resolution, departure, final arrival.
 
-These concepts remain proposals.
+Chapter scenes in the reference:
+
+- Chapter 1: night station with a clock, signal, and notebook.
+- Chapter 2: sealed stone tunnel with a symbol door, photographs, and posters.
+- Chapter 3: sealed final station with a compass emblem, chains, a map, and a final mechanism.
+- Ending: dawn arrival at the station with all characters.
+
+Rules:
+
+- Stay consistent with Stages 1–2. The train moves left to right with the locomotive facing right.
+- Readability comes before decoration.
+- Photographs in the reference are illustrations only. Real event photographs need consent.
 
 ## 6. Background Layers
 
@@ -277,7 +286,8 @@ Approved design references are stored in `design-references/`:
 |---|---|---|
 | `design-references/stage1/stage1-approved.png` | ✅ Confirmed | Authoritative visual reference for Stage 1 (Forest of Prayer, crossword) |
 | `design-references/stage2/stage2-approved.png` | ✅ Confirmed | Authoritative visual reference for Stage 2 (Library of Memory) |
-| `design-references/stage3/stage3-approved.png` | ✅ Approved concept reference (not an implementation specification) · ⚠ file missing | Stage 3 escape-room concept |
+| `design-references/stage3/stage3-approved.png` | ✅ Approved concept reference (inspected) | Stage 3 concept |
+| `design-references/stage3/stage3-flow-approved.png` | ✅ Approved flow reference (inspected) | Stage 3 12-step flow |
 | `design-references/characters/` | ⏳ Undecided | Approved character art references only (no original photographs) |
 
 An approved reference defines layout, composition, palette, and atmosphere for its stage. Where it conflicts with a confirmed gameplay rule or a mandatory constraint in `CLAUDE.md` (for example operator controls shown on the projector), report the conflict instead of copying it.
@@ -299,7 +309,7 @@ Rules:
 | Stage 1 composition (crossword, side towers, HUD) | ✅ Approved reference | Not started |
 | Stage 2 composition (quiz board, banners, desks) | ✅ Approved reference | Not started |
 | Personalized character art | ⏳ `design-references/characters/` has no approved file yet | Generated placeholders (`src/art/chibi.ts`) |
-| Stage 3 escape room | 🟡 Concept reference approved; ⚠ file missing | Not started (boss prototype is unrelated) |
+| Stage 3 Missing Final Station | ✅ Concept and flow references approved | Engine core in progress; screens not started (boss prototype unrelated) |
 
 Preserve in implementation:
 

@@ -221,6 +221,7 @@ The game can be operated reliably through a complete simulated event.
 - Correct EXP awards, duplicate prevention, and Undo
 - Train departure controlled by the operator
 - Functional Stage 1 and Stage 2
+- Stage 3 (✅ added 2026-10-29): three connected mystery chapters, train movement between obstacles, investigation screens, interactive evidence discovery, persistent evidence collection, operator-controlled puzzle submission, progressive hints, chapter unlocking, cooperative ending, stable operator/display synchronization
 - Persistent game state and reconnection
 - Final results and an approved prize mechanism
 - Successful live-event rehearsal
@@ -238,6 +239,7 @@ The game can be operated reliably through a complete simulated event.
 - Advanced character animations
 - Complex boss mechanics
 - Nonessential gameplay features
+- Stage 3 P1 (2026-10-29): advanced train animation, detailed scene transitions, particle effects, advanced sound, complex character animation, additional optional puzzles
 
 If the deadline is at risk, P0 always wins over P1 and P2. Any reduction of P0 or P1 scope requires explicit approval from the project owner.
 
@@ -309,7 +311,7 @@ The owner proposed the milestones in the first table. The second table is the �
 | Late-join policy | Nov 2 | M3 |
 | Duplicate-name list in the roster | Nov 2 | M3 |
 | Prize mechanism (P0) and tie effect on prizes | Nov 4 | M5 results screen |
-| Stage 3 escape-room priority (P0 or P1) and the puzzle script with verified sources (Section 20) | Priority Oct 31; script Nov 5 | Stage 3 work |
+| Stage 3 puzzle script with verified church/member sources (D8, Section 20) | Nov 5 | Stage 3 content |
 | Event display size, resolution, and access for a test | Nov 5 | M4 readability check |
 | Roster with display group (left/right) for every participant | Nov 2 | M3, overflow layout |
 | Stage 1 crossword puzzle data: grid, entries, answers, clues (D2, provisional format) | Nov 4 | M5 |
@@ -340,7 +342,7 @@ The existing single-computer mode (operator and projector windows on one laptop,
 
 | Item | Status |
 |---|---|
-| Stage 3 (escape room) is not in P0. Its priority and any reduced scope require a decision (Section 20.4). | ⏳ |
+| Stage 3 is P0 since 2026-10-29. Any reduced scope requires approval (Section 20.5). | ⏳ |
 | Personalized PNGs for all 20 participants may not be ready; generated fallback characters would be used for missing ones. | ⏳ |
 | Emergency fallback mode (16.6) | 🟡 |
 | Text-only live question entry (16.5) | 🟡 |
@@ -466,64 +468,64 @@ Decision: ✅ Option A, dedicated operator observer mode (`ARCHITECTURE.md` Sect
 
 O1–O5 replace the generic M2–M3 tasks (Section 16.2) and keep their dates. Blockers: backend approval and account, plus the operator authentication mechanism (Section 16.3, due Oct 31).
 
-## 20. Stage 3 Escape-Room Plan (added 2026-10-29)
+## 20. Stage 3 Implementation Plan — The Missing Final Station (updated 2026-10-29)
 
-**Status:** 🟡 Proposed. Implementation starts only after the content and priority decisions in 20.4. Stage 3 gameplay code is not changed before then.
+**Status:** ✅ Specification approved. Stage 3 P0 is part of the release (Section 14).
 
-### 20.1 Design inputs
+### 20.1 Reconciliation with the repository
 
-- Confirmed curve and rules: `GAME_DESIGN.md` Section 6, `RULES.md` Section 9.
-- Concept reference: `design-references/stage3/stage3-approved.png` (⚠ missing from the repository as of 2026-10-29).
+| Area | Current | Reuse / change |
+|---|---|---|
+| Event log, replay, `commandId`, persistence | Done (S1) | Reuse for Stage 3 commands |
+| Stage modes | `select`, `sequence` | Add `escape` |
+| EXP in Stage 3 | Allowed (boss prototype counts awards as hits) | Reject `GRANT_EXP` in `escape` stages |
+| Boss prototype | `publicView.boss`, `BossPanel` | Keep untouched (removal = D11); production config keeps it until Stage 3 screens replace it |
+| Train travel | Bus scene and `#/train` demo (`src/design3/sceneTrain.ts`) | Reuse the train demo for Stage 3 travel steps |
+| Content | Stage 3 demo quiz questions | Replaced by an `EscapeScript` when the Stage 3 screens ship |
+| Server authority, `/operator`, `/display` | Not started (O1–O5) | Required for P0 synchronization |
 
-### 20.2 Proposed content model
+### 20.2 Content and state model (implemented in S3-E1)
 
-```ts
-interface EscapeClue {
-  id: string;
-  scene: 1 | 2 | 3;          // scene where the clue is obtained
-  title: string;
-  content: string;           // shown on the evidence board once collected
-  sourceRef?: string;        // required for church/member facts: verified source
-}
+- `EscapeScript`: steps (12-step flow), chapters, investigation objects, evidence (`origin`: story / verified / placeholder), puzzles (type, prompt, evidence IDs, `requiresPuzzleIds`, accepted answers, hints, solution path, `required`, `major`).
+- `validateEscapeScript`: errors and design-target warnings (FR-044); `isScriptFinal` is false while placeholders exist.
+- State `escape`: step index, investigated objects, evidence, hint levels, attempts, solved puzzles.
+- Commands:
+  - `ESCAPE_ADVANCE { toStep }`
+  - `ESCAPE_INVESTIGATE { objectId }`
+  - `ESCAPE_REVEAL_EVIDENCE { evidenceId }`
+  - `ESCAPE_SELECT_PUZZLE { puzzleId }`
+  - `ESCAPE_REVEAL_HINT { puzzleId, level }`
+  - `ESCAPE_SUBMIT_ANSWER { puzzleId, answer }` (correctness fixed in the event)
+  - `ESCAPE_REVEAL_SOLUTION { puzzleId }`
+- Public projection without answers, solution paths, unrevealed hints, or future chapter data.
 
-interface EscapePuzzle {
-  id: string;
-  scene: 1 | 2 | 3;
-  prompt: string;
-  requiredClueIds: string[]; // clues needed to solve it
-  answer: string;            // one canonical answer (operator only)
-  solutionPath: string[];    // written reasoning steps, used to verify the puzzle
-  hints: string[];           // ordered, revealed by the operator
-  rewardsClueIds: string[];  // clues collected when it is solved
-}
-```
+### 20.3 Phased checklist
 
-The content validator checks:
-
-- Scene 2 needs at least one Scene 1 clue.
-- Scene 3 needs clues from Scene 1 and Scene 2.
-- Every required clue is obtainable earlier.
-- Each puzzle has hints and a solution path.
-- Scene 1 puzzles use at most two reasoning steps.
-- Every church or member fact has a `sourceRef`.
-
-### 20.3 Proposed engine and screens
-
-- A separate Stage 3 module with operator commands to unlock a scene, reveal the next hint, and confirm a solution (clues are then collected).
-- `GRANT_EXP` is rejected in Stage 3, so the individual competition stays separate.
-- Display: scene view, collected-evidence board, current puzzle, and revealed hints. No answer before confirmation.
-- Reuses the shared event log, `commandId`, persistence, and the operator/display separation (Section 19).
+| Step | Dates | Work | Done when |
+|---|---|---|---|
+| S3-E1 | Oct 29–30 | Engine core: model, validator, commands, public view, labeled fictional sample script (TDD) | Unit tests TC-084–TC-097 pass |
+| S3-E2 | Nov 4–5 | Stage 3 operator controls in `/operator` | Full sample run from the operator screen |
+| S3-E3 | Nov 5–8 | `/display` Stage 3: travel (reusing the train demo), obstacle, investigation hotspots, evidence inventory, puzzle UI, result, ending | Sample run on two screens |
+| S3-E4 | Nov 5–9 | Real script import, validator report and preview, independent solve review (TC-083) | Validator passes with no placeholders |
+| S3-E5 | Nov 9–10 | Integrated three-stage run and timing check | Within the agreed time budget |
 
 ### 20.4 Decisions required
 
 | ID | Decision | Needed by |
 |---|---|---|
-| D7 | Stage 3 priority for Nov 12: P0 or P1. It is not in P0 today. | Oct 31 |
-| D8 | Who writes the mystery and puzzles; verified church/member source material | Script by Nov 5 |
-| D9 | How the group submits answers (🟡 verbally, confirmed by the operator), and the completion condition | Nov 3 |
-| D10 | Time budget for Stage 3 within the 35–45-minute event | Nov 3 |
-| D11 | Removal of the boss HP prototype code | With D7 |
+| D7 | ✅ Resolved: Stage 3 is P0 | — |
+| D8 | Who writes the three chapter puzzles, and the verified church/member material (photos with consent, schedules, anecdotes) | Script by Nov 5 |
+| D9 | ✅ Resolved: the operator submits the group's answer; the game validates it | — |
+| D10 | Time budget: the concept shows about 4 + 5 + 5 minutes; the whole event was planned at 35–45 minutes | Nov 3 |
+| D11 | Removal of the boss HP prototype | Any time; not blocking |
+| D12 | Art production for three investigation scenes, close-ups, and the ending (code-drawn pixel art vs licensed PNG assets) | Nov 3 |
 
 ### 20.5 Schedule risk
 
-A three-scene escape room needs new content tooling, an engine module, operator controls, and a display screen. Estimate: about 3 development days, plus content review, after Stages 1 and 2 are stable (Nov 7–9). This fits only if the puzzle script arrives by Nov 5 and Stages 1–2 stay on schedule. Reliability work for Stages 1–2 keeps priority (Section 18.6). Reducing Stage 3's scope requires the owner's approval and is not done silently.
+Stage 3 P0 adds about 5–6 development days (operator controls, display screens, content tooling, art) to a plan that already fills Nov 3–9 with Stage 1/2 screens and the backend. This is feasible only if:
+
+- the backend is approved by Oct 31
+- the puzzle script and verified material arrive by Nov 5
+- scene art uses one simple layered style (static pixel backgrounds with interactive DOM hotspots)
+
+Reliability (Section 18.6) and Stage 3 P0 come before any P1 effect. Reducing P0 scope requires approval and will be proposed with alternatives first, never silently.

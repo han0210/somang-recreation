@@ -380,3 +380,32 @@ Each side is laid out independently, in roster order (`displayOrder`). Groups ar
 | O-04 / O-05 operator controls | 🟡 Proposed | Not started |
 | Overflow layout (>10 per side) | 🟡 Conditional (D6) | Only if the roster requires it |
 | Current production projector | — | 🛠 Bus scene (`src/projector/*`), to be replaced |
+
+## 14. Stage 3 Screens (added 2026-10-29)
+
+References: `design-references/stage3/stage3-approved.png`, `design-references/stage3/stage3-flow-approved.png`. Interactive elements are independent components, never one flattened scene image.
+
+### 14.1 `/display` states
+
+1. Travel: the train moves left to right through the landscape.
+2. Obstacle encounter: the train stops; the obstacle and its narration appear.
+3. Investigation scene: object hotspots; investigated objects are visibly marked.
+4. Close-up: evidence or puzzle interface (code slots, symbol sequence, ordering cards).
+5. Resolution: success feedback; the obstacle is removed. A wrong answer shows a short failure message only.
+6. Departure.
+7. Final arrival: all participant characters appear.
+
+Always visible during chapters: chapter title and difficulty label, evidence inventory (collected items from all chapters), and revealed hints.
+
+### 14.2 `/operator` Stage 3 controls
+
+- Start Stage 3; advance to the next step (labeled with the target step: departure, obstacle, investigation, resolution, ending).
+- Object list for the current chapter (investigated state); evidence list with reveal buttons for object-less evidence.
+- Puzzle panel: prompt, accepted answer and solution path (private), answer input, submit, attempt history, hint buttons (level 1–3), reveal solution (with confirmation).
+- Evidence inventory view; sync status.
+- Trigger final ending, then finish the game for the final ranking.
+
+### 14.3 Readability
+
+- Readability and interactions come before decoration. Effects are P1.
+- Evidence text must be readable from the back of the room. Large evidence opens as a close-up on the display.

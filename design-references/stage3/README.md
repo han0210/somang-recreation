@@ -1,5 +1,6 @@
-# Stage 3 Reference
+# Stage 3 References
 
-Approved concept reference: `stage3-approved.png` (escape-room finale, 2026-10-29). It is a concept reference, not an implementation specification.
+- `stage3-approved.png` — concept reference (The Missing Final Station)
+- `stage3-flow-approved.png` — 12-step flow reference
 
-The file has not been added yet. Do not generate a placeholder.
+Visual references only. Sample codes, dates, photographs, and texts in the images are not puzzle content.
