@@ -111,7 +111,7 @@ Approved references (authoritative for their stage's visual layout):
 
 - `design-references/stage1/stage1-approved.png` — Stage 1
 - `design-references/stage2/stage2-approved.png` — Stage 2
-- `design-references/stage3/` — no approved reference yet
+- `design-references/stage3/stage3-approved.png` — Stage 3 concept reference only (⚠ not yet in the repository)
 - `design-references/characters/` — approved character art only
 
 Details: `docs/ART_DIRECTION.md` section 13.

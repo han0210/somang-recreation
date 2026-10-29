@@ -83,7 +83,7 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 - The timer is informational only: 30 seconds by default, started, paused, and reset only by the operator (D4).
 - Stage 2 supports text and image four-choice questions (D3). Wrongly revealed crossword entries can be hidden again (D5). Up to ten participants per display group; overflow only if needed (D6). The crossword format is provisional (D2).
 - Approved visual references: `design-references/stage1/stage1-approved.png`, `design-references/stage2/stage2-approved.png`.
-- Stage 3 is not finalized.
+- Stage 3 is a cooperative, EXP-free escape-room finale: three interconnected scenes with a progressive difficulty curve (2026-10-29). Story, puzzles, and completion details are not finalized.
 - Event date: 2026-11-14 (Sat). Development completion and feature freeze: 2026-11-12 (Thu). Full rehearsal: 2026-11-13 (Fri). See DEVELOPMENT_PLAN.md Section 16.
 - Release priorities P0 / P1 / P2 are defined in DEVELOPMENT_PLAN.md Section 14.
 
@@ -104,7 +104,7 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 
 ## Open Decisions
 
-- Stage 3 gameplay and theme
+- Stage 3 content, completion, and priority (DEVELOPMENT_PLAN.md Section 20.4, D7–D11)
 - Final award and drawing rules (P0: needed by 2026-11-04)
 - Late-joining eligibility details
 - Final EXP balance and level progression
@@ -129,6 +129,7 @@ Avoid duplicating complete requirements across every document. Use references to
 
 ## Change Log
 
+- 2026-10-29 — Stage 3 escape-room format and progressive difficulty curve approved; FR-043–FR-044, TC-079–TC-083, DEVELOPMENT_PLAN Section 20; boss concept superseded. Concept image not yet in the repository.
 - 2026-10-29 — Operator observer mode approved (Option A): `/operator` and `/display`, server-side authorization, answer confidentiality; FR-037–FR-042, TC-069–TC-078, DEVELOPMENT_PLAN Section 19. Engine S0–S1 completed.
 - 2026-10-29 — Decisions D1–D6 resolved (train between stages only, provisional crossword format, image questions, operator-controlled timer, reveal rollback, conditional overflow); FR-036 and TC-064–TC-068 added.
 - 2026-10-29 — Stage 1 and Stage 2 requirements aligned: crossword and multiple-choice gameplay, display groups, informational timer; implementation plan in DEVELOPMENT_PLAN.md Section 18; new FR-028–FR-035 and TC-049–TC-063.

@@ -230,7 +230,7 @@ The game supports multiple stages with distinct visual environments.
 
 - Stage 1 uses the Forest of Prayer theme.
 - Stage 2 uses the Library of Memories theme.
-- Stage 3 remains configurable until approved.
+- Stage 3 uses the escape-room format (FR-043); its details remain configurable until approved.
 - The operator controls progression.
 
 ## 6. Quiz Content Management
@@ -598,3 +598,26 @@ The Stage 1 and Stage 2 controls (`UI_UX.md` Section 13.3) live inside this dash
 - `/operator` and `/display` stay synchronized in separate browsers and on separate devices.
 - After a refresh or reconnection, each client restores the latest server state, including crossword reveals, the current question, the timer, and EXP.
 - `/operator` shows the synchronization status and the last applied sequence number.
+
+## 14. Stage 3 Requirements (added 2026-10-29)
+
+### FR-043 — Stage 3 Escape-Room Finale
+
+**Design:** ✅ Format and difficulty curve confirmed · ⏳ content and completion undecided · **Implementation:** Not started
+
+**Acceptance Criteria**
+
+- Three scenes in order, each unlocked by the operator.
+- Scene 2 references at least one Scene 1 clue. The Scene 3 solution references clues from Scene 1 and Scene 2 (checked by the content validator, FR-044).
+- The operator reveals hints one at a time per puzzle and confirms solutions.
+- Collected evidence is shown on the display and persists across scenes and reloads.
+- No individual EXP, no elimination, no failure state, and no time limit that ends the stage.
+- Unsolved puzzles never block the operator from giving more hints or confirming the solution.
+
+### FR-044 — Stage 3 Content Validation
+
+**Design:** 🟡 Proposed · **Implementation:** Not started
+
+- Every puzzle has one canonical answer, a written solution path, and at least one ordered hint.
+- The clue dependencies meet the curve rules in FR-043.
+- Each church or member fact carries a source reference to verified material; unverified facts are flagged as placeholders and block the content from being finalized.

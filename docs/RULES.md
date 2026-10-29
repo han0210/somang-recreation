@@ -220,14 +220,25 @@ Existing behavior in `src/game/mask.ts`:
 - 🛠 Implementation choice: changing the question returns the timer to the stopped default state; it never starts by itself.
 - Game state persists across reloads.
 
-### Stage 3 — Not finalized
+### Stage 3 — Escape-Room Finale
+
+#### ✅ Confirmed (2026-10-29)
+
+- Three interconnected scenes form one continuous mystery: Scene 1 (Easy → Medium), Scene 2 (Medium → Hard), Scene 3 (Hard → Very Hard). See `GAME_DESIGN.md` Section 6 for the curve.
+- Scene 2 reuses at least one Scene 1 clue. Scene 3 cannot be solved without clues from both Scene 1 and Scene 2.
+- Difficulty comes from reasoning complexity. There are no time limits that cause failure.
+- Every puzzle has exactly one logically verifiable solution, with no ambiguous answers or unreasonable hidden assumptions.
+- Hints are progressive and revealed only by the operator.
+- There is no elimination and no permanent failure. The group can always continue.
+- Collected evidence stays available for the rest of the stage, including after reloads.
+- Stage 3 is cooperative. It awards no individual EXP and does not change levels or rankings. Individual results come from Stages 1 and 2.
+- Church and member facts come only from verified source material. Nothing is invented.
 
 #### ⏳ Undecided
 
-- Theme, gameplay, scoring, and completion condition.
-- A fantasy castle and boss battle are possible concepts only.
+- Story, puzzles, answers, hints, answer submission, completion condition, and the link to the award ceremony.
 
-🛠 A prototype boss HP display exists in `src/game/publicView.ts` (`boss`) and `src/projector/ProjectorScreen.tsx` (`BossPanel`). It is not an approved rule and must not be extended without approval.
+🛠 The boss HP prototype (`src/game/publicView.ts`, `src/projector/ProjectorScreen.tsx`) is not an approved rule and conflicts with the cooperative, EXP-free Stage 3. It must not be extended. The engine currently still allows `GRANT_EXP` in Stage 3; blocking it is part of the Stage 3 implementation (`DEVELOPMENT_PLAN.md` Section 20).
 
 ## 10. Train Movement
 
@@ -266,6 +277,8 @@ Existing behavior in `src/game/mask.ts`:
 - Automatic progression after an EXP award
 - Participant-side scoring or progression actions
 - Unapproved Stage 3 boss mechanics
+- Individual EXP awards, elimination, or permanent failure in Stage 3
+- Invented church or member facts presented as real
 - Unapproved EXP bonuses or penalties
 - Team scores, team rankings, team rewards, or team victory conditions
 - Automatic crossword puzzle generation

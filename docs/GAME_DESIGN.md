@@ -182,24 +182,50 @@ Rules:
 - ✅ D6 (2026-10-29): The approved layout holds up to ten participants per group. An overflow layout is prepared only if the actual roster needs more than ten slots on either side (`UI_UX.md` Section 13.4).
 - The approved screens are implemented as independent components, not as a flattened background image (`ART_DIRECTION.md` Section 13).
 
-### Stage 3 — Not Finalized
+### Stage 3 — Escape-Room Finale
 
-**Status:** ⏳ Undecided
+**Status:** ✅ Format and difficulty curve confirmed (2026-10-29) · ⏳ setting, story, puzzles, and completion details undecided · 🛠 not implemented
 
-The final theme and gameplay format are not confirmed.
+**Concept reference:** `design-references/stage3/stage3-approved.png`. It is a concept reference, not an implementation specification. ⚠ The file is not in the repository yet (checked 2026-10-29).
 
-Candidate concepts:
+**Format:** Three interconnected escape-room scenes forming one continuous mystery, solved cooperatively by all participants.
 
-- Fantasy castle with a final boss
-- Final challenge or race
-- Treasure-based finale
-- Another group-oriented challenge
+#### Progressive difficulty curve (✅ confirmed)
 
-Do not implement a boss fight as a confirmed requirement.
+| Scene | Difficulty | Reasoning | Clue continuity |
+|---|---|---|---|
+| 1 — Introductory Investigation | Easy → Medium | About 1–2 reasoning steps; introduces investigation and clue interaction | Establishes clues that become relevant again later |
+| 2 — Intermediate Investigation | Medium → Hard | Combining several pieces of evidence; cross-checking, ordering, multi-step reasoning | Reuses at least one clue from Scene 1 |
+| 3 — Final Mystery | Hard → Very Hard | Multi-stage deduction and evidence synthesis | Clues from both Scene 1 and Scene 2 are essential; hardest puzzle and strongest narrative payoff |
 
-🛠 A prototype boss HP display already exists in the code (`src/game/publicView.ts`, `src/projector/ProjectorScreen.tsx`). It is kept as a migration candidate only and is not an approved rule.
+#### Global design rules (✅ confirmed)
 
-The final stage should offer a memorable conclusion and connect naturally to the award ceremony.
+- Difficulty increases through reasoning complexity, not arbitrary time pressure.
+- Every puzzle has a logically verifiable solution.
+- No ambiguous answers and no unreasonable hidden assumptions.
+- Progressive hints, revealed only by the operator.
+- No elimination and no permanent failure states.
+- Collected evidence is preserved across scenes.
+- One continuous mystery across all three scenes.
+- Church- and member-related clues are mixed with traditional escape-room puzzles.
+- Stage 3 is cooperative and separate from the individual EXP competition.
+
+#### Content sourcing
+
+- Church and member facts used in clues must come from verified source material supplied or approved by the project owner.
+- Do not invent or finalize such facts. Until verified material exists, use clearly labeled placeholders.
+- Private or sensitive personal information is never used (same rule as Stages 1 and 2).
+
+#### ⏳ Undecided
+
+- Setting, narrative, and the mystery's resolution
+- The actual puzzles, clues, answers, and hint texts
+- How the group submits answers (🟡 proposal: verbally, confirmed by the operator)
+- The number of puzzles per scene and the time budget
+- How the finale connects to the award ceremony
+- Release priority for the Nov 12 deadline (`DEVELOPMENT_PLAN.md` Section 20)
+
+**Superseded (2026-10-29):** The earlier candidate concepts (fantasy castle with a boss, race, treasure finale) are replaced by the escape-room format. 🛠 The boss HP prototype (`src/game/publicView.ts`, `src/projector/ProjectorScreen.tsx`) ties boss damage to EXP awards, which conflicts with the rule that Stage 3 is separate from EXP. It must not be used for Stage 3. The code is kept until its removal is approved.
 
 ## 7. EXP and Level System
 

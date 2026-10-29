@@ -277,7 +277,7 @@ Approved design references are stored in `design-references/`:
 |---|---|---|
 | `design-references/stage1/stage1-approved.png` | ✅ Confirmed | Authoritative visual reference for Stage 1 (Forest of Prayer, crossword) |
 | `design-references/stage2/stage2-approved.png` | ✅ Confirmed | Authoritative visual reference for Stage 2 (Library of Memory) |
-| `design-references/stage3/` | ⏳ Undecided | No approved reference yet; Stage 3 is not finalized |
+| `design-references/stage3/stage3-approved.png` | ✅ Approved concept reference (not an implementation specification) · ⚠ file missing | Stage 3 escape-room concept |
 | `design-references/characters/` | ⏳ Undecided | Approved character art references only (no original photographs) |
 
 An approved reference defines layout, composition, palette, and atmosphere for its stage. Where it conflicts with a confirmed gameplay rule or a mandatory constraint in `CLAUDE.md` (for example operator controls shown on the projector), report the conflict instead of copying it.
@@ -299,7 +299,7 @@ Rules:
 | Stage 1 composition (crossword, side towers, HUD) | ✅ Approved reference | Not started |
 | Stage 2 composition (quiz board, banners, desks) | ✅ Approved reference | Not started |
 | Personalized character art | ⏳ `design-references/characters/` has no approved file yet | Generated placeholders (`src/art/chibi.ts`) |
-| Stage 3 | ⏳ Undecided | Prototype only |
+| Stage 3 escape room | 🟡 Concept reference approved; ⚠ file missing | Not started (boss prototype is unrelated) |
 
 Preserve in implementation:
 

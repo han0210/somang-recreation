@@ -166,15 +166,15 @@ Stage 2 can run without changes to the core scoring engine.
 
 ## 11. Phase 8 — Stage 3 Design
 
-**Status:** ⏳ Blocked by product decision
+**Status:** 🟡 Format and difficulty curve confirmed on 2026-10-29 (escape room, three scenes). Content and priority still undecided; see Section 20.
 
-Tasks after approval:
+Tasks:
 
-- Confirm final game concept.
-- Define gameplay rules.
-- Confirm scoring behavior.
-- Create required assets.
-- Implement ending and ceremony.
+- ✅ Confirm the game concept (escape room) and its difficulty curve.
+- Write the mystery, puzzles, clues, and hints from verified source material.
+- Define completion and the link to the award ceremony.
+- Implement the Stage 3 engine module, operator controls, and display (Section 20).
+- Create the required assets from the concept reference.
 
 Do not implement unapproved boss mechanics.
 
@@ -309,7 +309,7 @@ The owner proposed the milestones in the first table. The second table is the �
 | Late-join policy | Nov 2 | M3 |
 | Duplicate-name list in the roster | Nov 2 | M3 |
 | Prize mechanism (P0) and tie effect on prizes | Nov 4 | M5 results screen |
-| Stage 3: excluded, simple, or full | Nov 4 | Scope of M5 |
+| Stage 3 escape-room priority (P0 or P1) and the puzzle script with verified sources (Section 20) | Priority Oct 31; script Nov 5 | Stage 3 work |
 | Event display size, resolution, and access for a test | Nov 5 | M4 readability check |
 | Roster with display group (left/right) for every participant | Nov 2 | M3, overflow layout |
 | Stage 1 crossword puzzle data: grid, entries, answers, clues (D2, provisional format) | Nov 4 | M5 |
@@ -340,7 +340,7 @@ The existing single-computer mode (operator and projector windows on one laptop,
 
 | Item | Status |
 |---|---|
-| Stage 3 is not in P0. Treating it as excluded or as a simple final question set requires a decision. | ⏳ |
+| Stage 3 (escape room) is not in P0. Its priority and any reduced scope require a decision (Section 20.4). | ⏳ |
 | Personalized PNGs for all 20 participants may not be ready; generated fallback characters would be used for missing ones. | ⏳ |
 | Emergency fallback mode (16.6) | 🟡 |
 | Text-only live question entry (16.5) | 🟡 |
@@ -465,3 +465,65 @@ Decision: ✅ Option A, dedicated operator observer mode (`ARCHITECTURE.md` Sect
 | O6 | Nov 3–7 | Stage screens inside `/display` and controls inside `/operator` (S4–S5) | Stage 1 and Stage 2 playable across two browsers |
 
 O1–O5 replace the generic M2–M3 tasks (Section 16.2) and keep their dates. Blockers: backend approval and account, plus the operator authentication mechanism (Section 16.3, due Oct 31).
+
+## 20. Stage 3 Escape-Room Plan (added 2026-10-29)
+
+**Status:** 🟡 Proposed. Implementation starts only after the content and priority decisions in 20.4. Stage 3 gameplay code is not changed before then.
+
+### 20.1 Design inputs
+
+- Confirmed curve and rules: `GAME_DESIGN.md` Section 6, `RULES.md` Section 9.
+- Concept reference: `design-references/stage3/stage3-approved.png` (⚠ missing from the repository as of 2026-10-29).
+
+### 20.2 Proposed content model
+
+```ts
+interface EscapeClue {
+  id: string;
+  scene: 1 | 2 | 3;          // scene where the clue is obtained
+  title: string;
+  content: string;           // shown on the evidence board once collected
+  sourceRef?: string;        // required for church/member facts: verified source
+}
+
+interface EscapePuzzle {
+  id: string;
+  scene: 1 | 2 | 3;
+  prompt: string;
+  requiredClueIds: string[]; // clues needed to solve it
+  answer: string;            // one canonical answer (operator only)
+  solutionPath: string[];    // written reasoning steps, used to verify the puzzle
+  hints: string[];           // ordered, revealed by the operator
+  rewardsClueIds: string[];  // clues collected when it is solved
+}
+```
+
+The content validator checks:
+
+- Scene 2 needs at least one Scene 1 clue.
+- Scene 3 needs clues from Scene 1 and Scene 2.
+- Every required clue is obtainable earlier.
+- Each puzzle has hints and a solution path.
+- Scene 1 puzzles use at most two reasoning steps.
+- Every church or member fact has a `sourceRef`.
+
+### 20.3 Proposed engine and screens
+
+- A separate Stage 3 module with operator commands to unlock a scene, reveal the next hint, and confirm a solution (clues are then collected).
+- `GRANT_EXP` is rejected in Stage 3, so the individual competition stays separate.
+- Display: scene view, collected-evidence board, current puzzle, and revealed hints. No answer before confirmation.
+- Reuses the shared event log, `commandId`, persistence, and the operator/display separation (Section 19).
+
+### 20.4 Decisions required
+
+| ID | Decision | Needed by |
+|---|---|---|
+| D7 | Stage 3 priority for Nov 12: P0 or P1. It is not in P0 today. | Oct 31 |
+| D8 | Who writes the mystery and puzzles; verified church/member source material | Script by Nov 5 |
+| D9 | How the group submits answers (🟡 verbally, confirmed by the operator), and the completion condition | Nov 3 |
+| D10 | Time budget for Stage 3 within the 35–45-minute event | Nov 3 |
+| D11 | Removal of the boss HP prototype code | With D7 |
+
+### 20.5 Schedule risk
+
+A three-scene escape room needs new content tooling, an engine module, operator controls, and a display screen. Estimate: about 3 development days, plus content review, after Stages 1 and 2 are stable (Nov 7–9). This fits only if the puzzle script arrives by Nov 5 and Stages 1–2 stay on schedule. Reliability work for Stages 1–2 keeps priority (Section 18.6). Reducing Stage 3's scope requires the owner's approval and is not done silently.

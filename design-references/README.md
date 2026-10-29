@@ -4,7 +4,7 @@ Approved visual references for Somang Salvation Train. These files are design do
 
 - `stage1/stage1-approved.png` — Stage 1 approved reference
 - `stage2/stage2-approved.png` — Stage 2 approved reference
-- `stage3/` — no approved reference yet
+- `stage3/stage3-approved.png` — Stage 3 concept reference (not yet added)
 - `characters/` — approved character art references only
 
 Rules: see `docs/ART_DIRECTION.md` section 13 and `CLAUDE.md` section 8.

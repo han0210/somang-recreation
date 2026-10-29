@@ -445,3 +445,25 @@ Award, duplicate award, and Undo behave as TC-017–TC-021 when issued from `/op
 ### TC-078 — Extended Display Setup
 
 On a MacBook in extended-display mode, `/display` runs fullscreen on the external screen while `/operator` stays on the built-in screen; no operator UI is visible on the external screen.
+
+## 18. Stage 3 Tests (added 2026-10-29, planned)
+
+### TC-079 — Clue Dependency Validation (unit)
+
+The content validator rejects a script where Scene 2 uses no Scene 1 clue, Scene 3 lacks Scene 1 or Scene 2 clues, a required clue is not obtainable earlier, a puzzle has no hints or solution path, or a church/member fact has no source reference.
+
+### TC-080 — Cooperative, EXP-Free Stage (unit)
+
+`GRANT_EXP` is rejected in Stage 3; levels and rankings do not change during Stage 3.
+
+### TC-081 — No Failure State (unit)
+
+No timer value, wrong answer, or hint count ends the stage or locks a puzzle; the operator can always reveal more hints or confirm the solution.
+
+### TC-082 — Evidence Persistence (integration)
+
+Collected evidence stays visible across scenes and after refreshing `/display` and `/operator`.
+
+### TC-083 — Puzzle Solvability Review (manual)
+
+Before the content is finalized, a reviewer who did not write a puzzle solves it from its clues alone, using only the hints, and reaches the single canonical answer.
