@@ -205,6 +205,14 @@ Question text remains readable at the intended projector resolution and viewing 
 
 Sprites do not show unacceptable blurring, scaling artifacts, or inconsistent pixel density.
 
+### TC-047 — Projector Safe Area (🟡 Proposed)
+
+On the actual event display, the full train (including the first and last carriages) and all text stay inside the visible area. Check the display's overscan or "fit to screen" setting during rehearsal.
+
+### TC-048 — Integer Pixel Scaling (🟡 Proposed)
+
+On the actual event display resolution, sprites are scaled by an integer factor or show no visible uneven pixels.
+
 ## 10. Content and Privacy Tests
 
 ### TC-044 — Approved Personal Content

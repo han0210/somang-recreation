@@ -294,4 +294,13 @@ The operator should be able to identify the last successful action after an inte
 
 🛠 This document describes the intended architecture, not a verified implementation.
 
+### Baseline (reviewed 2026-10-29, commit `7330095`)
+
+- Rules engine: pure TypeScript in `src/game/engine.ts` (`validateCommand`, `applyEvent`, `replayEvents`). State is derived from an ordered event log; Undo marks an award as reversed instead of deleting it. This matches Sections 6 and 11 and can be reused by a server.
+- Public view: `src/game/publicView.ts` (`toPublicView`) excludes the answer until it is revealed.
+- Authority: the operator browser (`src/shared/gameStore.ts`, `createHostStore`). This does not meet the server-authoritative model in Section 3.
+- Idempotency: duplicate awards for the same participant and question are rejected; there are no command IDs.
+- Data exposure: question answers are bundled into the client code (`src/data/questions.ts`).
+- Train state: travel is a visual transition only; the authoritative state has no `TRAVELING` phase.
+
 Inspect the actual repository before using it as a migration plan.

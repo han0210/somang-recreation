@@ -111,11 +111,11 @@ Do not assume local client state is trustworthy for scoring or authorization.
 
 ## 6. Backend and Real-Time Synchronization
 
-**Status:** ⏳ Final provider undecided
+**Status:** ⏳ Final provider undecided; 🟡 Supabase proposed
 
 Candidate platforms:
 
-- Supabase
+- Supabase (🟡 proposed: Postgres constraints for atomic EXP awards, row-level security for operator commands, Realtime for synchronization, and server-side functions that could reuse the existing TypeScript rules engine)
 - Firebase
 
 The selected service must support:
@@ -269,6 +269,23 @@ Specific latency and frame-rate targets should be established after the first wo
 - Exact framework versions
 
 ## 14. Implementation Verification
+
+### Baseline (verified 2026-10-29 from `package.json`, commit `7330095`)
+
+| Package | Installed range | Role |
+|---|---|---|
+| react, react-dom | ^19.3.1 | Operator, projector overlay, demo screens |
+| phaser | ^3.90.0 | 2D rendering |
+| galmuri | ^2.40.3 | Korean pixel font (OFL) |
+| vite | ^8.3.5 | Build |
+| @vitejs/plugin-react | ^6.1.2 | Build |
+| typescript | ^5.9.3 | Strict type checking |
+| vitest | ^5.0.5 | Unit tests |
+
+- Not installed: Tailwind CSS, Zustand, any backend SDK.
+- No backend exists. State is an event log held in the operator browser and shared with the projector window through `BroadcastChannel` and `localStorage`.
+- `node_modules` was installed inside a Linux environment; a macOS machine must reinstall dependencies before running the project.
+
 
 🛠 Inspect the actual project configuration before changing dependencies.
 

@@ -14,6 +14,9 @@ Rules marked as undecided must not be implemented as finalized behavior.
 - 🟡 Proposed: Recommended but not approved
 - ⏳ Undecided: Requires a decision
 - 🛠 Implementation: Must be verified against the codebase
+- 🛠 Preserved (pending verification): Existing implemented behavior that the project owner asked to keep for now. It is not a newly approved rule and must be re-reviewed before it is treated as final.
+
+> **Restoration note (2026-10-29):** This file was found truncated in the middle of Section 6. Sections 1–5 and the confirmed part of Section 6 are the original text. Everything after "Section 6 — Undecided" was reconstructed from `GAME_DESIGN.md`, `FUNCTIONS.md`, the verified codebase (`src/game/*`), and the project owner's Phase 0 decisions. The original wording of the missing part was not available.
 
 ## 3. Game Authority
 
@@ -37,16 +40,22 @@ Rules marked as undecided must not be implemented as finalized behavior.
 5. Characters board the Somang train.
 6. The operator starts the game.
 
+### ✅ Required (see FUNCTIONS.md FR-023, FR-024)
+
+- A reconnecting participant must keep the same identity, character, EXP, and level.
+- Reconnecting must not create a second participant record.
+
 ### 🟡 Proposed
 
-- Existing participants should recover their session after reconnecting.
-- Duplicate or ambiguous identities should require resolution.
+- Duplicate or ambiguous identities should require explicit resolution.
 - Late joining should be controlled by an explicit policy.
+- A participant keeps the same seat after reconnecting.
 
 ### ⏳ Undecided
 
-- Late-join eligibility
+- Late-join eligibility details (whether, until when, and with what starting EXP)
 - Exact duplicate-name resolution policy
+- Exact reconnect identity policy (name entry alone does not prove ownership)
 
 ## 5. Quiz Progression
 
@@ -69,6 +78,8 @@ The standard question sequence is:
 
 The game must not advance automatically after an EXP award.
 
+🛠 Implementation gap: the current code has no answer-entry field. Answers are pre-registered in `src/data/questions.ts` and only revealed by the operator. The confirmed rule is that the operator enters the answer after the question is displayed. Pre-filling an editable answer from prepared question data is a 🟡 proposal, not an approved rule.
+
 ## 6. EXP Award Rules
 
 ### ✅ Confirmed
@@ -83,5 +94,127 @@ The game must not advance automatically after an EXP award.
 
 ### ⏳ Undecided
 
-- EXP amounts by difficulty
-- Hint
+- EXP amounts by difficulty (final balance)
+- Whether revealed hints reduce EXP
+- Whether bonus EXP exists
+- Whether all correct participants of one question receive equal EXP
+
+### 🟡 Proposed
+
+- EXP by difficulty: easy 50, normal 75, hard 100.
+- The EXP amount is fixed at award time, so a later configuration change does not alter past awards.
+- An Undo reverses a specific earlier award and keeps it in the history as reversed.
+
+🛠 The proposed values are currently hard-coded as defaults in `src/game/config.ts` (`DEFAULT_CONFIG`). They are not final.
+
+## 7. Levels
+
+### ✅ Confirmed
+
+- Levels are derived from accumulated EXP.
+- One formula is used on every screen.
+- Undo recalculates the level.
+
+### 🟡 Proposed
+
+- Level 1 at 0 EXP, plus one level for every 100 EXP (`level = 1 + floor(exp / 100)`).
+
+### ⏳ Undecided
+
+- Final level progression formula
+- Maximum level, if any
+
+🛠 The proposed formula is implemented in `src/game/level.ts` (`levelFromExp`) as a placeholder.
+
+## 8. Ranking and Ties
+
+### ✅ Confirmed
+
+- Rankings are part of the game.
+- Rankings are derived from the authoritative EXP record and reflect Undo.
+
+### 🛠 Preserved (pending verification) — Shared ranking for tied scores
+
+Existing behavior in `src/game/ranking.ts` (`rankParticipants`):
+
+- Participants are ordered by accumulated EXP, highest first.
+- Participants with the same EXP share the same rank.
+- The next rank skips the shared positions (standard competition ranking: 1, 1, 3).
+- Among tied participants, display order follows seat number only; it does not change the rank.
+- Only boarded participants, or participants who already have EXP, are ranked.
+
+This behavior was requested by the project owner during earlier planning and is kept until it is re-reviewed together with the award policy (Section 11).
+
+## 9. Stage Rules
+
+### Stage 1 — Forest of Prayer
+
+#### ✅ Confirmed
+
+- Name-guessing and Korean initial-consonant questions.
+- Only approved names may be used. Sensitive prayer details must not be displayed.
+
+#### 🛠 Preserved (pending verification) — Name masking
+
+Existing behavior in `src/game/mask.ts`:
+
+- Names of 3 characters: 2 characters are hidden. Names of 1–2 characters: 1 is hidden. Names of 4 or more characters: half (rounded down) are hidden. Whitespace is never hidden.
+- The hidden positions are random but fixed per question (seeded by question ID and name), so they do not change after a reload or on another screen.
+- Hidden characters are shown as `○` before any hint.
+- Hint 1 shows the initial consonants of the hidden characters. Each further hint reveals one hidden character.
+- The maximum number of hints equals the number of hidden characters, so hints alone never reveal the whole name.
+- After the operator reveals the answer, the full name is shown.
+
+### Stage 2 — Library of Memories
+
+#### ✅ Confirmed
+
+- Somang department, church, member, and shared-memory questions.
+- Text and photograph-based questions.
+- Questions must use shared, recognizable experiences rather than private information.
+
+### Stage 3 — Not finalized
+
+#### ⏳ Undecided
+
+- Theme, gameplay, scoring, and completion condition.
+- A fantasy castle and boss battle are possible concepts only.
+
+🛠 A prototype boss HP display exists in `src/game/publicView.ts` (`boss`) and `src/projector/ProjectorScreen.tsx` (`BossPanel`). It is not an approved rule and must not be extended without approval.
+
+## 10. Train Movement
+
+### ✅ Confirmed
+
+- The train travels from left to right. The locomotive faces right.
+- The train displays the Korean text "소망부".
+- The train stays stopped while a question is active.
+- The train departs only after the operator clicks Next Question.
+- EXP awards never trigger departure.
+- Repeated advance commands must not skip questions.
+
+### 🟡 Proposed
+
+- Train transitions of about 2–3 seconds.
+
+## 11. Awards and End of Game
+
+### ✅ Confirmed
+
+- The event includes prizes for first, second, and third place.
+- The operator controls the end of the game.
+
+### ⏳ Undecided
+
+- Final award and drawing rules
+- How shared ranks affect prize allocation
+- Final ranking publication timing
+- Final stage completion condition and time-limit behavior
+
+## 12. Not Allowed Without Approval
+
+- Implementing undecided rules as final behavior
+- Automatic progression after an EXP award
+- Participant-side scoring or progression actions
+- Unapproved Stage 3 boss mechanics
+- Unapproved EXP bonuses or penalties

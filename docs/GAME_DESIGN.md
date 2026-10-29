@@ -76,6 +76,7 @@ The train must never advance automatically after an EXP award.
 ### ✅ Confirmed
 
 - The main transportation concept is a large pixel-art train.
+- The train travels from left to right, and the locomotive faces right.
 - The train includes the Korean text "소망부".
 - Participants are distributed across passenger carriages.
 - The game uses horizontal scrolling.
@@ -85,10 +86,13 @@ The train must never advance automatically after an EXP award.
 ### 🟡 Proposed
 
 - One locomotive and up to four passenger carriages.
-- Approximately five participants per carriage.
+- Approximately five participants per carriage; fewer participants use fewer carriages.
 - Two-dimensional parallax scenery.
-- Short travel animations between questions.
+- Short travel animations of about 2–3 seconds between questions.
+- A full-train camera during quizzes, with a brief close-up of the EXP recipient.
 - An optional cinematic view of the full train between stages.
+
+See `TRAIN_REVIEW.md` for the layout and camera comparison.
 
 The final carriage count and camera layout require a 20-participant readability test.
 
@@ -112,6 +116,8 @@ Potential presentation methods:
 - Text-based word puzzles
 
 The operator controls answer entry, reveal, and EXP awards.
+
+🛠 **Preserved (pending verification):** the existing name-masking behavior is documented in `RULES.md` Section 9.
 
 **Privacy requirement:** Only approved names or consented material may be used. Sensitive prayer details must not be displayed.
 
@@ -145,7 +151,7 @@ A large magical book opens to reveal the current question or an associated image
 
 Questions should emphasize recognizable shared experiences rather than private information or facts known only to small friendship groups.
 
-### Stage 3 — Final Destination
+### Stage 3 — Not Finalized
 
 **Status:** ⏳ Undecided
 
@@ -159,6 +165,8 @@ Candidate concepts:
 - Another group-oriented challenge
 
 Do not implement a boss fight as a confirmed requirement.
+
+🛠 A prototype boss HP display already exists in the code (`src/game/publicView.ts`, `src/projector/ProjectorScreen.tsx`). It is kept as a migration candidate only and is not an approved rule.
 
 The final stage should offer a memorable conclusion and connect naturally to the award ceremony.
 
@@ -178,18 +186,21 @@ The final stage should offer a memorable conclusion and connect naturally to the
 
 ### ⏳ Undecided
 
-- EXP values per difficulty
+- Final EXP balance per difficulty
 - Whether hints reduce EXP
-- Level progression thresholds
+- Final level progression thresholds
 - Whether bonus EXP exists
 - Whether multiple correct participants receive equal EXP
 - Maximum level, if any
 
 ### 🟡 Proposed
 
-Use deterministic level progression for easy scoring and recovery.
+- EXP values: easy 50, normal 75, hard 100.
+- Level formula: `level = 1 + floor(exp / 100)`.
+- Use deterministic level progression for easy scoring and recovery.
+- Keep scoring independent from animation timing.
 
-Keep scoring independent from animation timing.
+Detailed rules: `RULES.md` Sections 6–7.
 
 ## 8. Ranking and Awards
 
@@ -209,7 +220,9 @@ Candidate policies:
 - Level-weighted prize drawing
 - Top-three awards plus a participation drawing
 
-Tie-handling and participant-name display policies must be reviewed against existing project documentation before final implementation.
+### 🛠 Preserved (pending verification)
+
+Tied scores share the same rank (1, 1, 3). See `RULES.md` Section 8. How shared ranks affect prize allocation is undecided.
 
 ## 9. Participation Fairness
 

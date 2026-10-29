@@ -1,12 +1,13 @@
 # Documentation Index
 
-This directory contains the product, visual, technical, and operational specifications for Somang Salvation Train.
+This directory contains the product, visual, technical, and operational specifications for Somang Salvation Train (소망부 구원열차).
 
 ## Document Structure
 
 | File | Purpose |
 |---|---|
-| GAME_DESIGN.md | Game concept, stages, participation rules, EXP, progression, and awards |
+| GAME_DESIGN.md | Game concept, stages, participant model, progression overview |
+| RULES.md | Official gameplay rules: authority, quiz progression, EXP, levels, ranking, stage rules, awards |
 | ART_DIRECTION.md | Pixel-art style, train, characters, environments, and visual effects |
 | TECHSTACK.md | Technology options, constraints, and selection rationale |
 | ARCHITECTURE.md | System boundaries, data model, authorization, and synchronization |
@@ -14,12 +15,14 @@ This directory contains the product, visual, technical, and operational specific
 | UI_UX.md | Operator, participant, and projector interface specifications |
 | DEVELOPMENT_PLAN.md | Implementation phases, dependencies, and milestones |
 | TEST_PLAN.md | Functional, integration, performance, and event-readiness testing |
+| TRAIN_REVIEW.md | Review report: bus concept vs Salvation Train concept (non-normative; findings and proposals only) |
 
 ## Source-of-Truth Policy
 
 Each topic has one primary document.
 
-- Game rules: GAME_DESIGN.md
+- Game concept and stages: GAME_DESIGN.md
+- Gameplay rules, scoring, levels, and ranking: RULES.md
 - Visual requirements: ART_DIRECTION.md
 - Technology choices: TECHSTACK.md
 - System architecture: ARCHITECTURE.md
@@ -27,6 +30,8 @@ Each topic has one primary document.
 - Screen behavior: UI_UX.md
 - Development sequence: DEVELOPMENT_PLAN.md
 - Verification: TEST_PLAN.md
+
+TRAIN_REVIEW.md is a review report. It never overrides the documents above.
 
 If documents disagree, do not silently select one. Report the conflict and resolve it before implementation.
 
@@ -50,36 +55,57 @@ Indicates work that must be checked against the actual codebase.
 
 Do not assume implementation status from design documentation.
 
+### 🛠 Preserved (pending verification)
+
+Existing implemented behavior that the project owner asked to keep for now. It is not a newly approved rule. It must be re-reviewed before it is treated as final, and it must not be removed without approval.
+
 ## Confirmed Product Decisions
 
-- The application is a 2D pixel-art quiz adventure.
+- Project name: Somang Salvation Train / 소망부 구원열차.
+- The application is a pure 2D pixel-art quiz adventure.
 - The main transportation concept is a train rather than a bus.
-- The train is associated with the Somang department and displays "소망부".
+- The train travels from left to right, and the locomotive faces right.
+- The train displays the Korean text "소망부".
 - Participants join through a QR code.
 - Participants manually enter their names.
 - Names are matched to pre-created personalized characters.
 - Only the operator starts the game.
 - Participants answer questions verbally after raising their hands.
-- The operator enters and reveals answers.
+- The question is displayed before the operator enters the answer.
+- The operator explicitly reveals the answer.
 - The operator clicks a participant to award EXP.
-- The train departs only when the operator advances.
+- EXP awards can be undone, and duplicate awards are prevented.
+- The train departs only after the operator clicks Next Question.
 - Stage 1 is Forest of Prayer.
 - Stage 2 is Library of Memories.
-- Stage 3 remains undecided.
-- All game graphics are 2D.
+- Stage 3 is not finalized.
+
+## Preserved Rules (pending verification)
+
+- Shared ranking for tied scores (RULES.md Section 8)
+- Existing participant name-masking behavior (RULES.md Section 9)
+
+## Proposed, Not Finalized
+
+- Supabase as the backend
+- 32×40 character sprites
+- Individual character PNGs with shared animation effects
+- Full-train camera with a close-up of the EXP recipient
+- Train transitions of about 2–3 seconds
+- EXP values of 50 / 75 / 100 by difficulty
+- Level formula `1 + floor(exp / 100)`
 
 ## Open Decisions
 
-- Exact event date
-- Final EXP amounts
-- Level progression formula
-- Final award and drawing mechanism
-- Stage 3 theme and mechanics
-- Number of questions per stage
-- Late-join policy
+- Stage 3 gameplay and theme
+- Final award and drawing rules
+- Late-joining eligibility details
+- Event date
+- Final EXP balance and level progression
 - Exact train composition and character dimensions
+- Operator authentication approach
 - Final real-time backend
-- Detailed operator authentication approach
+- Number of questions per stage
 
 ## Documentation Maintenance
 
@@ -93,3 +119,7 @@ When a requirement changes:
 6. Verify implementation separately.
 
 Avoid duplicating complete requirements across every document. Use references to the source document whenever possible.
+
+## Change Log
+
+- 2026-10-29 — Phase 0 alignment: RULES.md restored (truncated tail reconstructed) and added to this index; confirmed, preserved, proposed, and undecided items synchronized across documents; TRAIN_REVIEW.md translated to English.

@@ -44,6 +44,7 @@ The game's central visual object is the Somang train.
 Required characteristics:
 
 - Horizontal side-view train
+- The train travels from left to right, and the locomotive faces right
 - Pixel-art locomotive and passenger carriages
 - Clearly visible "소망부" lettering
 - Windows showing participant characters
@@ -91,7 +92,9 @@ Each character should preserve recognizable visual features where possible:
 
 ### 🟡 Proposed
 
-Use individual character PNG assets for recognizable personalization, while supporting reusable body parts for basic or fallback characters.
+- Character sprites of 32×40 pixels (head area 32×30), displayed at an integer scale.
+- Individual character PNGs for recognizable personalization, combined with shared animation effects (EXP, level-up, highlight).
+- Reusable body parts only for basic or fallback characters.
 
 A purely procedural body-part system is not mandatory.
 
@@ -130,7 +133,7 @@ Visual characteristics:
 - Glowing books and memory-themed objects
 - Question presentation through a book-like interface
 
-### Stage 3 — Final Destination
+### Stage 3 — Not Finalized (working name: Final Destination)
 
 **Status:** ⏳ Theme undecided
 
@@ -214,7 +217,10 @@ Test:
 
 ### 🟡 Proposed
 
-Use a gameplay view focused on the current carriage or relevant section of the train, with optional whole-train establishing shots.
+- Full-train camera during quizzes so every participant stays visible.
+- A brief close-up of the EXP recipient's carriage at an integer zoom (2×), switched without intermediate zoom levels.
+
+Alternative considered: a gameplay view focused on the current carriage with occasional whole-train shots. It hides most participants during quizzes (see `TRAIN_REVIEW.md` Section 4).
 
 Final camera rules must be confirmed through visual testing.
 
@@ -249,3 +255,11 @@ Recommended order:
 🛠 Existing art assets and rendering code have not been independently verified by this document.
 
 The actual project must be inspected before replacing assets or changing animation systems.
+
+### Baseline (reviewed 2026-10-29, commit `7330095`)
+
+- All current graphics are code-generated placeholders (`src/art/*`). There are no PNG assets yet.
+- The production projector scene is still a bus with 24×32 characters (`src/projector/BusScene.ts`).
+- A Salvation Train prototype with 32×40 characters exists only in the demo route `#/train` (`src/design3/*`, `src/art/train.ts`, `src/art/trainLayout.ts`).
+- The production scene still uses a screen flash on level-up and stage transitions longer than 3 seconds. Both differ from the proposals above.
+- Phaser `Scale.FIT` produces non-integer scaling on displays that are not 1920×1080 (for example 1366×768). This must be tested on the event display.

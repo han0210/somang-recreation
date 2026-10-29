@@ -1,131 +1,133 @@
-# 소망부 구원열차 전환 검토 (버스안 vs 열차안)
+# Salvation Train Review — Bus Concept vs Train Concept
 
-> 작성: 2026-10-29 · 상태: 🟡 검토 보고서 (요구사항 문서 아님)
-> 데모: 앱 `#/train` (아티팩트 "소망부 구원열차 시안"), 비교 대상 버스안: `#/design2`
-> 기존 게임 화면(`#/host`, `#/projector`)은 아직 버스 그대로이며, 이번 검토에서 변경하지 않았다.
+> Written: 2026-10-29 · Translated to English during Phase 0 · Status: 🟡 Review report (not a requirements document)
+> Demo: app route `#/train` (artifact "소망부 구원열차 시안"). Bus concept for comparison: `#/design2`.
+> The production screens (`#/host`, `#/projector`) still use the bus and were not changed by this review.
 
-## 1. 결론 요약
+## 1. Summary
 
-- **열차안을 권장한다.** 20명 기준 1인당 좌석 폭은 버스 A안과 같은 36px(TV 72px)이라 가독성은 동등하고, "호차" 단위로 자리를 찾기 쉬워 집단 인지성은 더 좋다.
-- **기본 카메라는 전체 고정**, 정답 순간에만 해당 객차를 정수 2배로 확대하는 방식을 권장한다. "현재 객차 중심 화면"(ART_DIRECTION 9장 제안)은 퀴즈 중 대부분의 참가자가 화면에서 사라져 비권장.
-- 구현 난이도는 버스보다 높지만(움직이는 부품 수 약 3~4배) **게임 규칙·저장·동기화는 변경이 없다.** 바뀌는 곳은 프로젝터 씬과 그래픽뿐이다.
-- 주의: 20명 편성 시 열차 길이가 화면 폭의 96%(926/960)라 **TV 오버스캔 시 양 끝이 잘릴 위험**이 있다(5장).
+- **The train concept is recommended.** With 20 participants, each seat is 36 px wide (72 px on a 1080p display), the same as bus option A, so readability is equivalent. Grouping by carriage number makes it easier for participants to find their own seat.
+- **Recommended camera:** keep the full train in view by default, and briefly zoom the recipient's carriage to an integer 2× only when EXP is awarded. A view centered on the current carriage (ART_DIRECTION.md Section 9 alternative) is not recommended because most participants leave the screen during quizzes.
+- Implementation effort is higher than the bus (about 3–4× more moving parts), but **scoring rules, persistence, and synchronization do not change.** Only the projector scene and graphics change.
+- Caution: with 20 participants the train covers 96% of the screen width (926/960), so **display overscan may cut off both ends** (Section 5).
 
-## 2. 버스안 vs 열차안 비교
+## 2. Bus vs Train
 
-| 항목 | 버스 A안 (1층) | 열차안 (기관차 + 객차 4량) |
+| Item | Bus option A (single deck) | Train (locomotive + 4 carriages) |
 |---|---|---|
-| 20명 좌석 폭 | 36px | 36px (동일) |
-| 전체 길이 (20명) | 912px (화면의 95%) | 926px (화면의 96%) |
-| 자리 단위 | 창문 1개 = 2명 | 객차 1량 = 5명, 호차 번호 |
-| 인원 변화(10/15/20) | 창문 수 5/8/10 | 객차 수 2/3/4 — 열차가 더 자연스러움 |
-| 세계관 | 소풍 느낌 | "구원열차" 여정 메시지와 일치, 스테이지 = 역 |
-| 출발·정차 연출 | 차체 흔들림, 배기 | 기적 증기, 연결기 덜컹(앞→뒤 순서), 연결봉, 브레이크 불꽃 |
-| 정답 강조 카메라 | 확대 단위가 애매함 | 객차 단위 확대가 자연스러움 |
-| 이름표 공간 | 12px 한계 | 12px 한계 (동일) |
-| 그림 리소스 | 버스 1장 + 바퀴 | 기관차 1 + 객차 1(호차 번호만 다름) + 바퀴 3종 + 연결봉 + 연기 |
-| 씬 코드 규모 (시안 기준) | 약 320줄 | 약 420줄 (약 1.3배) |
-| 움직이는 부품 수 (20명) | 바퀴 2 | 바퀴 20 + 연결봉 1 + 객차 4·기관차 1 개별 흔들림 |
-| 성능 | 문제 없음 | 문제 없음 (스프라이트 수십 개 수준) |
+| Seat width, 20 participants | 36 px | 36 px (same) |
+| Total length, 20 participants | 912 px (95% of screen) | 926 px (96% of screen) |
+| Seat grouping | 1 window = 2 people | 1 carriage = 5 people, numbered carriages |
+| 10 / 15 / 20 participants | 5 / 8 / 10 windows | 2 / 3 / 4 carriages — more natural |
+| Theme fit | Picnic feeling | Matches the "Salvation Train" journey; stages become stations |
+| Departure and arrival | Body sway, exhaust | Whistle steam, coupler jolt from front to back, coupling rod, brake sparks |
+| Recipient close-up | Unclear zoom unit | Carriage is a natural zoom unit |
+| Name label space | 12 px limit | 12 px limit (same) |
+| Art resources | 1 bus + wheels | 1 locomotive + 1 carriage (number badge only differs) + 3 wheel sheets + coupling rod + smoke |
+| Scene code size (prototype) | about 320 lines | about 420 lines (about 1.3×) |
+| Moving parts, 20 participants | 2 wheels | 20 wheels + coupling rod + individual sway for 4 carriages and the locomotive |
+| Performance | No issue | No issue (tens of sprites) |
 
-## 3. 4량 20명 배치와 가독성
+## 3. Seating and Readability (4 carriages, 20 participants)
 
-- 좌석 순서: 1호차(기관차 바로 뒤)부터 5명씩, 객차 안에서는 왼쪽부터. 인원이 적으면 뒤쪽 객차부터 뺀다.
-- 55인치 1080p 기준(1px ≈ 0.63mm, 계산값):
-  - 캐릭터 머리 32px → TV 64px ≈ 4cm: 4m에서도 헤어·안경·옷 색 구분 가능
-  - 이름 12px → TV 24px ≈ 1.5cm: 약 3~3.8m까지 읽힘 (뒷줄은 어려움)
-  - 정답자 말풍선 이름 15px → 약 1.9cm, 객차 확대 시 이름 24px 상당 → 약 3cm
-- 실제 TV에서 3~5m 확인이 필요하다.
+- Seat order: five per carriage starting with carriage 1 (directly behind the locomotive), left to right inside each carriage. With fewer participants, rear carriages are removed.
+- Calculated for a 55-inch 1080p display (1 px ≈ 0.63 mm):
+  - 32 px character head → 64 px on screen ≈ 4 cm: hair, glasses, and clothing color are distinguishable from 4 m
+  - 12 px name → 24 px ≈ 1.5 cm: readable to about 3–3.8 m (difficult for back rows)
+  - 15 px recipient name tag → about 1.9 cm; carriage close-up name ≈ 3 cm
+- These are calculations. They must be checked on the real display at 3–5 m.
 
-## 4. 카메라 방식
+## 4. Camera Options
 
-| 방식 | 장점 | 단점 | 판단 |
+| Option | Strengths | Weaknesses | Assessment |
 |---|---|---|---|
-| A. 전체 고정 | 20명 모두 항상 보임, 자기 캐릭터 찾기 쉬움 | 개인 크기가 작음 | **기본값 권장** |
-| B. 정답 객차 확대 (정수 2배, 약 2.6초) | 정답자 얼굴·이름이 크게 보임 | 확대 중 문제 패널을 가려야 함 | **정답 순간에만 사용 권장** |
-| C. 현재 객차 중심 + 가끔 전체 | 화면이 크고 영화적 | 퀴즈 중 15명이 화면 밖 | 비권장 |
-| D. 스테이지 전환 때 전체 열차 소개 샷 | 연출 효과 | 시간 소요 | 선택 기능으로 제안 |
+| A. Full train, fixed | All 20 participants always visible; easy to find yourself | Small individual size | **Recommended default** |
+| B. Recipient carriage close-up (integer 2×, about 2.6 s) | Recipient face and name are large | Question panel must be hidden during the close-up | **Recommended only at the award moment** |
+| C. Current carriage + occasional full shot | Large and cinematic | 15 participants are off-screen during quizzes | Not recommended |
+| D. Full-train introduction at stage transitions | Strong staging | Takes time | Optional proposal |
 
-- 확대·축소는 중간 배율(1.3배 등) 없이 1배 ↔ 2배로 바로 전환한다. 중간 배율은 픽셀이 깨진다.
-- UI_UX 9장 접근성 제안(깜빡임 지양)에 따라 데모의 화면 플래시는 제거했다. 레벨업 캐릭터 깜빡임(약 0.5초)은 남아 있어 결정이 필요하다.
+- Zoom switches directly between 1× and 2×. Intermediate zoom levels (for example 1.3×) distort pixels.
+- Following the accessibility proposal in UI_UX.md Section 9 (avoid flashing effects), the demo's screen flash was removed. A short character blink on level-up (about 0.5 s) remains and needs a decision.
 
-## 5. 화면 목업 (1920×1080, 논리 960×540)
+## 5. Screen Mockup (1920×1080, logical 960×540)
 
-| 영역 | 위치 | 내용 |
+| Area | Position | Content |
 |---|---|---|
-| HUD | y 8~36 | 스테이지 / "구원열차 4량 · 20명" |
-| 문제 패널 | x 16~712, y 44~196 | 문제·마스킹 이름·힌트·정답 |
-| 순위·초상화 | x 724~944, y 44~196 | TOP 5 → 정답 순간 확대 초상화 |
-| 열차 | 레일 윗면 y 434, 가로 가운데 | 20명 926px, 15명 732px, 10명 538px |
-| 진행 지도 | y 494~528 | 스테이지 3개 × 문제 점 |
-| 확대 시 배너 | y 440 부근 | "3호차 · 이름 Lv" |
+| HUD | y 8–36 | Stage / "Salvation Train, 4 cars · 20 riders" |
+| Question panel | x 16–712, y 44–196 | Question, masked name, hints, answer |
+| Ranking / portrait | x 724–944, y 44–196 | Top 5, replaced by the recipient portrait at the award moment |
+| Train | Rail top at y 434, horizontally centered | 926 px for 20, 732 px for 15, 538 px for 10 participants |
+| Progress map | y 494–528 | 3 stages × question dots |
+| Close-up banner | around y 440 | "Car 3 · name · level" |
 
-**오버스캔 위험**: 20명 편성은 좌우 여백이 17px(화면의 1.8%)뿐이다. 대안:
-1. TV 화면 설정을 "화면 맞춤/Just Scan"으로 (리허설 체크리스트에 추가)
-2. 기관차를 150 → 130px로 줄여 여백 확보
-3. 좌석 폭 36 → 34px (캐릭터는 그대로 32px)
+**Overscan risk:** with 20 participants only 17 px remain on each side (1.8% of the width). Options:
+1. Set the display to "fit to screen" / "Just Scan" (add to the rehearsal checklist, TEST_PLAN.md TC-047)
+2. Shorten the locomotive from 150 px to 130 px
+3. Reduce seat width from 36 px to 34 px (characters stay 32 px)
 
-## 6. 스프라이트 제작 규격 (논리 px, TV에서는 정수 2배)
+## 6. Sprite Specifications (logical px; displayed at integer 2× on 1920×1080)
 
-| 리소스 | 크기 | 프레임 | 비고 |
+| Resource | Size | Frames | Notes |
 |---|---|---|---|
-| 기관차 본체 | 154×174 | 1 | 배장기 4px 돌출, 이름판 2개(소망부 / 구원열차) |
-| 동륜 | 39×39 (반지름 18) | 4 | 스포크 11.25°씩 |
-| 소륜(기관차) | 21×21 (반지름 9) | 4 | |
-| 연결봉 | 48×5 | 1 | 회전 없이 원 궤적으로 정수 이동 |
-| 객차 본체 | 188×174 | 1 | 아치 창문 5개(30×54), 이름표 16px, 호차 배지 |
-| 대차 바퀴 | 19×19 (반지름 8) | 4 | 객차당 4개 |
-| 연결기 | 10×6 | 1 | |
-| 연기·증기 | 16×16 | 3 (크기별) | |
-| 탑승 캐릭터 | 32×40 | 5 (표정) | 머리 32×30 = 사진 기반 얼굴 영역 |
-| 철로 지면 | 480×90 (가로 반복) | 1 | 레일 윗면 = 캔버스 y30 |
+| Locomotive body | 154×174 | 1 | 4 px pilot overhang; two name plates ("소망부" / "구원열차") |
+| Driving wheel | 39×39 (radius 18) | 4 | Spokes advance 11.25° per frame |
+| Small wheel (locomotive) | 21×21 (radius 9) | 4 | |
+| Coupling rod | 48×5 | 1 | Moves along a circular path without rotation |
+| Carriage body | 188×174 | 1 | Five arched windows (30×54), 16 px name plate, carriage number badge |
+| Bogie wheel | 19×19 (radius 8) | 4 | Four per carriage |
+| Coupler | 10×6 | 1 | |
+| Smoke / steam | 16×16 | 3 (sizes) | |
+| Rider character | 32×40 | 5 (expressions) | Head area 32×30 = photo-based face area |
+| Rail bed | 480×90 (tiles horizontally) | 1 | Rail top = canvas y 30 |
 
-- 손그림 PNG로 교체할 경우 위 크기 그대로 1배로 제작하고, 엔진에서 정수 2배로 표시한다.
-- ART_DIRECTION 3장 제안 색(노랑·청록·파랑)과 데모 색(파랑 객차·빨강 지붕·진홍 기관차)이 다르다 → 색 결정 필요.
+- Hand-drawn PNG replacements should be authored at these sizes (1×); the engine scales by an integer factor.
+- The palette proposed in ART_DIRECTION.md Section 3 (yellow, teal, blue) differs from the demo palette (blue carriages, red roofs, crimson locomotive). A palette decision is needed.
 
-## 7. 실제 게임에 적용할 때의 작업 범위
+## 7. Scope of Applying the Train to the Production Game
 
-| 구분 | 대상 | 작업 |
+| Type | Target | Work |
 |---|---|---|
-| 신규(데모에서 완료) | `art/trainLayout.ts`(+테스트), `art/train.ts` | 그대로 재사용 |
-| 교체 | `projector/BusScene.ts` | 버스 생성부 → 열차 생성부, 좌석 계산 → `trainSlot`, 출발·정차 연출 추가 |
-| 수정 | `projector/ProjectorScreen.tsx` | 로비 문구("버스에 탑승") → 열차, 이동 배너 문구 |
-| 수정 | `host/HostPanel.tsx` | 버튼 문구 "버스 출발" 2곳, 참가자 목록을 호차별로 묶기(선택) |
-| 수정 | `art/themes/*` | 스테이지별 지면을 흙길 → 철로로 (숲은 완료, 도서관·3스테이지 필요) |
-| 수정 | `game/types.ts` | `seat` 주석(버스 기준) → 좌석 번호에서 호차 계산. 데이터 구조 변경 없음 |
-| 변경 없음 | `game/*` 엔진·순위·EXP, `shared/gameStore.ts` 동기화·저장 | 규칙과 상태는 이동 수단과 무관 |
-| 정리 후보 | `art/bus.ts`, `art/busV2.ts`, `art/busLayout.ts`, `design2/*`, `dev/DesignDemo.tsx`, `art/scenery.ts` | 열차 확정 후 삭제(승인 필요) 또는 비교용 보관 |
+| New (done in demo) | `src/art/trainLayout.ts` (+ tests), `src/art/train.ts` | Reuse as is |
+| Replace | `src/projector/BusScene.ts` | Bus creation → train creation; seat calculation → `trainSlot`; add departure/arrival staging |
+| Modify | `src/projector/ProjectorScreen.tsx` | Lobby text ("버스에 탑승하세요!") and travel banner |
+| Modify | `src/host/HostPanel.tsx` | Two button labels containing "버스 출발"; optional grouping by carriage |
+| Modify | `src/art/themes/*` | Ground layer from dirt path to rail for each stage (forest done; library and Stage 3 needed) |
+| Modify | `src/game/types.ts` | `seat` comment (bus-based); carriage is derived from the seat number; no data model change |
+| No change | `src/game/*` engine, ranking, EXP; `src/shared/gameStore.ts` | Rules and state do not depend on the vehicle |
+| Migration candidates | `src/art/bus.ts`, `src/art/busV2.ts`, `src/art/busLayout.ts`, `src/design2/*`, `src/dev/DesignDemo.tsx`, `src/art/scenery.ts` | Keep until the train replacement is tested; removal requires approval |
 
-## 8. 문서 변경 대상 목록
+## 8. Documentation Follow-up
 
-### 8.1 현재 문서(2026-10-29 판)
-현재 `GAME_DESIGN.md`·`ART_DIRECTION.md`에는 **버스 관련 항목이 남아 있지 않다** (이미 열차 기준). 열차 결정에 따라 갱신할 항목은 다음과 같다.
+### 8.1 Current documents
 
-| 문서 | 위치 | 현재 | 갱신 제안 |
-|---|---|---|---|
-| GAME_DESIGN | 3장 🟡 좌석 자동 배정 | 원칙만 있음 | 1호차부터 5명씩, 재접속 시 같은 자리 |
-| GAME_DESIGN | 5장 🟡 기관차 1 + 객차 4, 객차당 5명 | 제안 | 확정 후보 (인원에 따라 객차 수 2~4) |
-| GAME_DESIGN | 5장 🟡 스테이지 사이 전체 열차 샷 | 제안 | 4장 D안으로 정리 |
-| ART_DIRECTION | 3장 🟡 색 (노랑·청록·파랑) | 제안 | 데모 색과 비교 후 결정 |
-| ART_DIRECTION | 4장 ⏳ 스프라이트 크기 | 미정 | 32×40 제안 (6장) |
-| ART_DIRECTION | 7장 🟡 이동 2~3초 | 제안 | 데모 2.8초(출발 대기 0.2 + 주행 2.6)로 맞춤 |
-| ART_DIRECTION | 9장 🟡 현재 객차 중심 카메라 | 제안 | 전체 고정 + 정답 객차 확대로 변경 제안 |
-| UI_UX | 7장 🟡 이름은 창문 밖 별도 오버레이 | 제안 | 데모는 창문 아래 이름표 띠 + 정답 시 말풍선 → 결정 필요 |
-| UI_UX | 9장 🟡 깜빡임 지양 | 제안 | 레벨업 깜빡임 처리 결정 |
-| TEST_PLAN | 리허설 | — | TV 오버스캔(화면 맞춤) 확인 항목 추가 |
+The current documents contain no bus-specific requirements. Items updated or still open after Phase 0:
 
-### 8.2 이전 문서(10/26 한국어 판)에 있던 버스 항목
-현재 문서로 교체되면서 사라졌다. 참고용으로 남긴다.
-- GAME_DESIGN 1·2장의 "버스 정차/출발", 5장 화면 구성의 버스 표기
-- ART_DIRECTION 2.1(버스 바퀴 회전 수정), 5장(버스와 캐릭터), 7.2~7.6(버스 A안/B안 배치·규격)
-
-### 8.3 문서 간 충돌 (결정 필요)
-| 항목 | 이 대화에서 합의한 내용 | 현재 문서 |
+| Document | Item | Phase 0 result |
 |---|---|---|
-| 동점 처리 | 최종 점수 동점은 공동 순위(공동 1등) | FUNCTIONS: 동점 정책 미정 |
-| STAGE 3 | 판타지 성과 보스전 확정 | GAME_DESIGN·ART_DIRECTION: 미정, 보스전 구현 금지 |
-| STAGE 2 | 동굴/도서관 후보 | 도서관 확정 |
-| 이름 마스킹 | 3글자 중 2글자 무작위, 힌트로 초성 → 한 글자씩 | 방식 후보만 나열 |
-| 캐릭터 제작 | 몸 파츠 조합 + 얼굴 사진 기반 | 개별 PNG 권장, 파츠는 보조 |
+| GAME_DESIGN.md | Section 5: direction of travel | ✅ Added: left to right, locomotive faces right |
+| GAME_DESIGN.md | Section 5: 1 locomotive + up to 4 carriages, about 5 per carriage | 🟡 Still proposed (fewer participants → fewer carriages) |
+| ART_DIRECTION.md | Section 4: sprite size | 🟡 32×40 recorded as a proposal |
+| ART_DIRECTION.md | Section 9: camera | 🟡 Full train + recipient close-up recorded as the proposal |
+| ART_DIRECTION.md | Section 3: palette | ⏳ Open |
+| UI_UX.md | Section 7: names as a separate overlay vs name plates | ⏳ Open |
+| UI_UX.md | Section 9: avoid flashing | ⏳ Level-up blink decision open |
+| TEST_PLAN.md | Overscan and integer scaling | 🟡 Added as TC-047 and TC-048 |
 
-데모의 진행 지도에 "최후의 성"이 표시되는데, 현재 문서 기준으로는 STAGE 3이 미정이므로 확정 전까지 "STAGE 3"으로 바꾸는 것을 권장한다.
+### 8.2 Bus items in the earlier Korean documents (2026-10-26)
+
+Those documents were replaced before version control existed. For reference only:
+- GAME_DESIGN: "bus stops / departs" in Sections 1–2 and the bus in Section 5 (screen layout)
+- ART_DIRECTION: 2.1 (bus wheel rotation fix), Section 5 (bus and characters), 7.2–7.6 (bus options A/B layouts and specs)
+
+### 8.3 Conflicts and their Phase 0 status
+
+| Item | Earlier agreement / code | Phase 0 result |
+|---|---|---|
+| Tie handling | Shared ranking (1, 1, 3) in `src/game/ranking.ts` | 🛠 Preserved (pending verification), RULES.md Section 8 |
+| Name masking | 2 of 3 characters hidden, hints in `src/game/mask.ts` | 🛠 Preserved (pending verification), RULES.md Section 9 |
+| Stage 3 | Castle and boss were agreed on 2026-10-26; prototype in code | ⏳ Not finalized; prototype kept as a migration candidate |
+| Stage 2 | Cave/library candidates | ✅ Library of Memories |
+| Answer entry | Pre-registered answers in code | ✅ Operator enters the answer after the question is displayed; code gap recorded |
+| Character production | Procedural parts | 🟡 Individual PNGs with shared animation effects |
+
+The demo progress map still labels Stage 3 as "최후의 성". Because Stage 3 is not finalized, a neutral label such as "STAGE 3" is recommended when the train is integrated.

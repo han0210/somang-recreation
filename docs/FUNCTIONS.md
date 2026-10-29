@@ -89,7 +89,7 @@ Only the operator can start the game.
 
 **Status:** ✅ Confirmed
 
-The current question appears on the projector when the train arrives.
+The current question appears on the projector when the train arrives. The question is displayed before the operator enters the answer.
 
 **Acceptance Criteria**
 
@@ -102,10 +102,11 @@ The current question appears on the projector when the train arrives.
 
 **Status:** ✅ Confirmed
 
-The operator enters the answer after participants respond verbally.
+The operator enters the answer after the question is displayed and participants respond verbally.
 
 **Acceptance Criteria**
 
+- The question is visible before answer entry.
 - The entry field is available only to the operator.
 - The answer stays hidden from participants until revealed.
 - The operator can correct a typing mistake.
@@ -176,7 +177,7 @@ The operator can reverse an incorrect EXP award.
 
 ### FR-014 — Level Calculation
 
-**Status:** ✅ Required; ⏳ formula undecided
+**Status:** ✅ Required; ⏳ formula undecided; 🟡 proposed formula `1 + floor(exp / 100)` (see RULES.md Section 7)
 
 Levels are derived from accumulated EXP.
 
@@ -204,7 +205,7 @@ A special animation plays when a participant gains a level.
 
 **Status:** ✅ Confirmed
 
-The train departs only after the operator selects Next Question.
+The train departs only after the operator selects Next Question. The train travels from left to right with the locomotive facing right.
 
 **Acceptance Criteria**
 
@@ -270,12 +271,15 @@ The operator may add a question during the event.
 
 ### FR-021 — Ranking Calculation
 
-**Status:** ✅ Ranking required; ⏳ final tie policy unresolved
+**Status:** ✅ Ranking required; 🛠 shared ranking for ties preserved (pending verification); ⏳ effect of ties on prizes undecided
+
+Tied scores share the same rank (1, 1, 3). See RULES.md Section 8.
 
 **Acceptance Criteria**
 
 - Rankings use authoritative participant progression.
-- Tie handling is deterministic once approved.
+- Tied participants receive the same rank, and the next rank skips the shared positions.
+- Tie handling is deterministic.
 - Undo actions update rankings consistently.
 
 ### FR-022 — Award Ceremony
@@ -285,6 +289,18 @@ The operator may add a question during the event.
 The system will support an award presentation after the final stage.
 
 The exact drawing or prize allocation policy requires approval.
+
+### FR-027 — Stage 1 Name Masking
+
+**Status:** 🛠 Preserved (pending verification)
+
+Name-guessing questions hide part of the approved name and reveal it progressively through hints. The exact behavior is documented in RULES.md Section 9.
+
+**Acceptance Criteria**
+
+- Hidden positions do not change after a reload or on another screen.
+- Hints never reveal the whole name.
+- The full name appears only after the operator reveals the answer.
 
 ## 8. Reliability and Operations
 
@@ -329,3 +345,37 @@ Do not build these without further approval:
 🛠 All functional requirements must be checked against the actual repository.
 
 A confirmed requirement is not automatically a completed feature.
+
+### Baseline status (reviewed 2026-10-29, commit `7330095`)
+
+Method: code inspection, unit tests (`npm test`), and earlier browser screenshots of the local build. "Local" means the operator and projector screens on one computer, synchronized through `BroadcastChannel` and `localStorage`; there is no backend.
+
+| ID | Status | Notes |
+|---|---|---|
+| FR-001 QR joining | Not implemented | Lobby shows a placeholder box only |
+| FR-002 Name entry | Not implemented | No participant screen |
+| FR-003 Character matching | Not implemented | Characters are generated placeholders |
+| FR-004 Train boarding | Partial | Operator can toggle boarding; no participant flow; production scene is still a bus |
+| FR-005 Duplicate identity | Not implemented | |
+| FR-006 Operator start | Partial | Engine rejects a second start; no server-side authorization |
+| FR-007 Question display | Partial (local) | Shown after the arrival animation; image fallback missing |
+| FR-008 Answer entry | Not implemented | Answers are pre-registered in `src/data/questions.ts` |
+| FR-009 Answer reveal | Implemented (local) | Answer excluded from the public view (unit-tested); answers still ship in the client bundle |
+| FR-010 Click-to-award | Implemented (local) | |
+| FR-011 Duplicate prevention | Partial | Rapid clicks rejected by the engine; no command IDs for network retries |
+| FR-012 Multiple recipients | Implemented (local) | Unit-tested |
+| FR-013 Undo | Implemented (local) | Double undo rejected; unit-tested |
+| FR-014 Level calculation | Implemented with proposed placeholder formula | |
+| FR-015 Level-up animation | Implemented (local) | Bus scene; train only in the demo route `#/train` |
+| FR-016 Departure | Implemented (local) | Bus scene; train only in the demo route |
+| FR-017 Stage transitions | Partial | Stage 3 uses an unapproved castle/boss prototype |
+| FR-018 Question registration | Partial | Source-file data only |
+| FR-019 Image questions | Partial | No missing-image fallback |
+| FR-020 Live question entry | Not implemented | |
+| FR-021 Ranking | Implemented (local) | Shared ranking; unit-tested |
+| FR-022 Award ceremony | Not implemented | A prototype final-ranking screen exists |
+| FR-023 Reconnection | Not implemented | |
+| FR-024 Persistent state | Partial | Event log in the operator browser's `localStorage` only |
+| FR-025 Operator recovery | Partial | Reset and Undo only |
+| FR-026 Read-only projector | Partial | Projector has no controls; routes have no access control |
+| FR-027 Name masking | Implemented (local) | Unit-tested |
