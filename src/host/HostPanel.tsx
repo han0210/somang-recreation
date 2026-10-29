@@ -1,0 +1,142 @@
+/**
+ * 진행자 화면 (노트북).
+ * 모든 조작은 store.dispatch(명령)으로만 이뤄지고, 규칙 검증은 엔진이 한다.
+ * 버튼 비활성화는 편의일 뿐이며, 잘못된 명령이 들어와도 엔진이 거부한다.
+ */
+import { useState, useSyncExternalStore } from 'react';
+import { currentQuestion } from '../game/engine';
+import type { GameCommand, GameContext } from '../game/types';
+import type { HostStore } from '../shared/gameStore';
+import { PixelAvatar } from '../shared/PixelAvatar';
+
+interface Props {
+  store: HostStore;
+  ctx: GameContext;
+  compact?: boolean; // 데모 한 화면 모드
+}
+
+export function HostPanel({ store, ctx, compact }: Props) {
+  const view = useSyncExternalStore(store.subscribe, store.getView);
+  const state = store.getState();
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const question = currentQuestion(state, ctx);
+  const q = view.question;
+  const isLast = view.questionIndex >= view.totalQuestions - 1;
+
+  const send = (cmd: GameCommand, success?: string) => {
+    const r = store.dispatch(cmd);
+    setMessage(r.ok ? (success ? { text: success, error: false } : null) : { text: r.error, error: true });
+  };
+
+  const nameOf = (id: string) => ctx.participants.find((p) => p.id === id)?.name ?? id;
+  const recentGrants = [...state.grants].reverse().slice(0, 12);
+
+  const onParticipantClick = (id: string, boarded: boolean) => {
+    if (view.phase === 'lobby') send(boarded ? { type: 'UNBOARD', participantId: id } : { type: 'BOARD', participantId: id });
+    else if (view.phase === 'playing') {
+      if (!boarded) send({ type: 'BOARD', participantId: id }, `${nameOf(id)} 탑승 처리`);
+      else send({ type: 'GRANT_EXP', participantId: id }, `${nameOf(id)} +${q?.exp ?? 0} EXP`);
+    }
+  };
+
+  return (
+    <div className={`host ${compact ? 'compact' : ''}`}>
+      <header className="host-header">
+        <div>
+          <strong>진행자 화면</strong>
+          <span className="host-phase">
+            {view.phase === 'lobby' && '탑승 대기'}
+            {view.phase === 'playing' && `STAGE ${view.stage?.id} ${view.stage?.title} · ${view.questionIndex + 1}/${view.totalQuestions}`}
+            {view.phase === 'finished' && '게임 종료'}
+          </span>
+        </div>
+        <div className="host-header-actions">
+          {!compact && <button onClick={() => window.open('#/projector', 'somang-projector')}>프로젝터 창 열기</button>}
+          {/* 브라우저 confirm 대신 2단계 버튼: 실수 클릭 방지 + 모든 환경에서 동작 */}
+          {confirmReset ? (
+            <>
+              <button className="danger" onClick={() => { store.reset(); setConfirmReset(false); setMessage({ text: '게임을 초기화했습니다.', error: false }); }}>
+                정말 초기화 (모든 EXP 삭제)
+              </button>
+              <button onClick={() => setConfirmReset(false)}>취소</button>
+            </>
+          ) : (
+            <button className="danger" onClick={() => setConfirmReset(true)}>초기화</button>
+          )}
+        </div>
+      </header>
+
+      {message && <div className={`toast ${message.error ? 'error' : ''}`}>{message.text}</div>}
+
+      <section className="host-controls">
+        {view.phase === 'lobby' && (
+          <>
+            <button className="primary" onClick={() => send({ type: 'START_GAME' })}>▶ 게임 시작 (버스 출발)</button>
+            <button onClick={() => ctx.participants.forEach((p) => {
+              if (!state.boarded[p.id]) store.dispatch({ type: 'BOARD', participantId: p.id });
+            })}>전원 탑승 (데모)</button>
+            <span className="hint">참가자 카드를 누르면 탑승/하차 (QR 탑승은 다음 단계에서 연결)</span>
+          </>
+        )}
+        {view.phase === 'playing' && (
+          <>
+            <button onClick={() => send({ type: 'REVEAL_HINT' })} disabled={!q || q.hintsRevealed >= q.maxHints}>
+              힌트 공개 ({q?.hintsRevealed ?? 0}/{q?.maxHints ?? 0})
+            </button>
+            <button className="accent" onClick={() => send({ type: 'REVEAL_ANSWER' })} disabled={state.answerRevealed}>
+              정답 공개
+            </button>
+            {isLast ? (
+              <button className="primary" onClick={() => send({ type: 'FINISH_GAME' })}>🏁 게임 종료 · 순위 발표</button>
+            ) : (
+              <button className="primary" onClick={() => send({ type: 'NEXT_QUESTION' })}>다음 문제 ▶ (버스 출발)</button>
+            )}
+            <button onClick={() => store.skipTravel()}>이동 건너뛰기</button>
+          </>
+        )}
+        {view.phase === 'finished' && <span className="hint">프로젝터에 최종 순위가 표시되고 있습니다.</span>}
+      </section>
+
+      {view.phase === 'playing' && question && (
+        <section className="host-question">
+          <div className="hq-prompt">Q{view.questionIndex + 1}. {question.prompt}</div>
+          {q?.maskedName && <div>화면 표시: <b>{q.maskedName}</b></div>}
+          <div className="hq-answer">정답(진행자만 보임): <b>{question.answer}</b> {state.answerRevealed ? '· 공개됨' : '· 비공개'}</div>
+        </section>
+      )}
+
+      <section className="host-grid">
+        {view.participants.map((p) => (
+          <button
+            key={p.id}
+            className={`pcard ${p.boarded ? 'boarded' : ''} ${p.correctThisQuestion ? 'correct' : ''}`}
+            onClick={() => onParticipantClick(p.id, p.boarded)}
+            disabled={view.phase === 'finished'}
+            title={view.phase === 'playing' ? '클릭하면 EXP 지급' : '클릭하면 탑승/하차'}
+          >
+            <PixelAvatar spec={p.avatar} width="28px" />
+            <span className="pcard-name">{p.name}</span>
+            <span className="pcard-meta">
+              {p.boarded ? `Lv.${p.level} · ${p.exp}` : '미탑승'}
+              {p.correctThisQuestion && ' ✓'}
+            </span>
+          </button>
+        ))}
+      </section>
+
+      <section className="host-log">
+        <div className="log-title">EXP 지급 기록 (최근 12건)</div>
+        {recentGrants.length === 0 && <div className="hint">아직 지급 기록이 없습니다.</div>}
+        {recentGrants.map((g) => (
+          <div key={g.id} className={`log-row ${g.revoked ? 'revoked' : ''}`}>
+            <span>#{g.id} {nameOf(g.participantId)} +{g.amount} ({g.questionId})</span>
+            {!g.revoked ? (
+              <button onClick={() => send({ type: 'REVOKE_GRANT', grantId: g.id }, `${nameOf(g.participantId)} 지급 취소`)}>취소</button>
+            ) : <span className="hint">취소됨</span>}
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
