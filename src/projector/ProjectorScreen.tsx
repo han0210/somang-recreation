@@ -11,6 +11,7 @@ import { drawBoss } from '../art/sprites';
 import type { PublicView } from '../game/publicView';
 import { loadFonts } from '../shared/fonts';
 import type { ViewSource } from '../shared/gameStore';
+import { JoinQr } from '../shared/JoinQr';
 import { PixelAvatar } from '../shared/PixelAvatar';
 import { DEFAULT_THEME_BY_STAGE, type ThemeKey } from '../art/themes';
 import { levelProgress } from '../game/level';
@@ -126,7 +127,7 @@ function LobbyPanel({ view }: { view: PublicView }) {
     <div className="panel lobby">
       <h1 className="title">소망부 픽셀 어드벤처</h1>
       <div className="lobby-body">
-        <div className="qr-placeholder">QR</div>
+        <JoinQr />
         <div>
           <p className="big">스마트폰으로 QR을 찍고<br />버스에 탑승하세요!</p>
           <p className="muted">탑승 {boarded} / {view.participants.length}</p>

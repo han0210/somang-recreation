@@ -22,6 +22,11 @@ export interface RemoteApi {
   loadEvents(sessionId: string): Promise<GameEvent[]>;
   subscribeEvents(sessionId: string, onEvent: (e: GameEvent) => void, onStatus: (s: RealtimeStatus) => void): () => void;
   broadcastSkip(sessionId: string): void;
+  /** 운영자 정정: 참가자 휴대폰 연결 해제 + 하차 (game-command release). 네트워크 오류면 throw */
+  releaseParticipant(sessionId: string, participantId: string, commandId: string): Promise<ServiceBody>;
+  /** QR로 연결된 휴대폰 (운영자 RLS 권한) */
+  loadDevices(sessionId: string): Promise<{ participantId: string; createdAt: string }[]>;
+  subscribeDevices(sessionId: string, onChange: () => void): () => void;
 }
 
 export interface SyncStatus {
@@ -35,6 +40,9 @@ export interface RemoteHostStore extends OperatorStore {
   start(): Promise<void>;
   close(): void;
   getSyncStatus(): SyncStatus;
+  /** 참가자 ID → 휴대폰 연결 시각 */
+  getDevices(): Record<string, string>;
+  releaseParticipant(participantId: string): Promise<{ ok: true } | { ok: false; error: string }>;
 }
 
 interface Options {
@@ -53,6 +61,8 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
   let status: SyncStatus = { connection: 'connecting', lastSeq: 0, pending: 0, lastError: null };
   let queue: Promise<unknown> = Promise.resolve();
   let unsubscribe: (() => void) | null = null;
+  let unsubscribeDevices: (() => void) | null = null;
+  let devices: Record<string, string> = {};
   // start/close 세대 번호: React StrictMode처럼 start → close → start가 겹치면
   // 늦게 끝난 이전 start는 구독하지 않고 끝난다 (같은 Realtime 채널 중복 구독 방지)
   let generation = 0;
@@ -69,6 +79,15 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
     setStatus({ lastSeq: engine.state.lastSeq });
   };
   const reload = async () => rebuild(await api.loadEvents(sessionId));
+  const reloadDevices = async () => {
+    try {
+      const rows = await api.loadDevices(sessionId);
+      devices = Object.fromEntries(rows.map((r) => [r.participantId, r.createdAt]));
+      emit();
+    } catch {
+      // 휴대폰 목록은 보조 정보: 실패해도 게임 진행에는 영향 없음
+    }
+  };
 
   /** 서버에서 확정된 이벤트 반영: 다음 순번이면 이어 붙이고, 빠진 것이 있으면 전체를 다시 읽는다 */
   const applyConfirmed = async (event: GameEvent | undefined) => {
@@ -117,6 +136,9 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
       const gen = ++generation;
       await reload();
       if (gen !== generation) return; // 그 사이 close() 또는 새 start()가 있었음
+      unsubscribeDevices?.();
+      unsubscribeDevices = api.subscribeDevices(sessionId, () => void reloadDevices());
+      void reloadDevices();
       unsubscribe?.();
       unsubscribe = api.subscribeEvents(
         sessionId,
@@ -134,11 +156,35 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
       generation++;
       unsubscribe?.();
       unsubscribe = null;
+      unsubscribeDevices?.();
+      unsubscribeDevices = null;
       // 화면 구독자(listeners)는 각자 해제하므로 여기서 지우지 않는다 (재시작 후에도 화면 갱신 유지)
     },
     getView: () => view,
     getState: () => engine.state,
     getSyncStatus: () => status,
+    getDevices: () => devices,
+    releaseParticipant: (participantId) => enqueue(async () => {
+      const commandId = newId();
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          const body = await api.releaseParticipant(sessionId, participantId, commandId);
+          await reload();
+          await reloadDevices();
+          if (!body.ok) {
+            setStatus({ lastError: body.error });
+            return { ok: false as const, error: body.error };
+          }
+          setStatus({ lastError: null });
+          return { ok: true as const };
+        } catch {
+          if (attempt < retries) await wait(retryDelayMs * (attempt + 1));
+        }
+      }
+      const error = '서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.';
+      setStatus({ lastError: error });
+      return { ok: false as const, error };
+    }),
     subscribe(fn) {
       listeners.add(fn);
       return () => { listeners.delete(fn); };

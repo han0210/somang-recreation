@@ -463,7 +463,7 @@ Decision: ✅ Option A, dedicated operator observer mode (`ARCHITECTURE.md` Sect
 | O2 | Oct 31–Nov 1 | Backend schema: sessions, events (unique session + seq, unique session + `commandId`), public state, operator-only question content, participants | 🛠 Migration written; RLS, constraints, and seed tested on local PostgreSQL with a Supabase role stub. Not yet applied to the live project |
 | O3 | Nov 1–2 | Operator sign-in and `game-command` function reusing `engine.ts`; role check on every command | 🛠 Implemented and unit-tested (command service, HTTP layer, Deno type check). Live verification pending deployment |
 | O4 | Nov 2–3 | Realtime subscriptions for `/operator` and `/display`; restore on refresh; sync status | 🛠 Implemented and unit-tested with fake transports. Live Realtime verification pending |
-| O5 | Nov 3–4 | `participant-join` function; presence and connection status on `/operator` | TC-001–006, TC-070 pass |
+| O5 | Nov 3–4 | `participant-join` function; presence and connection status on `/operator` | 🛠 Implemented 2026-10-30 (QR sprint): `participant_devices` table, `participant-join` (lookup/confirm/resume), operator `release` correction, `/join/` page, lobby QR, operator device panel. TC-001–006 covered by unit, HTTP, and mocked-browser tests; RLS covered by `test:db`. Live phone test pending deployment |
 | O6 | Nov 3–7 | Stage screens inside `/display` and controls inside `/operator` (S4–S5) | Stage 1 and Stage 2 playable across two browsers |
 
 O1–O5 replace the generic M2–M3 tasks (Section 16.2) and keep their dates. Blockers: backend approval and account, plus the operator authentication mechanism (Section 16.3, due Oct 31).

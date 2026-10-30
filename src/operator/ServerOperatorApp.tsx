@@ -9,6 +9,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { type FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { GameContext } from '../game/types';
 import { HostPanel } from '../host/HostPanel';
+import { DevicePanel } from './DevicePanel';
 import { getSupabase } from '../sync/supabaseClient';
 import { createRemoteHostStore } from './remoteHostStore';
 import { createSupabaseRemoteApi } from './supabaseRemoteApi';
@@ -128,6 +129,7 @@ function RemoteOperator({ client, data, onSignOut }: { client: SupabaseClient; d
         </span>
       </div>
       <HostPanel store={store} ctx={data.ctx} />
+      <DevicePanel store={store} ctx={data.ctx} />
     </>
   );
 }

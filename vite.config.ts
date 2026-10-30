@@ -34,6 +34,7 @@ export default defineConfig(({ mode }) => {
           ...(mode === 'production' ? {} : { main: 'index.html' }),
           operator: 'operator/index.html',
           display: 'display/index.html',
+          join: 'join/index.html',
         },
       },
     },

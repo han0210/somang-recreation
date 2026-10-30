@@ -61,5 +61,20 @@ export function createSupabaseRemoteApi(client: SupabaseClient): RemoteApi {
     broadcastSkip(sessionId) {
       void displayChannel(sessionId).send({ type: 'broadcast', event: 'skip-travel', payload: {} });
     },
+    releaseParticipant: (sessionId, participantId, commandId) => invoke({ sessionId, action: 'release', participantId, commandId }),
+    async loadDevices(sessionId) {
+      const { data, error } = await client.from('participant_devices').select('participant_id, created_at')
+        .eq('session_id', sessionId).is('revoked_at', null);
+      if (error) throw error;
+      return ((data ?? []) as { participant_id: string; created_at: string }[])
+        .map((r) => ({ participantId: r.participant_id, createdAt: r.created_at }));
+    },
+    subscribeDevices(sessionId, onChange) {
+      const channel = client
+        .channel(`devices:${sessionId}:${crypto.randomUUID()}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'participant_devices', filter: `session_id=eq.${sessionId}` }, () => onChange())
+        .subscribe((status) => { if (status === 'SUBSCRIBED') onChange(); });
+      return () => { void client.removeChannel(channel); };
+    },
   };
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ctx } from '../game/testFixtures';
 import type { GameRepository } from './commandService';
 import { type HttpDeps, handleHttpRequest, handleJoinHttpRequest } from './http';
-import { memoryJoinRepo } from './participantJoin.test';
+import { memoryJoinRepo } from './testing/memoryJoinRepo';
 import { DbError } from './supabaseAdapters';
 
 const SESSION = '11111111-1111-4111-8111-111111111111';

@@ -31,7 +31,7 @@ cd ~/Desktop/somang_recreation
 supabase login                              # browser login
 supabase init                               # creates supabase/config.toml; keep existing migrations
 supabase link --project-ref pyftwfdctooziundtatg   # prompts for the database password
-supabase db push                            # applies supabase/migrations/*.sql (2 files as of 2026-10-30)
+supabase db push                            # applies supabase/migrations/*.sql (3 files as of 2026-10-30)
 ```
 
 Then, in the SQL Editor, register the operator:
@@ -41,17 +41,21 @@ insert into public.operators (user_id)
 select id from auth.users where email = 'OPERATOR_EMAIL';
 ```
 
-Verify in the Table Editor that RLS is enabled on all five tables. Verify in Database → Publications that `supabase_realtime` includes `public_states` and `game_events`.
+Verify in the Table Editor that RLS is enabled on all six tables (including `participant_devices`). Verify in Database → Publications that `supabase_realtime` includes `public_states`, `game_events`, and `participant_devices`.
 
 ## 4. Edge Function (owner, terminal)
 
 ```bash
+npm install                                 # once after pulling: adds the qrcode dependency (QR sprint)
 npm run build:edge                          # bundles the shared game engine for Deno
-supabase functions deploy game-command      # keep JWT verification ON (default)
+supabase functions deploy game-command      # operator commands: keep JWT verification ON (default)
+supabase functions deploy participant-join --no-verify-jwt   # QR boarding: participants have no account
 supabase secrets set ALLOWED_ORIGIN=https://YOUR-VERCEL-DOMAIN
 ```
 
-Rebuild with `npm run build:edge` before every deploy so the server enforces the current rules.
+Rebuild with `npm run build:edge` before every deploy so the server enforces the current rules. Deploy both functions after each rebuild.
+
+`participant-join` runs without JWT verification on purpose: participants do not sign in. It only accepts `lookup`, `confirm` (records BOARD for a name that matches the roster), and `resume` (device token). It cannot run any other game command. Operator commands, including the `release` correction, stay in `game-command`.
 
 ## 5. Game content (owner)
 
@@ -83,6 +87,11 @@ npm run content:sql -- private/content.json "Somang Salvation Train"
 | Refresh `/display/` or toggle network | State restored |
 | Same command retried | Applied once (TC-076) |
 | Anonymous REST call to `game_content` | Permission denied |
+| Scan the lobby QR on a phone, enter a roster name, confirm | Phone shows "탑승 완료"; display boarding count and operator list update |
+| Reopen `/join/` on the same phone | Still boarded, no re-entry needed |
+| Same name on a second phone | "이미 다른 휴대폰으로 탑승한 이름이에요." |
+| Operator: 잘못된 등록 정정 → 연결 해제 + 하차 | Participant unboarded; the name can board again |
+| Anonymous REST call to `participant_devices` | Empty result or permission denied |
 
 ## 8. Local verification commands
 

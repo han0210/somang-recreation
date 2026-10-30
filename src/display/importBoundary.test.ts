@@ -68,6 +68,13 @@ describe('/display 번들 경계', () => {
     expect(leaks).toEqual([]);
   });
 
+  it('/join (참가자 휴대폰)도 문제 데이터·운영자 코드·서버 코드를 가져오지 않는다', () => {
+    const joinFiles = reachableFrom('/src/join/main.tsx');
+    expect(joinFiles).toContain('/src/join/JoinApp.tsx');
+    expect(joinFiles.filter((f) => f.startsWith('MISSING:'))).toEqual([]);
+    expect(joinFiles.filter((f) => FORBIDDEN.some((p) => f.startsWith(p)))).toEqual([]);
+  });
+
   it('검사기 자체 확인: /operator 진입점은 문제 데이터를 가져온다', () => {
     expect(reachableFrom('/src/operator/main.tsx').some((f) => f.startsWith('/src/data/'))).toBe(true);
   });

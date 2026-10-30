@@ -82,7 +82,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
                 if (!state.boarded[p.id]) await store.dispatch({ type: 'BOARD', participantId: p.id });
               }
             }}>전원 탑승 (데모)</button>
-            <span className="hint">참가자 카드를 누르면 탑승/하차 (QR 탑승은 다음 단계에서 연결)</span>
+            <span className="hint">참가자 카드를 누르면 탑승/하차 (참가자는 공개 화면 QR로도 탑승)</span>
           </>
         )}
         {view.phase === 'playing' && (

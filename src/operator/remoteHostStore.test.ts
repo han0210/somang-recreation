@@ -22,9 +22,15 @@ function fakeServer() {
       return 'ok';
     },
     async resetSession() { events.length = 0; },
-    async revokeDevices() { return 0; },
+    async revokeDevices(_id, participantId) {
+      const had = devices.delete(participantId);
+      deviceListeners.forEach((fn) => fn());
+      return had ? 1 : 0;
+    },
   };
   const listeners = new Set<(e: GameEvent) => void>();
+  const devices = new Set<string>(); // 휴대폰이 연결된 참가자
+  const deviceListeners = new Set<() => void>();
   let statusFn: ((s: 'live' | 'reconnecting' | 'reset') => void) | null = null;
   const sentIds: string[] = [];
   let failNext = 0; // 네트워크 실패 횟수 흉내
@@ -47,10 +53,24 @@ function fakeServer() {
       return () => listeners.delete(onEvent);
     },
     broadcastSkip() { skips++; },
+    async releaseParticipant(sessionId, participantId, commandId) {
+      return (await handleGameCommand({ userId: 'op', isOperator: true, payload: { sessionId, action: 'release', participantId, commandId }, now: 2 }, repo)).body;
+    },
+    loadDevices: async () => [...devices].map((participantId) => ({ participantId, createdAt: '2026-11-14T10:00:00Z' })),
+    subscribeDevices(_id, onChange) {
+      deviceListeners.add(onChange);
+      return () => deviceListeners.delete(onChange);
+    },
   };
   let skips = 0;
   return {
     api, events, sentIds, calls: () => calls, skips: () => skips,
+    /** 참가자 휴대폰이 QR로 연결된 것처럼 (participant-join이 기록한 상태) */
+    connectPhone: async (participantId: string) => {
+      devices.add(participantId);
+      await handleGameCommand({ userId: 'op', isOperator: true, payload: { sessionId: SESSION, command: { type: 'BOARD', participantId, commandId: crypto.randomUUID() } }, now: 1 }, repo);
+      deviceListeners.forEach((fn) => fn());
+    },
     failNext: (n: number) => { failNext = n; },
     status: (s: 'live' | 'reconnecting' | 'reset') => statusFn?.(s),
     /** 다른 운영자 탭이 직접 기록한 것처럼 이벤트를 넣는다 (Realtime 알림 없이) */
@@ -162,6 +182,36 @@ describe('createRemoteHostStore', () => {
     calls = 0;
     await store.dispatch({ type: 'BOARD', participantId: 'p1' });
     expect(calls).toBeGreaterThan(0);
+  });
+  it('QR로 연결된 휴대폰 목록을 보여 주고, 변경되면 다시 읽는다', async () => {
+    const { store, server } = await started();
+    expect(store.getDevices()).toEqual({});
+    await server.connectPhone('p2');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(Object.keys(store.getDevices())).toEqual(['p2']);
+    expect(store.getState().boarded.p2).toBe(true);
+  });
+  it('잘못된 등록 정정: 연결 해제 + 하차가 서버에서 처리되고 화면에 반영된다', async () => {
+    const { store, server } = await started();
+    await server.connectPhone('p2');
+    await new Promise((r) => setTimeout(r, 0));
+    const r = await store.releaseParticipant('p2');
+    expect(r).toMatchObject({ ok: true });
+    await new Promise((r2) => setTimeout(r2, 0));
+    expect(store.getDevices()).toEqual({});
+    expect(store.getState().boarded.p2).toBe(false);
+    expect(server.events.at(-1)).toMatchObject({ type: 'UNBOARD', participantId: 'p2' });
+  });
+  it('정정 요청이 네트워크 오류면 같은 commandId로 재시도 (하차 한 번만)', async () => {
+    const { store, server } = await started();
+    await server.connectPhone('p3');
+    const original = server.api.releaseParticipant;
+    const ids: string[] = [];
+    let fail = 1;
+    server.api.releaseParticipant = async (s, p, c) => { ids.push(c); if (fail-- > 0) throw new Error('network'); return original(s, p, c); };
+    expect((await store.releaseParticipant('p3')).ok).toBe(true);
+    expect(new Set(ids).size).toBe(1);
+    expect(server.events.filter((e) => e.type === 'UNBOARD')).toHaveLength(1);
   });
   it('이동 건너뛰기는 공개 화면 방송으로 보낸다', async () => {
     const { store, server } = await started();
