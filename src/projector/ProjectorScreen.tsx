@@ -18,6 +18,7 @@ import { levelProgress } from '../game/level';
 import type { PublicParticipant } from '../game/publicView';
 import type { StageId } from '../game/types';
 import { BusScene, GAME_H, GAME_W, type SceneApi, type TravelInfo } from './BusScene';
+import { type LobbyFeed, ProjectorLobby } from './ProjectorLobby';
 
 const BOSS_URL = drawBoss().toDataURL(1);
 const DIFFICULTY_LABEL = { easy: '쉬움', normal: '보통', hard: '어려움' } as const;
@@ -32,11 +33,13 @@ interface Props {
   onSceneReady?: (api: SceneApi) => void;
   /** false면 문제·순위 패널을 숨겨 배경만 본다 (디자인 확인용) */
   showOverlay?: boolean;
+  /** 로비 휴대폰 위치 (공개 화면의 허브). 없으면 로비에 캐릭터 없이 배경·포털만 */
+  lobby?: LobbyFeed | null;
 }
 
 const defaultThemeFor = (stage: StageId) => DEFAULT_THEME_BY_STAGE[stage];
 
-export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCards = false, onSceneReady, showOverlay = true }: Props) {
+export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCards = false, onSceneReady, showOverlay = true, lobby = null }: Props) {
   const view = useSyncExternalStore(source.subscribe, source.getView);
   // 씬은 한 번만 만들기 때문에 최신 콜백은 ref로 전달한다
   const themeForRef = useRef(themeFor);
@@ -89,8 +92,9 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
     <div className="projector-frame">
       <div className="projector">
         <div className="projector-canvas" ref={canvasHost} />
+        {view.phase === 'lobby' && <ProjectorLobby view={view} feed={lobby} />}
         <div className="overlay" hidden={!showOverlay}>
-          <Hud view={view} />
+          {view.phase !== 'lobby' && <Hud view={view} />}
           {view.phase === 'lobby' && <LobbyPanel view={view} />}
           {travel && <TravelBanner info={travel} />}
           {view.phase === 'playing' && arrived && <QuestionPanel view={view} />}
@@ -121,19 +125,23 @@ function Hud({ view }: { view: PublicView }) {
   );
 }
 
+/** 로비 안내: 왼쪽 위 QR, 오른쪽 위 입장 인원과 대기 안내 (가운데 포털은 비워 둔다) */
 function LobbyPanel({ view }: { view: PublicView }) {
-  const boarded = view.participants.filter((p) => p.boarded).length;
+  const entered = view.participants.filter((p) => p.boarded).length;
   return (
-    <div className="panel lobby">
-      <h1 className="title">소망부 픽셀 어드벤처</h1>
-      <div className="lobby-body">
+    <>
+      <div className="panel lobby-qr">
         <JoinQr />
         <div>
-          <p className="big">스마트폰으로 QR을 찍고<br />버스에 탑승하세요!</p>
-          <p className="muted">탑승 {boarded} / {view.participants.length}</p>
+          <h1 className="title">소망부 구원열차</h1>
+          <p className="big">QR을 찍고 이름을 입력한 뒤<br />가운데 포털에서 <b>입장하기</b>!</p>
         </div>
       </div>
-    </div>
+      <div className="panel lobby-count">
+        <div className="lobby-count-num">입장 {entered} / {view.participants.length}</div>
+        <p className="muted">운영자가 모험을 시작하면<br />구원열차가 출발합니다</p>
+      </div>
+    </>
   );
 }
 

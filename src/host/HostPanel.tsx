@@ -39,7 +39,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
   const onParticipantClick = (id: string, boarded: boolean) => {
     if (view.phase === 'lobby') send(boarded ? { type: 'UNBOARD', participantId: id } : { type: 'BOARD', participantId: id });
     else if (view.phase === 'playing') {
-      if (!boarded) send({ type: 'BOARD', participantId: id }, `${nameOf(id)} 탑승 처리`);
+      if (!boarded) send({ type: 'BOARD', participantId: id }, `${nameOf(id)} 입장 처리`);
       else send({ type: 'GRANT_EXP', participantId: id }, `${nameOf(id)} +${q?.exp ?? 0} EXP`);
     }
   };
@@ -50,7 +50,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
         <div>
           <strong>진행자 화면</strong>
           <span className="host-phase">
-            {view.phase === 'lobby' && '탑승 대기'}
+            {view.phase === 'lobby' && '로비 (입장 대기)'}
             {view.phase === 'playing' && `STAGE ${view.stage?.id} ${view.stage?.title} · ${view.questionIndex + 1}/${view.totalQuestions}`}
             {view.phase === 'finished' && '게임 종료'}
           </span>
@@ -76,13 +76,13 @@ export function HostPanel({ store, ctx, compact }: Props) {
       <section className="host-controls">
         {view.phase === 'lobby' && (
           <>
-            <button className="primary" onClick={() => send({ type: 'START_GAME' })}>▶ 게임 시작 (버스 출발)</button>
+            <button className="primary" onClick={() => send({ type: 'START_GAME' })}>▶ 모험 시작 (구원열차 출발)</button>
             <button onClick={async () => {
               for (const p of ctx.participants) {
                 if (!state.boarded[p.id]) await store.dispatch({ type: 'BOARD', participantId: p.id });
               }
-            }}>전원 탑승 (데모)</button>
-            <span className="hint">참가자 카드를 누르면 탑승/하차 (참가자는 공개 화면 QR로도 탑승)</span>
+            }}>전원 입장 (데모)</button>
+            <span className="hint">참가자 카드를 누르면 입장 처리/입장 취소 (참가자는 QR → 로비 → 포털로 직접 입장)</span>
           </>
         )}
         {view.phase === 'playing' && (
@@ -121,12 +121,12 @@ export function HostPanel({ store, ctx, compact }: Props) {
             className={`pcard ${p.boarded ? 'boarded' : ''} ${p.correctThisQuestion ? 'correct' : ''}`}
             onClick={() => onParticipantClick(p.id, p.boarded)}
             disabled={view.phase === 'finished'}
-            title={view.phase === 'playing' ? '클릭하면 EXP 지급' : '클릭하면 탑승/하차'}
+            title={view.phase === 'playing' ? '클릭하면 EXP 지급' : '클릭하면 입장 처리/입장 취소'}
           >
             <PixelAvatar spec={p.avatar} width="28px" />
             <span className="pcard-name">{p.name}</span>
             <span className="pcard-meta">
-              {p.boarded ? `Lv.${p.level} · ${p.exp}` : '미탑승'}
+              {p.boarded ? `Lv.${p.level} · ${p.exp}` : '미입장'}
               {p.correctThisQuestion && ' ✓'}
             </span>
           </button>

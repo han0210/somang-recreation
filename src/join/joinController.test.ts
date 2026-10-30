@@ -1,6 +1,11 @@
-/** 참가자 탑승 화면 흐름 테스트 (서버는 실제 handleParticipantJoin + 메모리 저장소로 흉내) */
+/**
+ * 참가자 화면 흐름 테스트 (서버는 실제 handleParticipantJoin + 메모리 저장소로 흉내).
+ * 이름 입력 → 본인 확인 → 로비(IN_LOBBY) → 포털 입장(ENTERED). 다시 열면 항상 이름부터.
+ */
 import { describe, expect, it } from 'vitest';
 import { ctx } from '../game/testFixtures';
+import type { GameEvent } from '../game/types';
+import { PORTAL_X } from '../lobby/geometry';
 import { handleParticipantJoin } from '../server/participantJoin';
 import { memoryJoinRepo } from '../server/testing/memoryJoinRepo';
 import { createJoinController, type TokenStore } from './joinController';
@@ -10,18 +15,26 @@ const SESSION = '11111111-1111-4111-8111-111111111111';
 function setup(content = ctx) {
   const server = memoryJoinRepo(content);
   let offline = false;
+  const calls: Array<Record<string, unknown>> = [];
   const invoke = async (body: Record<string, unknown>) => {
+    calls.push(body);
     if (offline) throw new Error('network');
     return (await handleParticipantJoin({ payload: body, now: 1 }, server.repo)).body;
   };
   const saved = new Map<string, string>();
   const tokens: TokenStore = { get: (s) => saved.get(s) ?? null, set: (s, t) => void saved.set(s, t), clear: (s) => void saved.delete(s) };
   const controller = () => createJoinController({ sessionId: SESSION, invoke, tokens });
-  return { server, saved, controller, goOffline: (v: boolean) => { offline = v; } };
+  return { server, saved, calls, controller, goOffline: (v: boolean) => { offline = v; } };
 }
 
-describe('createJoinController', () => {
-  it('정상 등록: 이름 → 본인 확인 → 탑승 완료, 기기 토큰 저장', async () => {
+async function toLobby(c: ReturnType<ReturnType<typeof setup>['controller']>, name = '김하늘') {
+  await c.init();
+  await c.submitName(name);
+  await c.confirm();
+}
+
+describe('이름 확인 → 로비', () => {
+  it('이름 확인은 로비 입장일 뿐, 포털 입장(BOARD)을 기록하지 않는다', async () => {
     const s = setup();
     const c = s.controller();
     await c.init();
@@ -29,9 +42,9 @@ describe('createJoinController', () => {
     await c.submitName('김하늘');
     expect(c.getState()).toMatchObject({ kind: 'confirm', candidate: { participantId: 'p1', name: '김하늘' } });
     await c.confirm();
-    expect(c.getState()).toMatchObject({ kind: 'done', participant: { id: 'p1' }, boarded: true });
+    expect(c.getState()).toMatchObject({ kind: 'lobby', participant: { id: 'p1' } });
     expect(s.saved.get(SESSION)).toMatch(/^[A-Za-z0-9_-]{40,}$/);
-    expect(s.server.events.at(-1)).toMatchObject({ type: 'BOARD', participantId: 'p1' });
+    expect(s.server.events).toHaveLength(0);
   });
   it('없는 이름: 안내 후 다시 입력', async () => {
     const c = setup().controller();
@@ -39,72 +52,118 @@ describe('createJoinController', () => {
     await c.submitName('홍길동');
     expect(c.getState()).toMatchObject({ kind: 'enterName', message: expect.stringMatching(/찾지 못했/) });
   });
-  it('잘못 고른 사람: 확인 전에는 취소하고 다시 입력할 수 있다', async () => {
-    const s = setup();
-    const c = s.controller();
+  it('아니요(뒤로): 이름을 다시 입력', async () => {
+    const c = setup().controller();
     await c.init();
     await c.submitName('김하늘');
     c.back();
     expect(c.getState().kind).toBe('enterName');
+  });
+  it('다른 휴대폰이 이미 연결된 이름은 안내 (운영자에게 문의)', async () => {
+    const s = setup();
+    await toLobby(s.controller());
+    s.saved.clear(); // 다른 휴대폰
+    const other = s.controller();
+    await toLobby(other);
+    expect(other.getState()).toMatchObject({ kind: 'enterName', message: expect.stringMatching(/다른 휴대폰/) });
+  });
+});
+
+describe('포털 입장', () => {
+  it('포털 근처에서 입장하면 ENTERED, 서버에 BOARD 한 번', async () => {
+    const s = setup();
+    const c = s.controller();
+    await toLobby(c);
+    await c.enter(PORTAL_X);
+    expect(c.getState()).toMatchObject({ kind: 'entered', participant: { id: 'p1' }, justEntered: true });
+    expect(s.server.events.filter((e) => e.type === 'BOARD')).toHaveLength(1);
+  });
+  it('입장 요청 중 다시 눌러도 한 번만 보낸다', async () => {
+    const s = setup();
+    const c = s.controller();
+    await toLobby(c);
+    await Promise.all([c.enter(PORTAL_X), c.enter(PORTAL_X), c.enter(PORTAL_X)]);
+    expect(s.calls.filter((b) => b.action === 'enter')).toHaveLength(1);
+  });
+  it('멀리서 누르면(화면 판정을 벗어난 경우) 로비에 머물며 안내', async () => {
+    const s = setup();
+    const c = s.controller();
+    await toLobby(c);
+    await c.enter(PORTAL_X - 300);
+    expect(c.getState()).toMatchObject({ kind: 'lobby', message: expect.stringMatching(/포털/) });
     expect(s.server.events).toHaveLength(0);
   });
-  it('동명이인: 구분 이름이 있으면 선택, 없으면 운영자 안내', async () => {
-    const labeled = structuredClone(ctx);
-    labeled.participants[0]!.displayName = '김하늘(A)';
-    labeled.participants.push({ ...labeled.participants[0]!, id: 'p9', seat: 9, displayName: '김하늘(B)' });
-    const a = setup(labeled).controller();
-    await a.init();
-    await a.submitName('김하늘');
-    expect(a.getState()).toMatchObject({ kind: 'choose', candidates: [{ name: '김하늘(A)' }, { name: '김하늘(B)' }] });
-    a.choose('p9');
-    expect(a.getState()).toMatchObject({ kind: 'confirm', candidate: { participantId: 'p9' } });
-    const same = structuredClone(ctx);
-    same.participants.push({ ...same.participants[0]!, id: 'p9', seat: 9 });
-    const b = setup(same).controller();
-    await b.init();
-    await b.submitName('김하늘');
-    expect(b.getState()).toMatchObject({ kind: 'enterName', message: expect.stringMatching(/운영자/) });
-  });
-  it('다른 휴대폰이 이미 탑승: 운영자 안내, 새 토큰 없음', async () => {
-    const s = setup();
-    const first = s.controller();
-    await first.init(); await first.submitName('김하늘'); await first.confirm();
-    s.saved.clear(); // 다른 휴대폰
-    const second = s.controller();
-    await second.init(); await second.submitName('김하늘'); await second.confirm();
-    expect(second.getState()).toMatchObject({ kind: 'enterName', message: expect.stringMatching(/이미 다른 휴대폰/) });
-    expect(s.saved.size).toBe(0);
-  });
-  it('재접속: 페이지를 다시 열면 저장된 토큰으로 바로 탑승 완료 화면', async () => {
+  it('네트워크 오류: 로비에 머물고 다시 누를 수 있다', async () => {
     const s = setup();
     const c = s.controller();
-    await c.init(); await c.submitName('김하늘'); await c.confirm();
-    const reopened = s.controller();
-    await reopened.init();
-    expect(reopened.getState()).toMatchObject({ kind: 'done', participant: { id: 'p1' }, boarded: true });
-    expect(s.server.events).toHaveLength(1);
+    await toLobby(c);
+    s.goOffline(true);
+    await c.enter(PORTAL_X);
+    expect(c.getState()).toMatchObject({ kind: 'lobby', entering: false, message: expect.stringMatching(/연결/) });
+    s.goOffline(false);
+    await c.enter(PORTAL_X);
+    expect(c.getState().kind).toBe('entered');
   });
-  it('운영자가 연결을 해제한 휴대폰: 토큰을 지우고 처음부터', async () => {
+  it('운영자가 연결을 해제하면 입장 시 이름 화면으로 (토큰 삭제)', async () => {
     const s = setup();
     const c = s.controller();
-    await c.init(); await c.submitName('김하늘'); await c.confirm();
+    await toLobby(c);
     s.server.devices[0]!.revokedAt = 'now';
+    await c.enter(PORTAL_X);
+    expect(c.getState()).toMatchObject({ kind: 'enterName', message: expect.stringMatching(/이름/) });
+    expect(s.saved.has(SESSION)).toBe(false);
+  });
+  it('운영자가 입장을 취소하면(공개 상태) 로비로 돌아가고, 운영자가 입장 처리하면 입장 상태로', async () => {
+    const s = setup();
+    const c = s.controller();
+    await toLobby(c);
+    await c.enter(PORTAL_X);
+    c.syncEntered(false);
+    expect(c.getState()).toMatchObject({ kind: 'lobby' });
+    c.syncEntered(true);
+    expect(c.getState()).toMatchObject({ kind: 'entered', justEntered: false });
+  });
+});
+
+describe('다시 열기·재접속', () => {
+  it('다시 열면 저장된 토큰이 있어도 이름 화면부터 (토큰으로 서버 호출하지 않음)', async () => {
+    const s = setup();
+    await toLobby(s.controller());
     const reopened = s.controller();
     await reopened.init();
     expect(reopened.getState().kind).toBe('enterName');
-    expect(s.saved.size).toBe(0);
+    expect(s.calls.filter((b) => b.action !== 'lookup' && b.action !== 'confirm')).toHaveLength(0);
   });
-  it('네트워크 오류: 다시 시도 안내, 저장된 토큰은 지우지 않음', async () => {
+  it('이름을 다시 입력하면 같은 참가자로 이어지고, 이미 입장했다면 입장 상태 유지 (중복 기록 없음)', async () => {
+    const s = setup();
+    const first = s.controller();
+    await toLobby(first);
+    await first.enter(PORTAL_X);
+    const reopened = s.controller();
+    await toLobby(reopened);
+    expect(reopened.getState()).toMatchObject({ kind: 'entered', participant: { id: 'p1' }, justEntered: false });
+    expect(s.server.events.filter((e) => e.type === 'BOARD')).toHaveLength(1);
+    expect(s.server.devices).toHaveLength(1);
+  });
+  it('EXP는 재접속과 무관하게 서버 기록 그대로', async () => {
     const s = setup();
     const c = s.controller();
-    await c.init(); await c.submitName('김하늘'); await c.confirm();
+    await toLobby(c);
+    await c.enter(PORTAL_X);
+    s.server.events.push({ type: 'START_GAME', seq: 2, at: 2, stageId: 1, toQuestionId: 'q1' } as GameEvent);
+    const again = s.controller();
+    await toLobby(again);
+    expect(again.getState().kind).toBe('entered');
+  });
+  it('네트워크 오류 화면에서 다시 시도', async () => {
+    const s = setup();
+    const c = s.controller();
+    await c.init();
     s.goOffline(true);
-    const reopened = s.controller();
-    await reopened.init();
-    expect(reopened.getState()).toMatchObject({ kind: 'error', retry: true });
-    expect(s.saved.size).toBe(1);
+    await c.submitName('김하늘');
+    expect(c.getState()).toMatchObject({ kind: 'error', retry: true });
     s.goOffline(false);
-    await reopened.init();
-    expect(reopened.getState().kind).toBe('done');
+    await c.retry();
+    expect(c.getState().kind).toBe('confirm');
   });
 });

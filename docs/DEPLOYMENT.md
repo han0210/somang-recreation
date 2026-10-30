@@ -55,7 +55,9 @@ supabase secrets set ALLOWED_ORIGIN=https://YOUR-VERCEL-DOMAIN
 
 Rebuild with `npm run build:edge` before every deploy so the server enforces the current rules. Deploy both functions after each rebuild.
 
-`participant-join` runs without JWT verification on purpose: participants do not sign in. It only accepts `lookup`, `confirm` (records BOARD for a name that matches the roster), and `resume` (device token). It cannot run any other game command. Operator commands, including the `release` correction, stay in `game-command`.
+`participant-join` runs without JWT verification on purpose: participants do not sign in. It only accepts `lookup`, `confirm` (name match → device token, no game event), and `enter` (device token + position near the portal → engine `BOARD` once). It cannot run any other game command.
+
+Lobby movement uses Realtime Broadcast on public channels `lobby-in:<session>` and `lobby-out:<session>` (no database writes, no migration). Keep Realtime "Allow public access" enabled (Realtime settings); the display already relies on it. Phones send through the Realtime REST broadcast endpoint and fall back to the WebSocket if it is refused. Operator commands, including the `release` correction, stay in `game-command`.
 
 ## 5. Game content (owner)
 
@@ -87,10 +89,15 @@ npm run content:sql -- private/content.json "Somang Salvation Train"
 | Refresh `/display/` or toggle network | State restored |
 | Same command retried | Applied once (TC-076) |
 | Anonymous REST call to `game_content` | Permission denied |
-| Scan the lobby QR on a phone, enter a roster name, confirm | Phone shows "탑승 완료"; display boarding count and operator list update |
-| Reopen `/join/` on the same phone | Still boarded, no re-entry needed |
-| Same name on a second phone | "이미 다른 휴대폰으로 탑승한 이름이에요." |
-| Operator: 잘못된 등록 정정 → 연결 해제 + 하차 | Participant unboarded; the name can board again |
+| Phone in portrait opens `/join/` | Welcome text and "휴대폰을 가로로 전환해주세요." guidance; no controls |
+| Rotate to landscape, enter a roster name, confirm | Character shown; lobby opens; **entry count unchanged** (name confirmation is not entry) |
+| Hold ◀/▶ on two phones | Both characters move on the display within about 1 second; each phone sees the other |
+| Walk to the portal, press 입장하기 (also rapidly several times) | Button enables only near the portal; one entry recorded; display plays the portal animation and the count rises by 1 |
+| Reopen `/join/` on the same phone | Name screen again; after re-entering the name, still entered, no duplicate entry |
+| Same name on a second phone | "이미 다른 휴대폰으로 연결된 이름이에요." |
+| Operator: participant card in the lobby | Toggles entry (입장 처리/입장 취소); the phone returns to the lobby after 입장 취소 |
+| Operator: 잘못된 등록 정정 → 연결 해제 + 입장 취소 | Device released and entry cancelled; the name can be confirmed again |
+| Realtime usage (Supabase → Reports → Realtime) during the lobby | Well under 100 messages per second with all phones in the lobby |
 | Anonymous REST call to `participant_devices` | Empty result or permission denied |
 
 ## 8. Local verification commands

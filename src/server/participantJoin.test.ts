@@ -1,12 +1,14 @@
 /**
  * QR 참가자 탑승 서버 로직 테스트 (participant-join).
- * TC-001 정상 등록 / TC-002 없는 이름 / TC-003 공백 정규화 / TC-004 중복 탑승 / TC-005 재접속 / TC-006 동명이인
+ * TC-001 정상 등록 / TC-002 없는 이름 / TC-003 공백 정규화 / TC-004 중복 입장 / TC-005 재접속(이름 재입력) / TC-006 동명이인
+ * 본인 확인(confirm)과 포털 입장(enter)은 분리된 단계다.
  */
 import { describe, expect, it } from 'vitest';
 import { ctx } from '../game/testFixtures';
 import type { GameEvent } from '../game/types';
 import { handleParticipantJoin, hashToken, type JoinRepository, normalizeName } from './participantJoin';
 import { memoryJoinRepo } from './testing/memoryJoinRepo';
+import { PORTAL_ENTER_RANGE, PORTAL_X } from '../lobby/geometry';
 
 const SESSION = '11111111-1111-4111-8111-111111111111';
 
@@ -18,7 +20,7 @@ describe('이름 조회 (lookup)', () => {
     const { repo } = memoryJoinRepo();
     const r = await call(repo, { action: 'lookup', name: ' 김 하늘 ' });
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ ok: true, candidates: [{ participantId: 'p1', name: '김하늘', boarded: false, claimed: false }] });
+    expect(r.body).toMatchObject({ ok: true, candidates: [{ participantId: 'p1', name: '김하늘', entered: false, claimed: false }] });
     expect(normalizeName('김 하늘')).toBe(normalizeName('김하늘'));
   });
   it('명단에 없는 이름은 404 (다른 이름을 추천하지 않음)', async () => {
@@ -47,50 +49,58 @@ describe('이름 조회 (lookup)', () => {
   });
 });
 
-describe('탑승 확인 (confirm)', () => {
-  it('정상 등록: 기기 토큰 발급(해시만 저장) + 엔진 BOARD 기록 + 공개 상태 탑승 반영', async () => {
-    const { repo, events, views, devices } = memoryJoinRepo();
+describe('본인 확인 (confirm): 로비 입장 자격만 부여, 포털 입장(BOARD)은 기록하지 않음', () => {
+  it('정상 확인: 기기 토큰 발급(해시만 저장), 게임 기록은 없음', async () => {
+    const { repo, events, devices } = memoryJoinRepo();
     const r = await call(repo, { action: 'confirm', participantId: 'p1', name: '김하늘' });
     expect(r.status).toBe(200);
-    const body = r.body as { ok: true; deviceToken: string; participant: { id: string }; boarded: boolean };
-    expect(body).toMatchObject({ ok: true, participant: { id: 'p1', name: '김하늘' }, boarded: true });
+    const body = r.body as { ok: true; deviceToken: string; entered: boolean };
+    expect(body).toMatchObject({ ok: true, participant: { id: 'p1', name: '김하늘' }, entered: false });
     expect(body.deviceToken).toMatch(/^[A-Za-z0-9_-]{40,}$/);
     expect(devices[0]!.tokenHash).toBe(await hashToken(body.deviceToken));
     expect(JSON.stringify(devices)).not.toContain(body.deviceToken);
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ type: 'BOARD', participantId: 'p1' });
-    expect(views[0]!.participants.find((p) => p.id === 'p1')?.boarded).toBe(true);
-  });
-  it('이름이 그 참가자와 다르면 탑승 불가 (ID만 알아서는 안 됨)', async () => {
-    const { repo, events } = memoryJoinRepo();
-    const r = await call(repo, { action: 'confirm', participantId: 'p1', name: '이바다' });
-    expect(r.status).toBe(404);
     expect(events).toHaveLength(0);
   });
-  it('다른 기기의 중복 탑승은 409, 기록은 그대로', async () => {
-    const { repo, events } = memoryJoinRepo();
+  it('이름이 그 참가자와 다르면 확인 불가 (ID만 알아서는 안 됨)', async () => {
+    const { repo, devices } = memoryJoinRepo();
+    const r = await call(repo, { action: 'confirm', participantId: 'p1', name: '이바다' });
+    expect(r.status).toBe(404);
+    expect(devices).toHaveLength(0);
+  });
+  it('다른 기기가 이미 연결된 이름은 409', async () => {
+    const { repo, devices } = memoryJoinRepo();
     await call(repo, { action: 'confirm', participantId: 'p1', name: '김하늘' });
     const second = await call(repo, { action: 'confirm', participantId: 'p1', name: '김하늘' });
     expect(second.status).toBe(409);
     expect(second.body).toMatchObject({ code: 'ALREADY_CLAIMED' });
-    expect(events).toHaveLength(1);
+    expect(devices).toHaveLength(1);
   });
-  it('같은 기기의 재확인은 같은 결과, 새 기록 없음 (재시도 안전)', async () => {
-    const { repo, events } = memoryJoinRepo();
+  it('재접속: 이름을 다시 입력하면 저장된 토큰으로 같은 참가자를 이어 간다 (입장 상태 유지, 새 기록 없음)', async () => {
+    const { repo, events, devices } = memoryJoinRepo();
     const first = (await call(repo, { action: 'confirm', participantId: 'p1', name: '김하늘' })).body as { deviceToken: string };
-    const again = await call(repo, { action: 'confirm', participantId: 'p1', name: '김하늘', deviceToken: first.deviceToken });
+    await call(repo, { action: 'enter', deviceToken: first.deviceToken, x: PORTAL_X });
+    const again = await call(repo, { action: 'confirm', participantId: 'p1', name: ' 김 하늘', deviceToken: first.deviceToken });
     expect(again.status).toBe(200);
-    expect(again.body).toMatchObject({ ok: true, deviceToken: first.deviceToken, boarded: true });
+    expect(again.body).toMatchObject({ ok: true, deviceToken: first.deviceToken, entered: true });
     expect(events).toHaveLength(1);
+    expect(devices).toHaveLength(1);
   });
-  it('운영자가 이미 탑승 처리한 참가자도 기기를 연결할 수 있다 (BOARD 중복 없음)', async () => {
+  it('다른 참가자의 토큰으로는 이어 갈 수 없다 (그 이름에 다른 기기가 있으면 409)', async () => {
+    const { repo } = memoryJoinRepo();
+    const a = (await call(repo, { action: 'confirm', participantId: 'p1', name: '김하늘' })).body as { deviceToken: string };
+    await call(repo, { action: 'confirm', participantId: 'p2', name: '이바다' });
+    const r = await call(repo, { action: 'confirm', participantId: 'p2', name: '이바다', deviceToken: a.deviceToken });
+    expect(r.status).toBe(409);
+  });
+  it('운영자가 이미 입장 처리한 참가자도 기기를 연결할 수 있다', async () => {
     const { repo, events } = memoryJoinRepo();
     events.push({ type: 'BOARD', participantId: 'p1', seq: 1, at: 1 } as GameEvent);
     const r = await call(repo, { action: 'confirm', participantId: 'p1', name: '김하늘' });
     expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ entered: true });
     expect(events).toHaveLength(1);
   });
-  it('게임이 끝났으면 탑승 불가 (기기도 등록하지 않음)', async () => {
+  it('게임이 끝났으면 확인 불가 (기기도 등록하지 않음)', async () => {
     const finished = memoryJoinRepo();
     finished.events.push({ type: 'START_GAME', seq: 1, at: 1, stageId: 1, toQuestionId: 'q1' } as GameEvent,
       { type: 'FINISH_GAME', seq: 2, at: 2 } as GameEvent);
@@ -100,20 +110,88 @@ describe('탑승 확인 (confirm)', () => {
   });
 });
 
-describe('재접속 (resume)', () => {
-  it('저장된 토큰으로 다시 열면 참가자·탑승 상태를 돌려준다', async () => {
+describe('포털 입장 (enter)', () => {
+  const identify = async (repo: JoinRepository, participantId = 'p1', name = '김하늘') =>
+    ((await call(repo, { action: 'confirm', participantId, name })).body as { deviceToken: string }).deviceToken;
+
+  it('포털 근처에서 입장하면 BOARD 1회 기록 + 공개 상태 반영', async () => {
+    const { repo, events, views } = memoryJoinRepo();
+    const deviceToken = await identify(repo);
+    const r = await call(repo, { action: 'enter', deviceToken, x: PORTAL_X + 10 });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ ok: true, participant: { id: 'p1' }, entered: true, alreadyEntered: false });
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ type: 'BOARD', participantId: 'p1' });
+    expect(views[0]!.participants.find((p) => p.id === 'p1')?.boarded).toBe(true);
+  });
+  it('중복 입장 요청은 한 번만 기록 (재시도·연타 안전)', async () => {
+    const { repo, events } = memoryJoinRepo();
+    const deviceToken = await identify(repo);
+    const results = await Promise.all([1, 2, 3].map(() => call(repo, { action: 'enter', deviceToken, x: PORTAL_X })));
+    expect(results.every((r) => r.status === 200)).toBe(true);
+    expect(events.filter((e) => e.type === 'BOARD')).toHaveLength(1);
+    const later = await call(repo, { action: 'enter', deviceToken, x: PORTAL_X });
+    expect(later.body).toMatchObject({ entered: true, alreadyEntered: true });
+  });
+  it('여러 참가자가 동시에 입장해도 각각 한 번씩 기록', async () => {
+    const { repo, events } = memoryJoinRepo();
+    const t1 = await identify(repo, 'p1', '김하늘');
+    const t2 = await identify(repo, 'p2', '이바다');
+    const t3 = await identify(repo, 'p3', '박구름');
+    const rs = await Promise.all([t1, t2, t3].map((deviceToken) => call(repo, { action: 'enter', deviceToken, x: PORTAL_X })));
+    expect(rs.map((r) => r.status)).toEqual([200, 200, 200]);
+    expect(events.map((e) => (e as { participantId?: string }).participantId).sort()).toEqual(['p1', 'p2', 'p3']);
+  });
+  it('포털에서 멀면 거절 (위치 누락·형식 오류 포함)', async () => {
+    const { repo, events } = memoryJoinRepo();
+    const deviceToken = await identify(repo);
+    for (const x of [0, PORTAL_X + PORTAL_ENTER_RANGE + 20, undefined, 'x', Number.NaN]) {
+      const r = await call(repo, { action: 'enter', deviceToken, x });
+      expect(r.status).toBe(422);
+    }
+    expect(events).toHaveLength(0);
+  });
+  it('본인 확인 없이(토큰 없음·모름·해제됨) 입장 불가', async () => {
+    const { repo, events, devices } = memoryJoinRepo();
+    expect((await call(repo, { action: 'enter', x: PORTAL_X })).status).toBe(401);
+    expect((await call(repo, { action: 'enter', deviceToken: 'x'.repeat(43), x: PORTAL_X })).status).toBe(401);
+    const deviceToken = await identify(repo);
+    devices[0]!.revokedAt = 'now';
+    expect((await call(repo, { action: 'enter', deviceToken, x: PORTAL_X })).status).toBe(401);
+    expect(events).toHaveLength(0);
+  });
+  it('운영자가 입장을 취소(UNBOARD)하면 다시 입장할 수 있다', async () => {
+    const { repo, events } = memoryJoinRepo();
+    const deviceToken = await identify(repo);
+    await call(repo, { action: 'enter', deviceToken, x: PORTAL_X });
+    events.push({ type: 'UNBOARD', participantId: 'p1', seq: 2, at: 2 } as GameEvent);
+    const r = await call(repo, { action: 'enter', deviceToken, x: PORTAL_X });
+    expect(r.body).toMatchObject({ entered: true, alreadyEntered: false });
+    expect(events.filter((e) => e.type === 'BOARD')).toHaveLength(2);
+  });
+  it('입장은 모험 시작 전·진행 중 모두 가능, 종료 후는 불가', async () => {
+    const { repo, events } = memoryJoinRepo();
+    const deviceToken = await identify(repo);
+    events.push({ type: 'START_GAME', seq: 1, at: 1, stageId: 1, toQuestionId: 'q1' } as GameEvent);
+    expect((await call(repo, { action: 'enter', deviceToken, x: PORTAL_X })).status).toBe(200);
+    const lateDevice = await identify(repo, 'p2', '이바다'); // 종료 전 확인
+    events.push({ type: 'FINISH_GAME', seq: 3, at: 3 } as GameEvent);
+    expect((await call(repo, { action: 'enter', deviceToken: lateDevice, x: PORTAL_X })).status).toBe(422);
+  });
+  it('입장해도 EXP·다른 상태는 바뀌지 않는다', async () => {
+    const { repo, views } = memoryJoinRepo();
+    const deviceToken = await identify(repo);
+    await call(repo, { action: 'enter', deviceToken, x: PORTAL_X });
+    expect(views[0]!.phase).toBe('lobby');
+    expect(views[0]!.participants.every((p) => p.exp === 0)).toBe(true);
+  });
+});
+
+describe('토큰만으로 참가자를 되살리는 요청은 없다 (이름 재입력 필수)', () => {
+  it('resume은 지원하지 않음', async () => {
     const { repo } = memoryJoinRepo();
     const { deviceToken } = (await call(repo, { action: 'confirm', participantId: 'p1', name: '김하늘' })).body as { deviceToken: string };
-    const r = await call(repo, { action: 'resume', deviceToken });
-    expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ ok: true, participant: { id: 'p1' }, boarded: true });
-  });
-  it('모르는·해제된 토큰은 401 (휴대폰은 처음부터 다시)', async () => {
-    const { repo, devices } = memoryJoinRepo();
-    expect((await call(repo, { action: 'resume', deviceToken: 'x'.repeat(43) })).status).toBe(401);
-    const { deviceToken } = (await call(repo, { action: 'confirm', participantId: 'p1', name: '김하늘' })).body as { deviceToken: string };
-    devices[0]!.revokedAt = 'now';
-    expect((await call(repo, { action: 'resume', deviceToken })).status).toBe(401);
+    expect((await call(repo, { action: 'resume', deviceToken })).status).toBe(400);
   });
 });
 
@@ -122,6 +200,8 @@ describe('권한 경계', () => {
     const { repo, events } = memoryJoinRepo();
     for (const payload of [{ action: 'command', command: { type: 'GRANT_EXP', participantId: 'p1' } }, { action: 'reset' }, { action: 'release', participantId: 'p1' }, {}]) {
       expect((await call(repo, payload)).status).toBe(400);
+      // enter도 EXP·운영 명령을 실어 보낼 수 없다
+      expect((await call(repo, { ...payload, action: 'enter', x: PORTAL_X })).status).toBe(401);
     }
     expect(events).toHaveLength(0);
   });

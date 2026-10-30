@@ -1,7 +1,7 @@
 // Supabase Edge Function: participant-join (QR boarding, no Supabase Auth account)
 // Deploy with JWT verification OFF (participants have no user token):
 //   supabase functions deploy participant-join --no-verify-jwt
-// Security does not depend on the gateway check: the handler only accepts lookup/confirm/resume,
+// Security does not depend on the gateway check: the handler only accepts lookup/confirm/enter,
 // requires a server-side name match, allows one active device per participant (DB unique index),
 // stores token hashes only, and can record nothing but BOARD for the matched participant.
 // Build the shared bundle first: `npm run build:edge`.

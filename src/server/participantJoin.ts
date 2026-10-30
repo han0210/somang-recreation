@@ -1,13 +1,17 @@
 /**
  * QR 참가자 탑승 처리 (Supabase Edge Function `participant-join`, 로그인 없이 호출).
  *
- * 참가자는 Supabase 계정이 없다. 대신:
+ * 참가자는 Supabase 계정이 없다. 대신 두 단계로 나눈다 (docs/LOBBY_GAME_FLOW.md 1.5):
  * 1) lookup: 이름으로 명단 후보 조회 (공개 화면에 이미 보이는 정보만 반환)
- * 2) confirm: 이름이 그 참가자와 일치하면 기기 토큰을 발급하고, 기존 엔진의 BOARD로 탑승을 기록
- * 3) resume: 휴대폰에 저장된 토큰으로 다시 열었을 때 참가자·탑승 상태 확인
+ * 2) confirm: 본인 확인(IDENTIFIED). 이름이 일치하면 기기 토큰을 발급해 로비에 들어갈 자격만 준다.
+ *    게임 기록은 남기지 않는다. 다시 열었을 때는 이름을 다시 입력하고, 저장된 토큰으로 같은 참가자를 잇는다.
+ * 3) enter: 로비 가운데 포털의 "입장하기"(ENTERED). 기존 엔진의 BOARD를 한 번만 기록한다.
+ * 토큰만으로 참가자를 되살리는 요청(예전 resume)은 없다: 이름 화면을 건너뛰지 않기 위해서다.
  *
  * 보안 경계
- * - 이 함수가 기록할 수 있는 것은 "이름이 일치한 참가자의 BOARD" 하나뿐이다 (다른 명령 불가).
+ * - 이 함수가 기록할 수 있는 것은 "본인 확인된 기기의 참가자 BOARD" 하나뿐이다 (다른 명령 불가).
+ * - 포털 거리 검사는 휴대폰이 보낸 위치로 한다. 위치 자체는 휴대폰이 정하므로 보안 장치가 아니라
+ *   오작동(멀리서 누름) 방지용이다. 신원은 기기 토큰으로 서버가 판단한다.
  * - 참가자 1명당 활성 기기 1대 (DB 유일 인덱스). 토큰 원문은 저장하지 않고 SHA-256 해시만 저장한다.
  * - 잘못 연결된 기기는 운영자가 game-command의 release로 해제한다.
  */
@@ -15,6 +19,7 @@ import { createGameEngine } from '../game/engine';
 import { toPublicView } from '../game/publicView';
 import type { AvatarSpec, GameContext, GameEvent, Participant } from '../game/types';
 import type { AppendInput } from './commandService';
+import { nearPortal, PORTAL_ENTER_RANGE } from '../lobby/geometry';
 
 export interface DeviceRow {
   sessionId: string;
@@ -37,15 +42,22 @@ export interface JoinCandidate {
   participantId: string;
   name: string; // 화면 표시 이름 (displayName 우선)
   avatar: AvatarSpec;
-  boarded: boolean;
+  entered: boolean; // 포털로 입장함 (엔진의 boarded)
   claimed: boolean; // 다른 기기가 이미 연결됨
 }
 
 type JoinCode = 'BAD_REQUEST' | 'NOT_FOUND' | 'AMBIGUOUS' | 'ALREADY_CLAIMED' | 'TOKEN_INVALID' | 'REJECTED' | 'CONFLICT';
 
+export interface JoinParticipant {
+  id: string;
+  name: string;
+  avatar: AvatarSpec;
+}
+
 export type JoinBody =
   | { ok: true; candidates: JoinCandidate[] }
-  | { ok: true; deviceToken: string; participant: { id: string; name: string; avatar: AvatarSpec }; boarded: boolean }
+  | { ok: true; deviceToken: string; participant: JoinParticipant; entered: boolean }
+  | { ok: true; participant: JoinParticipant; entered: true; alreadyEntered: boolean }
   | { ok: false; code: JoinCode; error: string };
 
 export interface JoinResponse {
@@ -89,7 +101,7 @@ export async function handleParticipantJoin(req: JoinRequestContext, repo: JoinR
   if (typeof p.sessionId !== 'string' || !UUID.test(p.sessionId)) return fail(400, 'BAD_REQUEST', '세션 정보가 올바르지 않습니다.');
   const sessionId = p.sessionId;
   const action = p.action;
-  if (action !== 'lookup' && action !== 'confirm' && action !== 'resume') return fail(400, 'BAD_REQUEST', '알 수 없는 요청입니다.');
+  if (action !== 'lookup' && action !== 'confirm' && action !== 'enter') return fail(400, 'BAD_REQUEST', '알 수 없는 요청입니다.');
 
   const content = await repo.loadContent(sessionId);
   if (!content) return fail(404, 'NOT_FOUND', '진행 중인 게임을 찾을 수 없습니다.');
@@ -110,63 +122,67 @@ export async function handleParticipantJoin(req: JoinRequestContext, repo: JoinR
     for (const m of matches) {
       candidates.push({
         participantId: m.id, name: label(m), avatar: m.avatar,
-        boarded: !!state.boarded[m.id],
+        entered: !!state.boarded[m.id],
         claimed: (await repo.activeDeviceFor(sessionId, m.id)) !== null,
       });
     }
     return { status: 200, body: { ok: true, candidates } };
   }
 
-  if (action === 'resume') {
-    if (typeof p.deviceToken !== 'string' || !TOKEN.test(p.deviceToken)) return fail(401, 'TOKEN_INVALID', '다시 등록해 주세요.');
-    const device = await repo.findDeviceByHash(sessionId, await hashToken(p.deviceToken));
-    const participant = device && content.participants.find((x) => x.id === device.participantId);
-    if (!device || !participant) return fail(401, 'TOKEN_INVALID', '다시 등록해 주세요.');
-    const state = createGameEngine(content, await repo.loadEvents(sessionId)).state;
-    return { status: 200, body: { ok: true, deviceToken: p.deviceToken, participant: publicParticipant(participant), boarded: !!state.boarded[participant.id] } };
-  }
+  if (action === 'enter') return enter(p, sessionId, content, req.now, repo);
 
-  // confirm
+  // confirm (본인 확인)
   if (typeof p.participantId !== 'string' || !nameOk(p.name)) return fail(400, 'BAD_REQUEST', '참가자 정보가 올바르지 않습니다.');
   const participant = content.participants.find((x) => x.id === p.participantId);
-  // ID만 알아서는 탑승할 수 없다: 입력한 이름이 그 참가자의 이름과 일치해야 한다
+  // ID만 알아서는 확인할 수 없다: 입력한 이름이 그 참가자의 이름과 일치해야 한다
   if (!participant || normalizeName(participant.name) !== normalizeName(p.name)) {
     return fail(404, 'NOT_FOUND', '명단에서 이름을 찾지 못했습니다.');
   }
+  const state = createGameEngine(content, await repo.loadEvents(sessionId)).state;
+  if (state.phase === 'finished') return fail(422, 'REJECTED', '게임이 종료되었습니다.');
+  const entered = !!state.boarded[participant.id];
 
-  // 이 기기가 이미 이 참가자로 연결되어 있으면(재시도·재접속) 새 토큰 없이 탑승만 보장
-  let deviceToken: string | null = null;
+  // 이 기기가 이미 이 참가자로 연결되어 있으면(재시도·재접속) 같은 토큰을 이어 쓴다
   if (typeof p.deviceToken === 'string' && TOKEN.test(p.deviceToken)) {
     const mine = await repo.findDeviceByHash(sessionId, await hashToken(p.deviceToken));
-    if (mine && mine.participantId === participant.id) deviceToken = p.deviceToken;
+    if (mine && mine.participantId === participant.id) {
+      return { status: 200, body: { ok: true, deviceToken: p.deviceToken, participant: publicParticipant(participant), entered } };
+    }
   }
-  if (!deviceToken && (await repo.activeDeviceFor(sessionId, participant.id))) {
-    return fail(409, 'ALREADY_CLAIMED', '이미 다른 휴대폰으로 탑승했어요. 본인이 맞다면 운영자에게 알려 주세요.');
+  if (await repo.activeDeviceFor(sessionId, participant.id)) return fail(409, 'ALREADY_CLAIMED', CLAIMED_MESSAGE);
+  const token = createDeviceToken();
+  const inserted = await repo.insertDevice({ sessionId, participantId: participant.id, tokenHash: await hashToken(token) });
+  if (inserted === 'conflict') return fail(409, 'ALREADY_CLAIMED', CLAIMED_MESSAGE);
+  return { status: 200, body: { ok: true, deviceToken: token, participant: publicParticipant(participant), entered } };
+}
+
+const CLAIMED_MESSAGE = '이미 다른 휴대폰으로 연결된 이름이에요. 본인이 맞다면 운영자에게 알려 주세요.';
+
+/**
+ * 포털 입장: 기기 토큰 → 참가자 → 엔진 BOARD.
+ * 이미 입장했으면 기록 없이 성공(멱등). 동시에 여러 요청이 와도 이벤트 순번(seq) 충돌로 하나만 기록되고,
+ * 나머지는 다시 읽어 "이미 입장"으로 끝난다. 운영자가 입장을 취소(UNBOARD)하면 다시 입장할 수 있다.
+ */
+async function enter(p: Record<string, unknown>, sessionId: string, content: GameContext, now: number, repo: JoinRepository): Promise<JoinResponse> {
+  if (typeof p.deviceToken !== 'string' || !TOKEN.test(p.deviceToken)) return fail(401, 'TOKEN_INVALID', '이름을 다시 입력해 주세요.');
+  const device = await repo.findDeviceByHash(sessionId, await hashToken(p.deviceToken));
+  const participant = device && content.participants.find((x) => x.id === device.participantId);
+  if (!device || !participant) return fail(401, 'TOKEN_INVALID', '이름을 다시 입력해 주세요.');
+  if (typeof p.x !== 'number' || !Number.isFinite(p.x) || !nearPortal(p.x, PORTAL_ENTER_RANGE)) {
+    return fail(422, 'REJECTED', '포털 가까이 가서 입장해 주세요.');
   }
+  const ok = (alreadyEntered: boolean): JoinResponse =>
+    ({ status: 200, body: { ok: true, participant: publicParticipant(participant), entered: true, alreadyEntered } });
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const engine = createGameEngine(content, await repo.loadEvents(sessionId));
-    const alreadyBoarded = !!engine.state.boarded[participant.id];
-    if (!alreadyBoarded) {
-      const check = createGameEngine(content, engine.events).dispatch({ type: 'BOARD', participantId: participant.id }, req.now);
-      if (!check.ok) return fail(422, 'REJECTED', check.error); // 예: 게임 종료 후
-    }
-    if (!deviceToken) {
-      const token = createDeviceToken();
-      const inserted = await repo.insertDevice({ sessionId, participantId: participant.id, tokenHash: await hashToken(token) });
-      if (inserted === 'conflict') return fail(409, 'ALREADY_CLAIMED', '이미 다른 휴대폰으로 탑승했어요. 본인이 맞다면 운영자에게 알려 주세요.');
-      deviceToken = token;
-    }
-    if (alreadyBoarded) {
-      return { status: 200, body: { ok: true, deviceToken, participant: publicParticipant(participant), boarded: true } };
-    }
-    // 기존 엔진으로 BOARD 기록. commandId로 같은 기기의 재시도는 한 번만 적용된다
-    const result = engine.dispatch({ type: 'BOARD', participantId: participant.id, commandId: `join:${participant.id}:${(await hashToken(deviceToken)).slice(0, 16)}` }, req.now);
-    if (!result.ok) return fail(422, 'REJECTED', result.error);
-    if (result.duplicate) return { status: 200, body: { ok: true, deviceToken, participant: publicParticipant(participant), boarded: true } };
+    if (engine.state.boarded[participant.id]) return ok(true);
+    const result = engine.dispatch({ type: 'BOARD', participantId: participant.id }, now);
+    if (!result.ok) return fail(422, 'REJECTED', result.error); // 예: 게임 종료 후
+    if (result.duplicate) return ok(true);
     const stored = await repo.appendEvent({ sessionId, event: result.event, actor: null, view: toPublicView(engine.state, content) });
-    if (stored === 'ok') return { status: 200, body: { ok: true, deviceToken, participant: publicParticipant(participant), boarded: true } };
-    // 충돌: 다른 명령이 먼저 기록됨 → 다시 읽고 재시도 (기기는 이미 등록됨)
+    if (stored === 'ok') return ok(false);
+    // 충돌: 다른 명령(또는 같은 사람의 중복 요청)이 먼저 기록됨 → 다시 읽고 판단
   }
   return fail(409, 'CONFLICT', '잠시 후 다시 시도해 주세요.');
 }

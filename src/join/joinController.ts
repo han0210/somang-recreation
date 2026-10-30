@@ -1,12 +1,13 @@
 /**
- * 참가자 탑승 화면의 흐름 (화면과 분리된 순수 로직, 테스트 가능).
+ * 참가자 휴대폰 화면의 흐름 (화면과 분리된 순수 로직, 테스트 가능).
  *
- * 처음 열기 → (저장된 기기 토큰이 있으면) 재접속 확인 → 탑승 완료
- *          → (없으면) 이름 입력 → 후보 확인(동명이인이면 선택) → 탑승 확정 → 토큰 저장
+ * 이름 입력 → (동명이인이면 선택) → 캐릭터 확인 → [본인 확인 완료] 로비 → 포털 "입장하기" → [입장 완료] 대기
+ * - 다시 열면 언제나 이름부터 입력한다. 저장된 기기 토큰은 이름 확인(confirm) 때 함께 보내
+ *   서버가 같은 참가자로 이어 주는 데만 쓰고, 이름 화면을 건너뛰는 데는 쓰지 않는다.
+ * - 이름 확인은 포털 입장이 아니다. 입장은 enter()로 따로 요청한다.
  * 서버(participant-join)가 모든 판단을 하고, 이 코드는 결과에 따라 화면 상태만 바꾼다.
  */
-import type { AvatarSpec } from '../game/types';
-import type { JoinBody, JoinCandidate } from '../server/participantJoin';
+import type { JoinBody, JoinCandidate, JoinParticipant } from '../server/participantJoin';
 
 export interface TokenStore {
   get(sessionId: string): string | null;
@@ -20,7 +21,10 @@ export type JoinState =
   | { kind: 'choose'; candidates: JoinCandidate[]; name: string }
   | { kind: 'confirm'; candidate: JoinCandidate; name: string }
   | { kind: 'busy' }
-  | { kind: 'done'; participant: { id: string; name: string; avatar: AvatarSpec }; boarded: boolean }
+  /** IN_LOBBY: 캐릭터를 움직일 수 있음. entering = 입장 요청 중(중복 전송 방지) */
+  | { kind: 'lobby'; participant: JoinParticipant; entering: boolean; message?: string }
+  /** ENTERED: 포털로 입장함. justEntered = 방금 이 화면에서 입장(연출용) */
+  | { kind: 'entered'; participant: JoinParticipant; justEntered: boolean }
   | { kind: 'error'; message: string; retry: boolean };
 
 interface Options {
@@ -52,14 +56,8 @@ export function createJoinController({ sessionId, invoke, tokens }: Options) {
     }
   };
 
+  /** 처음 열기: 저장된 토큰이 있어도 이름 입력부터 (승인된 정책) */
   async function init(): Promise<void> {
-    const token = tokens.get(sessionId);
-    if (!token) return set({ kind: 'enterName' });
-    set({ kind: 'loading' });
-    const res = await call({ action: 'resume', deviceToken: token }, init);
-    if (!res) return;
-    if (res.ok && 'participant' in res) return set({ kind: 'done', participant: res.participant, boarded: res.boarded });
-    if (!res.ok && res.code === 'TOKEN_INVALID') tokens.clear(sessionId); // 운영자가 해제했거나 세션이 바뀜
     set({ kind: 'enterName' });
   }
 
@@ -79,6 +77,7 @@ export function createJoinController({ sessionId, invoke, tokens }: Options) {
     if (candidate) set({ kind: 'confirm', candidate, name: state.name });
   }
 
+  /** 본인 확인: 성공하면 로비로 (이미 입장한 사람이면 입장 상태로) */
   async function confirm(): Promise<void> {
     if (state.kind !== 'confirm') return;
     const { candidate, name } = state;
@@ -91,9 +90,44 @@ export function createJoinController({ sessionId, invoke, tokens }: Options) {
     if (!res) return;
     if (res.ok && 'deviceToken' in res) {
       tokens.set(sessionId, res.deviceToken);
-      return set({ kind: 'done', participant: res.participant, boarded: res.boarded });
+      return set(res.entered
+        ? { kind: 'entered', participant: res.participant, justEntered: false }
+        : { kind: 'lobby', participant: res.participant, entering: false });
     }
     set({ kind: 'enterName', message: res.ok ? undefined : res.error });
+  }
+
+  /**
+   * 포털 입장. 요청 중에는 다시 보내지 않는다 (연타·중복 터치 방지).
+   * @param x 내 캐릭터의 현재 위치 (서버가 포털 거리 확인)
+   */
+  async function enter(x: number): Promise<void> {
+    if (state.kind !== 'lobby' || state.entering) return;
+    const participant = state.participant;
+    const token = tokens.get(sessionId);
+    if (!token) return set({ kind: 'enterName', message: '이름을 다시 입력해 주세요.' });
+    set({ kind: 'lobby', participant, entering: true });
+    let res: JoinBody;
+    try {
+      res = await invoke({ sessionId, action: 'enter', deviceToken: token, x: Math.round(x) });
+    } catch {
+      return set({ kind: 'lobby', participant, entering: false, message: NETWORK_MESSAGE });
+    }
+    if (res.ok && 'alreadyEntered' in res) return set({ kind: 'entered', participant, justEntered: !res.alreadyEntered });
+    if (!res.ok && res.code === 'TOKEN_INVALID') {
+      tokens.clear(sessionId); // 운영자가 연결을 해제했거나 세션이 바뀜
+      return set({ kind: 'enterName', message: '연결이 해제되었어요. 이름을 다시 입력해 주세요.' });
+    }
+    set({ kind: 'lobby', participant, entering: false, message: res.ok ? undefined : res.error });
+  }
+
+  /**
+   * 공개 상태(운영자 조작 포함)와 맞추기: 운영자가 입장을 취소하면 로비로,
+   * 운영자가 대신 입장 처리하면 입장 상태로.
+   */
+  function syncEntered(entered: boolean): void {
+    if (state.kind === 'entered' && !entered) set({ kind: 'lobby', participant: state.participant, entering: false });
+    else if (state.kind === 'lobby' && entered && !state.entering) set({ kind: 'entered', participant: state.participant, justEntered: false });
   }
 
   return {
@@ -106,6 +140,12 @@ export function createJoinController({ sessionId, invoke, tokens }: Options) {
     submitName,
     choose,
     confirm,
+    enter,
+    syncEntered,
+    /** 로비 안내 문구 닫기 */
+    clearMessage() {
+      if (state.kind === 'lobby' && state.message) set({ ...state, message: undefined });
+    },
     /** 확인 전 취소: 이름을 다시 입력 */
     back: () => set({ kind: 'enterName' }),
     retry: async () => { if (lastAction) await lastAction(); else await init(); },

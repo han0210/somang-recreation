@@ -9,6 +9,8 @@ import { createRealtimePublicTransport } from '../sync/realtimePublicTransport';
 import { getSupabase } from '../sync/supabaseClient';
 import { createSupabasePublicApi } from '../sync/supabasePublicApi';
 import { rosterKey } from './rosterKey';
+import { createLobbyHub, type LobbyHub } from '../lobby/lobbySync';
+import { connectLobbyHub } from '../lobby/supabaseLobby';
 
 /**
  * 서버 모드: Supabase public_states (anon 읽기 전용) + Realtime
@@ -18,6 +20,28 @@ function createSource(): PublicStateSource {
   const client = getSupabase();
   if (client) return createPublicSource({ transport: createRealtimePublicTransport(createSupabasePublicApi(client)) });
   return createPublicSource({ transport: createBrowserPublicTransport(), storage: browserStorage(), watchStorage: watchBrowserStorage });
+}
+
+/**
+ * 로비 허브: 공개 화면(/display/)만 휴대폰들의 이동 메시지를 받아 모으고 1초마다 스냅샷을 보낸다.
+ * DB에 저장하지 않는다 (Realtime Broadcast). 서버 모드가 아니면(로컬 리허설) 허브 없이 배경만 보인다.
+ */
+function useLobbyHub(): LobbyHub | null {
+  const [hub, setHub] = useState<LobbyHub | null>(null);
+  useEffect(() => {
+    const client = getSupabase();
+    if (!client) return;
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    const h = createLobbyHub();
+    createSupabasePublicApi(client).resolveSessionId().then((sessionId) => {
+      if (cancelled || !sessionId) return;
+      stop = connectLobbyHub(client, sessionId, h);
+      setHub(h);
+    }, (err: unknown) => console.error('[display] 로비 연결 실패 (게임 진행에는 영향 없음)', err));
+    return () => { cancelled = true; stop?.(); };
+  }, []);
+  return hub;
 }
 
 export function DisplayApp() {
@@ -42,13 +66,14 @@ export function DisplayApp() {
 }
 
 function DisplayScreen({ source }: { source: PublicStateSource }) {
+  const lobby = useLobbyHub();
   const received = useSyncExternalStore(source.subscribe, source.hasReceived);
   // 명단이 바뀌면(예: 운영자 연결 전 빈 화면 → 명단 도착) 장면을 새로 만든다
   const roster = useSyncExternalStore(source.subscribe, () => rosterKey(source.getView()));
 
   return (
     <>
-      <ProjectorScreen key={roster} source={source} />
+      <ProjectorScreen key={roster} source={source} lobby={lobby} />
       {!received && <div className="display-waiting">운영자 화면 연결을 기다리는 중…</div>}
       <button className="fullscreen-btn" onClick={() => void document.documentElement.requestFullscreen?.()}>
         전체화면

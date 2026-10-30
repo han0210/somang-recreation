@@ -1,0 +1,115 @@
+/**
+ * 로비 이동 메시지의 Supabase Realtime Broadcast 연결 (DB에 저장하지 않는 일회성 메시지).
+ *
+ * 채널 두 개 (docs/LOBBY_GAME_FLOW.md 3장):
+ * - lobby-in:<세션>  휴대폰 → 공개 화면. 휴대폰은 이 채널을 "구독하지 않고" REST(httpSend)로만 보낸다.
+ *                    구독하면 다른 19명의 메시지까지 받게 되어 무료 한도(초당 100건)를 넘기 때문이다.
+ * - lobby-out:<세션> 공개 화면 → 휴대폰. 1초마다 전체 위치 스냅샷.
+ *
+ * Broadcast는 같은 주제(topic) 이름을 써야 서로 들린다. supabase-js는 같은 이름의 채널을 재사용하므로,
+ * 구독 전에 남아 있는 같은 주제의 채널을 정리한다 (React 재마운트 대비, 공개 화면 연출 채널과 같은 방식).
+ */
+import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import { type LeaveMessage, type LobbyHub, type MoveMessage, SNAPSHOT_MS, type SnapshotMessage } from './lobbySync';
+
+export const lobbyInTopic = (sessionId: string) => `lobby-in:${sessionId}`;
+export const lobbyOutTopic = (sessionId: string) => `lobby-out:${sessionId}`;
+
+/** 테스트용으로 줄인 클라이언트 모양 (supabase-js의 일부) */
+export type LobbyClient = Pick<SupabaseClient, 'channel' | 'getChannels' | 'removeChannel'>;
+
+function freshChannel(client: LobbyClient, topic: string): RealtimeChannel {
+  const stale = client.getChannels().find((c) => c.topic === `realtime:${topic}`);
+  if (stale) void client.removeChannel(stale);
+  return client.channel(topic);
+}
+
+export type LinkStatus = 'live' | 'reconnecting';
+
+export interface PhoneLobbyLink {
+  send(m: MoveMessage): void;
+  leave(m: LeaveMessage): void;
+  close(): void;
+}
+
+/** REST 전송이 이만큼 연속 실패하면 웹소켓 구독 방식으로 바꾼다 (메시지는 늘지만 동작은 유지) */
+const HTTP_FAILURES_BEFORE_FALLBACK = 2;
+
+/**
+ * 휴대폰 쪽 연결.
+ * @param onSnapshot 공개 화면이 보낸 전체 위치 (다른 참가자 표시용)
+ */
+export function connectPhoneLobby(
+  client: LobbyClient,
+  sessionId: string,
+  handlers: { onSnapshot(s: SnapshotMessage): void; onStatus?(s: LinkStatus): void },
+): PhoneLobbyLink {
+  const out = freshChannel(client, lobbyOutTopic(sessionId))
+    .on('broadcast', { event: 'snap' }, ({ payload }) => handlers.onSnapshot(payload as SnapshotMessage))
+    .subscribe((status) => handlers.onStatus?.(status === 'SUBSCRIBED' ? 'live' : 'reconnecting'));
+
+  let inbound: RealtimeChannel | null = null; // REST 전송용 (구독하지 않음)
+  let socketMode = false;
+  let failures = 0;
+  let closed = false;
+
+  const inChannel = () => {
+    if (!inbound) inbound = freshChannel(client, lobbyInTopic(sessionId));
+    return inbound;
+  };
+  function useSocket(): void {
+    if (socketMode) return;
+    socketMode = true;
+    inChannel().subscribe();
+  }
+  function post(event: 'move' | 'leave', payload: MoveMessage | LeaveMessage): void {
+    if (closed) return;
+    const ch = inChannel();
+    if (socketMode) {
+      void ch.send({ type: 'broadcast', event, payload });
+      return;
+    }
+    ch.httpSend(event, payload).then(
+      () => { failures = 0; },
+      (err: unknown) => {
+        failures += 1;
+        console.warn('[lobby] 위치 전송 실패', err);
+        if (failures >= HTTP_FAILURES_BEFORE_FALLBACK) useSocket();
+      },
+    );
+  }
+  return {
+    send: (m) => post('move', m),
+    leave: (m) => post('leave', m),
+    close() {
+      closed = true;
+      void client.removeChannel(out);
+      if (inbound) void client.removeChannel(inbound);
+    },
+  };
+}
+
+/**
+ * 공개 화면 쪽 허브 연결: 휴대폰 메시지를 허브에 넣고, SNAPSHOT_MS마다 스냅샷을 보낸다.
+ * 아무도 없으면 보내지 않는다 (마지막 한 명이 떠난 직후 빈 스냅샷 한 번만).
+ */
+export function connectLobbyHub(client: LobbyClient, sessionId: string, hub: LobbyHub, now: () => number = () => Date.now()): () => void {
+  const inbound = freshChannel(client, lobbyInTopic(sessionId))
+    .on('broadcast', { event: 'move' }, ({ payload }) => hub.receive(payload as MoveMessage, now()))
+    .on('broadcast', { event: 'leave' }, ({ payload }) => hub.leave(payload as LeaveMessage))
+    .subscribe();
+  const out = freshChannel(client, lobbyOutTopic(sessionId)).subscribe();
+  let wasEmpty = true;
+  const timer = setInterval(() => {
+    const snap = hub.snapshot(now());
+    const empty = snap.ps.length === 0;
+    if (empty && wasEmpty) return;
+    wasEmpty = empty;
+    void out.send({ type: 'broadcast', event: 'snap', payload: snap });
+  }, SNAPSHOT_MS);
+  return () => {
+    clearInterval(timer);
+    void client.removeChannel(inbound);
+    void client.removeChannel(out);
+  };
+}
