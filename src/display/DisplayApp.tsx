@@ -4,15 +4,35 @@
  */
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { ProjectorScreen } from '../projector/ProjectorScreen';
-import { browserStorage, createBrowserPublicTransport, createPublicSource, watchBrowserStorage } from '../sync/publicChannel';
+import { browserStorage, createBrowserPublicTransport, createPublicSource, type PublicStateSource, watchBrowserStorage } from '../sync/publicChannel';
+import { createRealtimePublicTransport } from '../sync/realtimePublicTransport';
+import { getSupabase } from '../sync/supabaseClient';
+import { createSupabasePublicApi } from '../sync/supabasePublicApi';
 import { rosterKey } from './rosterKey';
 
+/**
+ * 서버 모드: Supabase public_states (anon 읽기 전용) + Realtime
+ * 로컬 모드: 같은 브라우저의 운영자 창 (BroadcastChannel)
+ */
+function createSource(): PublicStateSource {
+  const client = getSupabase();
+  if (client) return createPublicSource({ transport: createRealtimePublicTransport(createSupabasePublicApi(client)) });
+  return createPublicSource({ transport: createBrowserPublicTransport(), storage: browserStorage(), watchStorage: watchBrowserStorage });
+}
+
 export function DisplayApp() {
-  const source = useMemo(
-    () => createPublicSource({ transport: createBrowserPublicTransport(), storage: browserStorage(), watchStorage: watchBrowserStorage }),
-    [],
-  );
-  useEffect(() => () => source.close(), [source]);
+  const source = useMemo(createSource, []);
+  useEffect(() => {
+    // 네트워크 복구·화면 복귀 시 최신 상태를 다시 요청 (재연결 복구)
+    const refresh = () => { if (document.visibilityState === 'visible') source.refresh(); };
+    window.addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('online', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+      source.close();
+    };
+  }, [source]);
   const received = useSyncExternalStore(source.subscribe, source.hasReceived);
   // 명단이 바뀌면(예: 운영자 연결 전 빈 화면 → 명단 도착) 장면을 새로 만든다
   const roster = useSyncExternalStore(source.subscribe, () => rosterKey(source.getView()));

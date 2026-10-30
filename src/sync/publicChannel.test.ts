@@ -96,6 +96,17 @@ describe('공개 화면 수신 (createPublicSource)', () => {
     expect(reloaded.getView().phase).toBe('playing');
   });
 
+  it('refresh()는 최신 상태를 다시 요청한다', () => {
+    const bus = createBus();
+    const source = createPublicSource({ transport: bus.transport() });
+    const publisher = createPublicPublisher({ transport: bus.transport() });
+    const store = liveView();
+    publisher.publish(store.getView());
+    bus.sent.length = 0;
+    source.refresh();
+    expect(bus.sent.map((m) => (m as PublicMessage).kind)).toEqual(['hello', 'view']);
+  });
+
   it('이동 건너뛰기 신호를 전달한다', () => {
     const bus = createBus();
     const source = createPublicSource({ transport: bus.transport() });

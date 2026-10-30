@@ -2,14 +2,16 @@
  * 빌드 결과 검사 (O1, TC-073 일부): /display 페이지가 불러오는 JS·CSS 파일에
  * 비공개 문제 데이터(정답·힌트·문제 문장·Stage 3 대본)가 들어 있지 않은지 확인한다.
  *
- * 사용: npm run build && npm run check:public-bundle
- * ⚠ 이 검사는 "공개 화면 번들"만 확인한다. 같은 사이트의 운영자·개발 메뉴 번들은 정답을 포함하며
- *   누구나 내려받을 수 있다. 실제 정답 보안은 서버(Supabase) 연동 후에만 성립한다.
+ * 사용:
+ *   npm run build && npm run check:public-bundle   → 배포(production) 빌드: dist의 "모든 파일"에 비공개 데이터가 없어야 통과
+ *   npm run build:offline && npm run check:offline-bundle → 비상용 로컬 빌드: /display 번들만 검사 (운영자 번들엔 정답 있음)
+ * ⚠ 이 검사는 번들(정적 파일)만 본다. 네트워크 응답·서버 권한은 RLS 테스트(npm run test:db)와 Edge Function이 담당한다.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const dist = resolve(process.argv[2] ?? 'dist');
+const scanAll = process.argv.includes('--all');
 const { DEMO_QUESTIONS } = await import('../src/data/questions.ts');
 const { STAGE3_SAMPLE_SCRIPT } = await import('../src/data/stage3SampleScript.ts');
 
@@ -54,6 +56,35 @@ function findLeaks(files) {
     for (const s of secrets) if (contains(text, s)) leaks.push({ file: file.replace(`${dist}/`, ''), secret: s });
   }
   return leaks;
+}
+
+/** dist 아래 모든 파일 (HTML·JS·CSS·기타) */
+function allFiles(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? allFiles(path) : [path];
+  });
+}
+
+if (scanAll) {
+  if (!existsSync(dist)) {
+    console.error(`빌드 결과가 없습니다: ${dist} (먼저 npm run build)`);
+    process.exit(2);
+  }
+  const files = allFiles(dist);
+  const leaks = findLeaks(files.filter((f) => !/\.(woff2?|png|jpe?g|gif|ico)$/.test(f)));
+  console.log(`비공개 문자열 ${secrets.size}개 × 배포 파일 ${files.length}개 검사`);
+  if (existsSync(join(dist, 'index.html'))) {
+    console.error('배포 빌드에 개발용 메뉴(index.html)가 포함되어 있습니다.');
+    process.exit(1);
+  }
+  if (leaks.length > 0) {
+    console.error('배포 빌드에서 비공개 데이터 발견:');
+    for (const l of leaks) console.error(`  ${l.file}: ${l.secret}`);
+    process.exit(1);
+  }
+  console.log('통과: 배포 빌드의 어떤 파일에도 비공개 문제 데이터가 없음');
+  process.exit(0);
 }
 
 const displayHtml = join(dist, 'display', 'index.html');

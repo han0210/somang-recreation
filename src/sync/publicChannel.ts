@@ -42,6 +42,7 @@ export interface PublicStateSource {
   subscribe(listener: () => void): () => void;
   onSkipTravel(listener: () => void): () => void;
   hasReceived(): boolean; // 운영자 화면에서 상태를 한 번이라도 받았는가
+  refresh(): void; // 최신 상태 다시 요청 (재연결·화면 복귀 시)
   close(): void;
 }
 
@@ -180,6 +181,7 @@ export function createPublicSource({ transport, storage, watchStorage }: SourceO
     subscribe: changes.subscribe,
     onSkipTravel: skips.subscribe,
     hasReceived: () => stamp >= 0,
+    refresh: () => transport.post({ kind: 'hello' }),
     close() {
       unlisten();
       unwatch?.();

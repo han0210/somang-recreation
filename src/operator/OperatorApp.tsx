@@ -1,38 +1,28 @@
 /**
- * 운영자 화면 (/operator).
- * - 게임 규칙은 기존 엔진(HostStore → engine.ts)이 그대로 처리한다. 별도 점수 계산 없음.
- * - 상태가 바뀌면 공개 상태(PublicView)만 공개 화면(/display)으로 발행한다.
- *
- * ⚠ 현재는 로컬 모드: 같은 브라우저의 창끼리만 동기화되고, 운영자 인증이 없다.
- *   Supabase 연동(서버 권한 검사·Realtime) 후 이 페이지는 로그인 뒤에만 열린다.
+ * 운영자 화면 (/operator) 모드 선택.
+ * - 서버 모드: VITE_SUPABASE_URL·VITE_SUPABASE_ANON_KEY가 있으면 로그인 → Edge Function으로 명령 처리
+ * - 로컬 모드: 개발 서버 또는 `--mode offline` 빌드에서만. 실제 배포 빌드에서는 아래 조건이 상수 false가 되어
+ *   LocalOperatorApp(번들된 문제 데이터 포함)이 빌드 결과에서 제거된다 (npm run check:public-bundle로 확인).
  */
-import { useEffect, useMemo } from 'react';
-import { GAME_CONTEXT } from '../data';
-import { HostPanel } from '../host/HostPanel';
-import { createHostStore } from '../shared/gameStore';
-import { browserStorage, createBrowserPublicTransport, createPublicPublisher } from '../sync/publicChannel';
-import { connectPublicPublisher } from './connectPublisher';
+import { lazy, Suspense } from 'react';
+import { isServerMode } from '../sync/supabaseClient';
+import { ServerOperatorApp } from './ServerOperatorApp';
+
+const LOCAL_MODE_AVAILABLE = import.meta.env.DEV || import.meta.env.MODE === 'offline';
+const LocalOperatorApp = LOCAL_MODE_AVAILABLE ? lazy(() => import('./LocalOperatorApp')) : null;
 
 export function OperatorApp() {
-  const store = useMemo(() => createHostStore(GAME_CONTEXT), []);
-
-  useEffect(() => {
-    const publisher = createPublicPublisher({ transport: createBrowserPublicTransport(), storage: browserStorage() });
-    const disconnect = connectPublicPublisher(store, publisher);
-    return () => {
-      disconnect();
-      publisher.close();
-    };
-  }, [store]);
-
+  if (isServerMode()) return <ServerOperatorApp />;
+  if (LocalOperatorApp) {
+    return (
+      <Suspense fallback={<div className="operator-center">불러오는 중…</div>}>
+        <LocalOperatorApp />
+      </Suspense>
+    );
+  }
   return (
-    <>
-      <div className="operator-bar">
-        <span>운영자 화면 · 동기화: 로컬 모드(같은 브라우저 창끼리만)</span>
-        {/* 확장 모니터에 띄울 공개 화면을 새 창으로 연다. 창을 프로젝터 쪽으로 옮긴 뒤 전체화면 */}
-        <a href="../display/" target="somang-display" rel="noopener">공개 화면 열기 ↗</a>
-      </div>
-      <HostPanel store={store} ctx={GAME_CONTEXT} />
-    </>
+    <div className="operator-center">
+      서버 설정이 없습니다. 배포 환경 변수 VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY를 확인해 주세요.
+    </div>
   );
 }

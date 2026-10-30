@@ -2,15 +2,16 @@
  * 진행자 화면 (노트북).
  * 모든 조작은 store.dispatch(명령)으로만 이뤄지고, 규칙 검증은 엔진이 한다.
  * 버튼 비활성화는 편의일 뿐이며, 잘못된 명령이 들어와도 엔진이 거부한다.
+ * 저장소는 로컬(즉시 처리) 또는 서버(Edge Function 왕복) 모드일 수 있어 결과를 await한다.
  */
 import { useState, useSyncExternalStore } from 'react';
 import { currentQuestion, isAnswerRevealed, nextStageId, validateCommand } from '../game/engine';
 import type { GameCommand, GameContext } from '../game/types';
-import type { HostStore } from '../shared/gameStore';
+import type { OperatorStore } from './operatorStore';
 import { PixelAvatar } from '../shared/PixelAvatar';
 
 interface Props {
-  store: HostStore;
+  store: OperatorStore;
   ctx: GameContext;
   compact?: boolean; // 데모 한 화면 모드
 }
@@ -27,8 +28,8 @@ export function HostPanel({ store, ctx, compact }: Props) {
   const canNext = validateCommand(state, { type: 'NEXT_QUESTION' }, ctx).ok;
   const upcomingStage = nextStageId(ctx, state.stageId);
 
-  const send = (cmd: GameCommand, success?: string) => {
-    const r = store.dispatch(cmd);
+  const send = async (cmd: GameCommand, success?: string) => {
+    const r = await store.dispatch(cmd);
     setMessage(r.ok ? (success ? { text: success, error: false } : null) : { text: r.error, error: true });
   };
 
@@ -55,11 +56,11 @@ export function HostPanel({ store, ctx, compact }: Props) {
           </span>
         </div>
         <div className="host-header-actions">
-          {!compact && <button onClick={() => window.open('#/projector', 'somang-projector')}>프로젝터 창 열기</button>}
+          {!compact && <button onClick={() => window.open('../display/', 'somang-display')}>공개 화면 창 열기</button>}
           {/* 브라우저 confirm 대신 2단계 버튼: 실수 클릭 방지 + 모든 환경에서 동작 */}
           {confirmReset ? (
             <>
-              <button className="danger" onClick={() => { store.reset(); setConfirmReset(false); setMessage({ text: '게임을 초기화했습니다.', error: false }); }}>
+              <button className="danger" onClick={async () => { setConfirmReset(false); await store.reset(); setMessage({ text: '게임을 초기화했습니다.', error: false }); }}>
                 정말 초기화 (모든 EXP 삭제)
               </button>
               <button onClick={() => setConfirmReset(false)}>취소</button>
@@ -76,9 +77,11 @@ export function HostPanel({ store, ctx, compact }: Props) {
         {view.phase === 'lobby' && (
           <>
             <button className="primary" onClick={() => send({ type: 'START_GAME' })}>▶ 게임 시작 (버스 출발)</button>
-            <button onClick={() => ctx.participants.forEach((p) => {
-              if (!state.boarded[p.id]) store.dispatch({ type: 'BOARD', participantId: p.id });
-            })}>전원 탑승 (데모)</button>
+            <button onClick={async () => {
+              for (const p of ctx.participants) {
+                if (!state.boarded[p.id]) await store.dispatch({ type: 'BOARD', participantId: p.id });
+              }
+            }}>전원 탑승 (데모)</button>
             <span className="hint">참가자 카드를 누르면 탑승/하차 (QR 탑승은 다음 단계에서 연결)</span>
           </>
         )}

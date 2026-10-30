@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 /** 모든 소스 원문 (Vite 기능으로 읽음: 키는 '/src/...' 경로) */
 const SOURCES = import.meta.glob('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const FORBIDDEN = ['/src/data/', '/src/host/', '/src/operator/', '/src/shared/gameStore.ts'];
+const FORBIDDEN = ['/src/data/', '/src/host/', '/src/operator/', '/src/server/', '/src/shared/gameStore.ts'];
 
 /** 정적 값 import·re-export·동적 import 경로를 추출 (type 전용 import는 제외) */
 function importsOf(source: string): string[] {

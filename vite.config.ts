@@ -7,13 +7,15 @@ import react from '@vitejs/plugin-react';
 // - index.html: 개발용 메뉴·디자인 데모 / operator/index.html: 운영자 / display/index.html: 공개 화면
 // (상대 경로는 프로젝트 루트 기준으로 해석된다)
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [react()],
   build: {
     rolldownOptions: {
+      // 실제 배포(production) 빌드에는 개발용 메뉴·디자인 데모(index.html, 문제 데이터 포함)를 넣지 않는다.
+      // `vite build --mode offline`은 비상용 로컬 모드 빌드로 전부 포함한다.
       input: {
-        main: 'index.html',
+        ...(mode === 'production' ? {} : { main: 'index.html' }),
         operator: 'operator/index.html',
         display: 'display/index.html',
       },
@@ -23,4 +25,4 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
   },
-});
+}));

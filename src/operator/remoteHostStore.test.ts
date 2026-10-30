@@ -1,0 +1,138 @@
+/**
+ * 서버 모드 운영자 저장소 테스트. 서버(Edge Function)·Realtime은 가짜 API로 대체한다.
+ * 실제 서버처럼 commandService를 메모리 저장소 위에서 실행해 왕복을 흉내 낸다.
+ */
+import { describe, expect, it } from 'vitest';
+import { ctx } from '../game/testFixtures';
+import type { GameEvent } from '../game/types';
+import { type GameRepository, handleGameCommand } from '../server/commandService';
+import { createRemoteHostStore, type RemoteApi } from './remoteHostStore';
+
+const SESSION = '11111111-1111-4111-8111-111111111111';
+
+function fakeServer() {
+  const events: GameEvent[] = [];
+  const repo: GameRepository = {
+    loadContent: async () => ctx,
+    loadEvents: async () => [...events],
+    async appendEvent({ event }) {
+      if (events.some((e) => e.seq === event.seq || (event.commandId && e.commandId === event.commandId))) return 'conflict';
+      events.push(event);
+      listeners.forEach((l) => l(event));
+      return 'ok';
+    },
+    async resetSession() { events.length = 0; },
+  };
+  const listeners = new Set<(e: GameEvent) => void>();
+  let statusFn: ((s: 'live' | 'reconnecting' | 'reset') => void) | null = null;
+  const sentIds: string[] = [];
+  let failNext = 0; // 네트워크 실패 횟수 흉내
+  let calls = 0;
+  const api: RemoteApi = {
+    async sendCommand(payload) {
+      calls++;
+      sentIds.push(payload.command.commandId!);
+      if (failNext > 0) { failNext--; throw new Error('network down'); }
+      return (await handleGameCommand({ userId: 'op', isOperator: true, payload, now: 1000 }, repo)).body;
+    },
+    async sendReset(sessionId) {
+      return (await handleGameCommand({ userId: 'op', isOperator: true, payload: { sessionId, action: 'reset' }, now: 1 }, repo)).body;
+    },
+    loadEvents: async () => [...events],
+    subscribeEvents(_id, onEvent, onStatus) {
+      listeners.add(onEvent);
+      statusFn = onStatus;
+      onStatus('live');
+      return () => listeners.delete(onEvent);
+    },
+    broadcastSkip() { skips++; },
+  };
+  let skips = 0;
+  return {
+    api, events, sentIds, calls: () => calls, skips: () => skips,
+    failNext: (n: number) => { failNext = n; },
+    status: (s: 'live' | 'reconnecting' | 'reset') => statusFn?.(s),
+    /** 다른 운영자 탭이 직접 기록한 것처럼 이벤트를 넣는다 (Realtime 알림 없이) */
+    silentlyAppend: async (cmd: Record<string, unknown>) => {
+      const saved = new Set(listeners);
+      listeners.clear();
+      await handleGameCommand({ userId: 'op', isOperator: true, payload: { sessionId: SESSION, command: { ...cmd, commandId: crypto.randomUUID() } }, now: 1 }, repo);
+      saved.forEach((l) => listeners.add(l));
+    },
+  };
+}
+
+let n = 0;
+const ids = () => `cmd-${++n}`;
+
+async function started(server = fakeServer()) {
+  const store = createRemoteHostStore(ctx, SESSION, server.api, { newId: ids, retryDelayMs: 0 });
+  await store.start();
+  return { store, server };
+}
+
+describe('createRemoteHostStore', () => {
+  it('명령은 서버를 거쳐 적용되고 공개 상태가 갱신된다', async () => {
+    const { store } = await started();
+    const r = await store.dispatch({ type: 'BOARD', participantId: 'p1' });
+    expect(r.ok).toBe(true);
+    expect(store.getState().boarded.p1).toBe(true);
+    expect(store.getSyncStatus()).toMatchObject({ connection: 'live', lastSeq: 1, pending: 0 });
+  });
+  it('규칙상 불가능한 명령은 서버로 보내지 않고 바로 오류', async () => {
+    const { store, server } = await started();
+    const r = await store.dispatch({ type: 'GRANT_EXP', participantId: 'p1' });
+    expect(r.ok).toBe(false);
+    expect(server.calls()).toBe(0);
+  });
+  it('네트워크 실패 시 같은 commandId로 재시도한다 (중복 적용 없음)', async () => {
+    const { store, server } = await started();
+    server.failNext(2);
+    const r = await store.dispatch({ type: 'BOARD', participantId: 'p1' });
+    expect(r.ok).toBe(true);
+    expect(new Set(server.sentIds).size).toBe(1);
+    expect(server.sentIds).toHaveLength(3);
+    expect(server.events).toHaveLength(1);
+  });
+  it('재시도도 모두 실패하면 오류를 알리고 상태를 바꾸지 않는다', async () => {
+    const { store, server } = await started();
+    server.failNext(10);
+    const r = await store.dispatch({ type: 'BOARD', participantId: 'p1' });
+    expect(r.ok).toBe(false);
+    expect(store.getState().boarded.p1).toBeUndefined();
+    expect(store.getSyncStatus().lastError).toMatch(/연결/);
+  });
+  it('여러 명령을 동시에 보내도 순서대로 처리한다 (전원 탑승)', async () => {
+    const { store, server } = await started();
+    const results = await Promise.all(ctx.participants.map((p) => store.dispatch({ type: 'BOARD', participantId: p.id })));
+    expect(results.every((r) => r.ok)).toBe(true);
+    expect(server.events.map((e) => e.seq)).toEqual([1, 2, 3]);
+  });
+  it('다른 탭의 명령도 Realtime으로 반영된다', async () => {
+    const a = await started();
+    const b = await started(a.server);
+    await a.store.dispatch({ type: 'BOARD', participantId: 'p2' });
+    expect(b.store.getState().boarded.p2).toBe(true);
+  });
+  it('재연결되면 놓친 이벤트를 다시 읽어 복구한다', async () => {
+    const { store, server } = await started();
+    await server.silentlyAppend({ type: 'BOARD', participantId: 'p3' });
+    expect(store.getState().boarded.p3).toBeUndefined();
+    server.status('reconnecting');
+    expect(store.getSyncStatus().connection).toBe('reconnecting');
+    server.status('live');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(store.getState().boarded.p3).toBe(true);
+  });
+  it('초기화는 서버에서 수행하고 상태를 다시 읽는다', async () => {
+    const { store } = await started();
+    await store.dispatch({ type: 'BOARD', participantId: 'p1' });
+    await store.reset();
+    expect(store.getState().lastSeq).toBe(0);
+  });
+  it('이동 건너뛰기는 공개 화면 방송으로 보낸다', async () => {
+    const { store, server } = await started();
+    store.skipTravel();
+    expect(server.skips()).toBe(1);
+  });
+});

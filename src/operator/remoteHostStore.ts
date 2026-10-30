@@ -1,0 +1,146 @@
+/**
+ * 서버 모드 운영자 저장소 (O3).
+ *
+ * - 명령은 Edge Function `game-command`로 보내고, 서버가 같은 엔진으로 검증·기록한다.
+ * - 운영자 화면의 상태는 서버 이벤트 로그를 로컬 엔진으로 재생해 만든다 (운영자는 RLS로 로그·콘텐츠를 읽을 수 있음).
+ *   공개 상태는 서버가 발행하므로 이 저장소는 공개 화면에 아무것도 보내지 않는다 (이동 건너뛰기 방송 제외).
+ * - 명령은 큐로 한 번에 하나씩 보낸다 (동시 쓰기 충돌 방지). 네트워크 실패는 같은 commandId로 재시도한다.
+ * - Realtime 재연결·초기화 알림을 받으면 로그를 다시 읽어 복구한다.
+ */
+import { createGameEngine, type GameEngine, validateCommand } from '../game/engine';
+import { type PublicView, toPublicView } from '../game/publicView';
+import type { CommandResult, GameCommand, GameContext, GameEvent } from '../game/types';
+import type { OperatorStore } from '../host/operatorStore';
+import type { ServiceBody } from '../server/commandService';
+
+export type RealtimeStatus = 'live' | 'reconnecting' | 'reset';
+
+export interface RemoteApi {
+  /** 네트워크 오류면 throw, 서버가 응답하면 본문 반환 (4xx 포함) */
+  sendCommand(payload: { sessionId: string; command: GameCommand }): Promise<ServiceBody>;
+  sendReset(sessionId: string): Promise<ServiceBody>;
+  loadEvents(sessionId: string): Promise<GameEvent[]>;
+  subscribeEvents(sessionId: string, onEvent: (e: GameEvent) => void, onStatus: (s: RealtimeStatus) => void): () => void;
+  broadcastSkip(sessionId: string): void;
+}
+
+export interface SyncStatus {
+  connection: 'connecting' | 'live' | 'reconnecting';
+  lastSeq: number;
+  pending: number; // 처리 중인 명령 수
+  lastError: string | null;
+}
+
+export interface RemoteHostStore extends OperatorStore {
+  start(): Promise<void>;
+  close(): void;
+  getSyncStatus(): SyncStatus;
+}
+
+interface Options {
+  newId?: () => string;
+  retries?: number;
+  retryDelayMs?: number;
+}
+
+export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: RemoteApi, opts: Options = {}): RemoteHostStore {
+  const newId = opts.newId ?? (() => crypto.randomUUID());
+  const retries = opts.retries ?? 2;
+  const retryDelayMs = opts.retryDelayMs ?? 700;
+
+  let engine: GameEngine = createGameEngine(ctx, []);
+  let view: PublicView = toPublicView(engine.state, ctx);
+  let status: SyncStatus = { connection: 'connecting', lastSeq: 0, pending: 0, lastError: null };
+  let queue: Promise<unknown> = Promise.resolve();
+  let unsubscribe: (() => void) | null = null;
+  const listeners = new Set<() => void>();
+
+  const emit = () => listeners.forEach((fn) => fn());
+  const setStatus = (patch: Partial<SyncStatus>) => {
+    status = { ...status, ...patch };
+    emit();
+  };
+  const rebuild = (events: readonly GameEvent[]) => {
+    engine = createGameEngine(ctx, events);
+    view = toPublicView(engine.state, ctx);
+    setStatus({ lastSeq: engine.state.lastSeq });
+  };
+  const reload = async () => rebuild(await api.loadEvents(sessionId));
+
+  /** 서버에서 확정된 이벤트 반영: 다음 순번이면 이어 붙이고, 빠진 것이 있으면 전체를 다시 읽는다 */
+  const applyConfirmed = async (event: GameEvent | undefined) => {
+    if (!event || event.seq <= engine.state.lastSeq) return;
+    if (event.seq === engine.state.lastSeq + 1) rebuild([...engine.events, event]);
+    else await reload();
+  };
+
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  async function send(cmd: GameCommand): Promise<CommandResult> {
+    // 즉시 확인할 수 있는 규칙 위반은 서버로 보내지 않는다 (최종 판단은 서버)
+    const local = validateCommand(engine.state, cmd, ctx, Date.now());
+    if (!local.ok) return local;
+    const command = { ...cmd, commandId: cmd.commandId ?? newId() };
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try {
+        const body = await api.sendCommand({ sessionId, command });
+        if (!body.ok) {
+          if (body.code === 'CONFLICT' || body.code === 'REJECTED') await reload();
+          setStatus({ lastError: body.error });
+          return { ok: false, error: body.error };
+        }
+        await applyConfirmed(body.event);
+        setStatus({ lastError: null });
+        if (!body.event) return { ok: false, error: '서버 응답에 이벤트가 없습니다.' };
+        return { ok: true, event: body.event, duplicate: body.duplicate };
+      } catch {
+        if (attempt < retries) await wait(retryDelayMs * (attempt + 1));
+      }
+    }
+    setStatus({ lastError: '서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.' });
+    return { ok: false, error: '서버에 연결하지 못했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.' };
+  }
+
+  /** 명령을 하나씩 순서대로 처리 */
+  const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
+    setStatus({ pending: status.pending + 1 });
+    const run = queue.then(task, task);
+    queue = run.catch(() => undefined);
+    return run.finally(() => setStatus({ pending: status.pending - 1 }));
+  };
+
+  return {
+    async start() {
+      await reload();
+      unsubscribe = api.subscribeEvents(
+        sessionId,
+        (event) => void applyConfirmed(event),
+        (s) => {
+          if (s === 'reconnecting') setStatus({ connection: 'reconnecting' });
+          else {
+            setStatus({ connection: 'live' });
+            void reload(); // 재연결·초기화 후 놓친 변경 복구
+          }
+        },
+      );
+    },
+    close() {
+      unsubscribe?.();
+      listeners.clear();
+    },
+    getView: () => view,
+    getState: () => engine.state,
+    getSyncStatus: () => status,
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => { listeners.delete(fn); };
+    },
+    dispatch: (cmd) => enqueue(() => send(cmd)),
+    reset: () => enqueue(async () => {
+      const body = await api.sendReset(sessionId);
+      if (!body.ok) setStatus({ lastError: body.error });
+      await reload();
+    }),
+    skipTravel: () => api.broadcastSkip(sessionId),
+  };
+}

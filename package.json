@@ -6,13 +6,18 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "check:public-bundle": "node --experimental-strip-types --no-warnings scripts/check-public-bundle.mjs dist",
+    "build:offline": "tsc --noEmit && vite build --mode offline",
+    "check:public-bundle": "node --experimental-strip-types --no-warnings scripts/check-public-bundle.mjs dist --all",
+    "check:offline-bundle": "node --experimental-strip-types --no-warnings scripts/check-public-bundle.mjs dist",
+    "build:edge": "vite build --config vite.edge.config.ts",
+    "test:db": "bash scripts/test-db.sh",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.118.0",
     "galmuri": "^2.40.3",
     "phaser": "^3.90.0",
     "react": "^19.3.1",
