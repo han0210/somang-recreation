@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { ctx } from '../game/testFixtures';
 import type { GameEvent } from '../game/types';
-import { createSupabaseAuth, createSupabaseRepository } from './supabaseAdapters';
+import { createSupabaseAuth, createSupabaseJoinRepository, createSupabaseRepository } from './supabaseAdapters';
 
 type Result = { data: unknown; error: { message: string; code?: string } | null };
 
@@ -13,7 +13,7 @@ function fakeClient(results: { from?: Record<string, Result>; rpc?: Result; user
   const chain = (table: string) => {
     const r = results.from?.[table] ?? { data: null, error: null };
     const q: Record<string, unknown> = {};
-    for (const m of ['select', 'eq', 'order', 'range']) q[m] = (...args: unknown[]) => { calls.push(`${table}.${m}(${JSON.stringify(args)})`); return q; };
+    for (const m of ['select', 'eq', 'order', 'range', 'is', 'update', 'insert']) q[m] = (...args: unknown[]) => { calls.push(`${table}.${m}(${JSON.stringify(args)})`); return q; };
     q.maybeSingle = async () => r;
     q.then = (resolve: (v: Result) => void) => resolve(r);
     return q;
@@ -66,5 +66,25 @@ describe('createSupabaseAuth', () => {
   it('operators 테이블에 있어야 운영자', async () => {
     expect(await createSupabaseAuth(fakeClient({ from: { operators: { data: { user_id: 'u1' }, error: null } } }).client).isOperator('u1')).toBe(true);
     expect(await createSupabaseAuth(fakeClient({ from: { operators: { data: null, error: null } } }).client).isOperator('u2')).toBe(false);
+  });
+});
+
+describe('createSupabaseJoinRepository', () => {
+  it('기기 등록: 유일 제약 위반(23505)은 conflict', async () => {
+    const ok = fakeClient({ from: { participant_devices: { data: null, error: null } } });
+    expect(await createSupabaseJoinRepository(ok.client).insertDevice({ sessionId: 's', participantId: 'p1', tokenHash: 'h' })).toBe('ok');
+    expect(ok.calls.join()).toContain('participant_devices.insert');
+    const dup = fakeClient({ from: { participant_devices: { data: null, error: { code: '23505', message: 'dup' } } } });
+    expect(await createSupabaseJoinRepository(dup.client).insertDevice({ sessionId: 's', participantId: 'p1', tokenHash: 'h' })).toBe('conflict');
+  });
+  it('활성 기기 조회는 해제되지 않은 것만 (revoked_at is null)', async () => {
+    const f = fakeClient({ from: { participant_devices: { data: { session_id: 's', participant_id: 'p1', token_hash: 'h', revoked_at: null }, error: null } } });
+    expect(await createSupabaseJoinRepository(f.client).activeDeviceFor('s', 'p1')).toMatchObject({ participantId: 'p1', revokedAt: null });
+    expect(f.calls.join()).toContain('participant_devices.is(["revoked_at",null])');
+  });
+  it('운영자 해제는 활성 기기만 revoked_at을 기록하고 개수를 돌려준다', async () => {
+    const f = fakeClient({ from: { participant_devices: { data: [{ id: 'a' }], error: null } } });
+    expect(await createSupabaseRepository(f.client).revokeDevices('s', 'p1')).toBe(1);
+    expect(f.calls.join()).toMatch(/participant_devices\.update\(\[\{"revoked_at":"/);
   });
 });

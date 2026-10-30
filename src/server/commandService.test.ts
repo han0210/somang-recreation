@@ -31,8 +31,14 @@ function memoryRepo(content: GameContext | null = ctx) {
       views.push({ seq: 0, view });
       resets++;
     },
+    async revokeDevices(_id, participantId) {
+      const before = devices.size;
+      devices.delete(participantId);
+      return before - devices.size;
+    },
   };
-  return { repo, events, views, conflict: (n: number) => { injectConflicts = n; }, resets: () => resets };
+  const devices = new Set<string>();
+  return { repo, events, views, devices, conflict: (n: number) => { injectConflicts = n; }, resets: () => resets };
 }
 
 const operator = { userId: 'op-1', isOperator: true };
@@ -133,6 +139,28 @@ describe('명령 처리', () => {
     expect(JSON.stringify(views)).not.toContain('최은혜');
     await handleGameCommand({ ...operator, payload: cmd({ type: 'REVEAL_ANSWER' }), now: 2 }, repo);
     expect(views.at(-1)!.view.answer).toBe('최은혜');
+  });
+  it('운영자 정정(release): 기기 연결 해제 + 하차, 재전송은 한 번만', async () => {
+    const { repo, events, views, devices } = memoryRepo();
+    await handleGameCommand({ ...operator, payload: cmd({ type: 'BOARD', participantId: 'p2' }), now: 1 }, repo);
+    devices.add('p2');
+    const payload = { sessionId: SESSION, action: 'release', participantId: 'p2', commandId: 'rel-1' };
+    const r = await handleGameCommand({ ...operator, payload, now: 2 }, repo);
+    expect(r).toMatchObject({ status: 200, body: { ok: true, releasedDevices: 1, duplicate: false } });
+    expect(devices.has('p2')).toBe(false);
+    expect(events.at(-1)).toMatchObject({ type: 'UNBOARD', participantId: 'p2' });
+    expect(views.at(-1)!.view.participants.find((p) => p.id === 'p2')?.boarded).toBe(false);
+    const again = await handleGameCommand({ ...operator, payload, now: 3 }, repo);
+    expect(again.body).toMatchObject({ ok: true, duplicate: true });
+    expect(events.filter((e) => e.type === 'UNBOARD')).toHaveLength(1);
+  });
+  it('release: 운영자만 가능, 없는 참가자는 404, commandId 필요', async () => {
+    const { repo } = memoryRepo();
+    const payload = { sessionId: SESSION, action: 'release', participantId: 'p1', commandId: 'r' };
+    expect((await handleGameCommand({ userId: 'u-2', isOperator: false, payload, now: 1 }, repo)).status).toBe(403);
+    expect((await handleGameCommand({ userId: null, isOperator: false, payload, now: 1 }, repo)).status).toBe(401);
+    expect((await handleGameCommand({ ...operator, payload: { ...payload, participantId: 'nobody' }, now: 1 }, repo)).status).toBe(404);
+    expect((await handleGameCommand({ ...operator, payload: { ...payload, commandId: undefined }, now: 1 }, repo)).status).toBe(400);
   });
   it('초기화: 이벤트를 지우고 초기 공개 상태를 발행', async () => {
     const { repo, events, views, resets } = memoryRepo();

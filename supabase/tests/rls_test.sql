@@ -84,8 +84,38 @@ select t.expect_count('reset clears events', 'select * from public.game_events',
 select t.expect_count('reset publishes initial view', $q$select * from public.public_states where seq = 0 and view->>'phase' = 'lobby'$q$, 1);
 reset role;
 
+-- ── participant devices (QR boarding) ──
+set role anon;
+select t.expect_error('anon reads devices', 'select * from public.participant_devices', '42501');
+select t.expect_error('anon inserts device', $q$insert into public.participant_devices (session_id, participant_id, token_hash) values ('11111111-1111-1111-1111-111111111111', 'p1', repeat('a', 64))$q$, '42501');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+select t.expect_count('non-operator sees no devices', 'select * from public.participant_devices', 0);
+select t.expect_error('non-operator inserts device', $q$insert into public.participant_devices (session_id, participant_id, token_hash) values ('11111111-1111-1111-1111-111111111111', 'p1', repeat('a', 64))$q$, '42501');
+reset role;
+set role service_role;
+insert into public.participant_devices (session_id, participant_id, token_hash) values ('11111111-1111-1111-1111-111111111111', 'p1', repeat('a', 64));
+select t.expect_error('second active device rejected', $q$insert into public.participant_devices (session_id, participant_id, token_hash) values ('11111111-1111-1111-1111-111111111111', 'p1', repeat('b', 64))$q$, '23505');
+select t.expect_error('token hash format enforced', $q$insert into public.participant_devices (session_id, participant_id, token_hash) values ('11111111-1111-1111-1111-111111111111', 'p2', 'short')$q$, '23514');
+update public.participant_devices set revoked_at = now() where participant_id = 'p1';
+insert into public.participant_devices (session_id, participant_id, token_hash) values ('11111111-1111-1111-1111-111111111111', 'p1', repeat('b', 64));
+select t.expect_count('re-link after operator release', 'select * from public.participant_devices where revoked_at is null', 1);
+select t.expect_error('service role cannot delete devices', 'delete from public.participant_devices', '42501');
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+select t.expect_count('operator sees devices', 'select * from public.participant_devices', 2);
+select t.expect_error('operator cannot write devices', $q$update public.participant_devices set revoked_at = now()$q$, '42501');
+reset role;
+set role service_role;
+select public.reset_game_session('11111111-1111-1111-1111-111111111111', '{"phase":"lobby"}');
+select t.expect_count('reset clears device links', 'select * from public.participant_devices', 0);
+reset role;
+
 -- ── realtime publication ──
 select t.expect_count('realtime tables', $q$select tablename from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('public_states','game_events')$q$, 2);
 select t.expect_count('private tables not published', $q$select tablename from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('game_content','operators')$q$, 0);
+select t.expect_count('device links published for operators', $q$select tablename from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'participant_devices'$q$, 1);
 
 \echo 'ALL RLS CHECKS PASSED'

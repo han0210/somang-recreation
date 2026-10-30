@@ -16,7 +16,7 @@ import type { GameCommand, GameCommandBody, GameContext, GameEvent } from '../ga
 export interface AppendInput {
   sessionId: string;
   event: GameEvent;
-  actor: string;
+  actor: string | null; // 운영자 사용자 ID, 참가자 QR 탑승은 null
   view: PublicView;
 }
 
@@ -26,10 +26,12 @@ export interface GameRepository {
   /** 'conflict' = seq 또는 commandId 유일 제약 위반 (다른 요청이 먼저 기록함) */
   appendEvent(input: AppendInput): Promise<'ok' | 'conflict'>;
   resetSession(sessionId: string, view: PublicView): Promise<void>;
+  /** 참가자의 활성 기기 연결을 해제 (운영자 정정용). 해제한 기기 수 */
+  revokeDevices(sessionId: string, participantId: string): Promise<number>;
 }
 
 export type ServiceBody =
-  | { ok: true; seq: number; duplicate: boolean; event?: GameEvent }
+  | { ok: true; seq: number; duplicate: boolean; event?: GameEvent; releasedDevices?: number }
   | {
     ok: false;
     code: 'UNAUTHENTICATED' | 'FORBIDDEN' | 'BAD_REQUEST' | 'NOT_FOUND' | 'REJECTED' | 'CONFLICT' | 'INTERNAL';
@@ -63,7 +65,8 @@ const fail = (status: number, code: Exclude<Extract<ServiceBody, { ok: false }>[
 
 type ParsedRequest =
   | { kind: 'command'; sessionId: string; command: GameCommand }
-  | { kind: 'reset'; sessionId: string };
+  | { kind: 'reset'; sessionId: string }
+  | { kind: 'release'; sessionId: string; participantId: string; commandId: string };
 
 /** 요청 형식만 검사한다. 명령 내용의 규칙 검사는 엔진이 한다 */
 function parsePayload(payload: unknown): ParsedRequest | string {
@@ -71,6 +74,12 @@ function parsePayload(payload: unknown): ParsedRequest | string {
   const p = payload as Record<string, unknown>;
   if (typeof p.sessionId !== 'string' || !UUID.test(p.sessionId)) return '세션 ID가 올바르지 않습니다.';
   if (p.action === 'reset') return { kind: 'reset', sessionId: p.sessionId };
+  if (p.action === 'release') {
+    // 운영자 정정: 잘못 연결된 참가자 기기를 해제하고 하차 처리
+    if (typeof p.participantId !== 'string' || !p.participantId) return '참가자 ID가 필요합니다.';
+    if (typeof p.commandId !== 'string' || p.commandId.trim() === '' || p.commandId.length > 100) return '명령 ID(commandId)가 필요합니다.';
+    return { kind: 'release', sessionId: p.sessionId, participantId: p.participantId, commandId: p.commandId };
+  }
   if (p.action !== undefined && p.action !== 'command') return '알 수 없는 요청입니다.';
   const c = p.command;
   if (typeof c !== 'object' || c === null) return '명령이 없습니다.';
@@ -101,6 +110,24 @@ export async function handleGameCommand(req: CommandRequestContext, repo: GameRe
   if (parsed.kind === 'reset') {
     await repo.resetSession(parsed.sessionId, toPublicView(createInitialState(), content));
     return { status: 200, body: { ok: true, seq: 0, duplicate: false } };
+  }
+
+  if (parsed.kind === 'release') {
+    if (!content.participants.some((x) => x.id === parsed.participantId)) return fail(404, 'NOT_FOUND', '명단에 없는 참가자입니다.');
+    const released = await repo.revokeDevices(parsed.sessionId, parsed.participantId);
+    // 탑승 상태였다면 기존 엔진의 UNBOARD로 하차 (같은 commandId 재전송은 한 번만 적용)
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      const engine = createGameEngine(content, await repo.loadEvents(parsed.sessionId));
+      if (!engine.state.boarded[parsed.participantId] && !engine.state.commandIds[parsed.commandId]) {
+        return { status: 200, body: { ok: true, seq: engine.state.lastSeq, duplicate: false, releasedDevices: released } };
+      }
+      const result = engine.dispatch({ type: 'UNBOARD', participantId: parsed.participantId, commandId: parsed.commandId }, req.now);
+      if (!result.ok) return fail(422, 'REJECTED', result.error);
+      if (result.duplicate) return { status: 200, body: { ok: true, seq: result.event.seq, duplicate: true, event: result.event, releasedDevices: released } };
+      const stored = await repo.appendEvent({ sessionId: parsed.sessionId, event: result.event, actor: req.userId, view: toPublicView(engine.state, content) });
+      if (stored === 'ok') return { status: 200, body: { ok: true, seq: result.event.seq, duplicate: false, event: result.event, releasedDevices: released } };
+    }
+    return fail(409, 'CONFLICT', '다른 명령과 동시에 처리되어 저장하지 못했습니다. 다시 시도해 주세요.');
   }
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {

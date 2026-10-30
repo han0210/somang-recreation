@@ -22,6 +22,7 @@ function fakeServer() {
       return 'ok';
     },
     async resetSession() { events.length = 0; },
+    async revokeDevices() { return 0; },
   };
   const listeners = new Set<(e: GameEvent) => void>();
   let statusFn: ((s: 'live' | 'reconnecting' | 'reset') => void) | null = null;

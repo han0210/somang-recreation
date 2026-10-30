@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { PublicView } from '../game/publicView';
 import type { GameContext, GameEvent } from '../game/types';
 import type { AppendInput, GameRepository } from './commandService';
+import type { DeviceRow, JoinRepository } from './participantJoin';
 
 const UNIQUE_VIOLATION = '23505';
 const MAX_EVENTS = 10_000;
@@ -65,6 +66,48 @@ export function createSupabaseRepository(client: SupabaseClient): GameRepository
     async resetSession(sessionId: string, view: PublicView) {
       const { error } = await client.rpc('reset_game_session', { p_session: sessionId, p_view: view });
       if (error) throw dbError('resetSession', error);
+    },
+    async revokeDevices(sessionId: string, participantId: string) {
+      const { data, error } = await client.from('participant_devices')
+        .update({ revoked_at: new Date().toISOString() })
+        .eq('session_id', sessionId).eq('participant_id', participantId).is('revoked_at', null)
+        .select('id');
+      if (error) throw dbError('revokeDevices', error);
+      return (data ?? []).length;
+    },
+  };
+}
+
+type DeviceDbRow = { session_id: string; participant_id: string; token_hash: string; revoked_at: string | null };
+const toDevice = (r: DeviceDbRow): DeviceRow =>
+  ({ sessionId: r.session_id, participantId: r.participant_id, tokenHash: r.token_hash, revokedAt: r.revoked_at });
+const DEVICE_COLUMNS = 'session_id, participant_id, token_hash, revoked_at';
+
+/** participant-join 함수용 저장소 (서비스 롤). 게임 기록·콘텐츠는 game-command와 같은 구현을 쓴다 */
+export function createSupabaseJoinRepository(client: SupabaseClient): JoinRepository {
+  const game = createSupabaseRepository(client);
+  return {
+    loadContent: game.loadContent,
+    loadEvents: game.loadEvents,
+    appendEvent: game.appendEvent,
+    async findDeviceByHash(sessionId, tokenHash) {
+      const { data, error } = await client.from('participant_devices').select(DEVICE_COLUMNS)
+        .eq('session_id', sessionId).eq('token_hash', tokenHash).is('revoked_at', null).maybeSingle();
+      if (error) throw dbError('findDevice', error);
+      return data ? toDevice(data as DeviceDbRow) : null;
+    },
+    async activeDeviceFor(sessionId, participantId) {
+      const { data, error } = await client.from('participant_devices').select(DEVICE_COLUMNS)
+        .eq('session_id', sessionId).eq('participant_id', participantId).is('revoked_at', null).maybeSingle();
+      if (error) throw dbError('activeDevice', error);
+      return data ? toDevice(data as DeviceDbRow) : null;
+    },
+    async insertDevice({ sessionId, participantId, tokenHash }) {
+      const { error } = await client.from('participant_devices')
+        .insert({ session_id: sessionId, participant_id: participantId, token_hash: tokenHash });
+      if (!error) return 'ok';
+      if (error.code === UNIQUE_VIOLATION) return 'conflict';
+      throw dbError('insertDevice', error);
     },
   };
 }
