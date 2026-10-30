@@ -7,7 +7,7 @@
 **Rendering:** Strictly 2D  
 **Status:** ✅ Confirmed
 
-The art direction should create an original, recognizable visual identity for Somang Salvation Train.
+The art direction should create an original, recognizable visual identity for Patience of hope.
 
 The reference game is a quality benchmark, not a source of reusable characters, environments, sprites, or UI designs.
 

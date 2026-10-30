@@ -1,6 +1,6 @@
 # Documentation Index
 
-This directory contains the product, visual, technical, and operational specifications for Somang Salvation Train (소망부 구원열차).
+This directory contains the product, visual, technical, and operational specifications for **Patience of hope** (소망으로 이어지는 우리의 여정).
 
 ## Document Structure
 
@@ -62,7 +62,11 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 
 ## Confirmed Product Decisions
 
-- Project name: Somang Salvation Train / 소망부 구원열차.
+- Official title (approved 2026-10-30, final): **Patience of hope** — exact spelling, lowercase "hope".
+- Official Korean subtitle: **소망으로 이어지는 우리의 여정** — exact wording, never paraphrased.
+- Title hierarchy on major screens: English title first (primary, warm gold), Korean subtitle directly below (smaller). Small functional screens may show "Patience of hope" alone. Source of truth in code: `src/shared/branding.ts`.
+- Previous working title: 소망부 구원열차 (Somang Salvation Train). It is no longer the game title. "구원열차" may still name the train inside the story.
+- The repository, Vercel project, Supabase project, routes, APIs, and environment variables keep their existing names.
 - The application is a pure 2D pixel-art quiz adventure.
 - The main transportation concept is a train rather than a bus.
 - The train travels from left to right, and the locomotive faces right.

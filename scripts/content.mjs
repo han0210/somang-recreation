@@ -40,7 +40,7 @@ if (command === 'template') {
     for (const e of report.errors) console.error(`오류: ${e}`);
     process.exit(1);
   }
-  const title = titleArg ?? (source === '--demo' ? '리허설(데모 데이터)' : '소망부 구원열차');
+  const title = titleArg ?? (source === '--demo' ? '리허설(데모 데이터)' : 'Patience of hope');
   const sessionId = randomUUID();
   ensurePrivateDir();
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-');

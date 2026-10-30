@@ -11,6 +11,8 @@ import { drawBoss } from '../art/sprites';
 import type { PublicView } from '../game/publicView';
 import { loadFonts } from '../shared/fonts';
 import type { ViewSource } from '../shared/gameStore';
+import { GAME_TITLE } from '../shared/branding';
+import { GameTitle } from '../shared/GameTitle';
 import { JoinQr } from '../shared/JoinQr';
 import { PixelAvatar } from '../shared/PixelAvatar';
 import { DEFAULT_THEME_BY_STAGE, type ThemeKey } from '../art/themes';
@@ -133,7 +135,7 @@ function LobbyPanel({ view }: { view: PublicView }) {
       <div className="panel lobby-qr">
         <JoinQr />
         <div>
-          <h1 className="title">소망부 구원열차</h1>
+          <GameTitle variant="panel" />
           <p className="big">QR을 찍고 이름을 입력한 뒤<br />가운데 포털에서 <b>입장하기</b>!</p>
         </div>
       </div>
@@ -157,6 +159,7 @@ function TravelBanner({ info }: { info: TravelInfo }) {
   if (info.stageChanged && info.stage) {
     return (
       <div className="stage-card">
+        <div className="stage-brand" lang="en">{GAME_TITLE}</div>
         <div className="stage-no">STAGE {info.stage.id}</div>
         <div className="stage-title">{info.stage.title}</div>
         <div className="stage-sub">{info.stage.subtitle}</div>
@@ -256,6 +259,7 @@ function FinalRanking({ view }: { view: PublicView }) {
           <li key={p.id}><b>{p.rank}</b> {p.name} <span className="muted">Lv.{p.level}</span></li>
         ))}
       </ol>
+      <div className="final-brand"><GameTitle variant="inline" as="div" /></div>
     </div>
   );
 }

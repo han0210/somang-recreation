@@ -5,6 +5,7 @@
  * 3) 활성 세션과 비공개 콘텐츠를 RLS 권한으로 읽기 → 이 시점에만 정답이 브라우저에 들어온다
  * 4) RemoteHostStore로 명령을 Edge Function에 보낸다
  */
+import { GameTitle } from '../shared/GameTitle';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { type FormEvent, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { GameContext } from '../game/types';
@@ -95,7 +96,8 @@ function LoginForm({ client }: { client: SupabaseClient }) {
 
   return (
     <form className="operator-login" onSubmit={submit}>
-      <h1>소망부 구원열차 · 운영자 로그인</h1>
+      <GameTitle variant="panel" />
+      <h2>운영자 로그인</h2>
       <label>이메일<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
       <label>비밀번호<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
       <button className="primary" type="submit" disabled={busy}>{busy ? '확인 중…' : '로그인'}</button>

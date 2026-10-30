@@ -1,5 +1,7 @@
 # Final Lobby and Game Flow — Approved Specification, Audit, and Plan
 
+Game: **Patience of hope** — 소망으로 이어지는 우리의 여정 (official title since 2026-10-30; "구원열차" below is the in-story train).
+
 Owner decision received 2026-10-30. It supersedes earlier lobby and flow notes where they conflict (bus lobby, manual stage departure, boarding on name confirmation, automatic token resume). Stage 1, Stage 2, and Stage 3 rules are unchanged.
 
 ## 1. Approved interaction model

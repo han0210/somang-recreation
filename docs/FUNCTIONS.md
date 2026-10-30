@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-This document defines the required application behavior for Somang Salvation Train.
+This document defines the required application behavior for Patience of hope.
 
 Feature status indicates product approval, not implementation completion.
 

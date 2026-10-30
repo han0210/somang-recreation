@@ -1,6 +1,6 @@
 # Design References
 
-Approved visual references for Somang Salvation Train. These files are design documentation, not game assets.
+Approved visual references for Patience of hope. These files are design documentation, not game assets.
 
 - `stage1/stage1-approved.png` — Stage 1 approved reference
 - `stage2/stage2-approved.png` — Stage 2 approved reference

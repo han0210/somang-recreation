@@ -15,6 +15,7 @@ import { createPublicSource, type PublicStateSource } from '../sync/publicChanne
 import { createRealtimePublicTransport } from '../sync/realtimePublicTransport';
 import { getSupabase } from '../sync/supabaseClient';
 import { createSupabasePublicApi } from '../sync/supabasePublicApi';
+import { GameTitle } from '../shared/GameTitle';
 import { CharacterPreview } from './CharacterPreview';
 import { createJoinController, type JoinController } from './joinController';
 import { keyboardOpen, type Orientation, resolveOrientation } from './orientation';
@@ -66,7 +67,7 @@ export function JoinApp() {
       {/* 세로일 때 안내. 아래 화면은 그대로 두어(숨기기만) 입력한 이름·상태가 유지된다 */}
       {orientation === 'portrait' && <RotateGuide />}
       <div className="join-landscape" aria-hidden={orientation === 'portrait'}>
-        {boot.kind === 'loading' && <Panel><p className="join-muted">불러오는 중…</p></Panel>}
+        {boot.kind === 'loading' && <Panel><GameTitle variant="panel" as="div" /><p className="join-muted">불러오는 중…</p></Panel>}
         {boot.kind === 'error' && <Panel><p className="join-message">{boot.message}</p></Panel>}
         {boot.kind === 'ready' && <JoinFlow controller={boot.controller} source={boot.source} connect={boot.connect} />}
       </div>
@@ -77,6 +78,7 @@ export function JoinApp() {
 function RotateGuide() {
   return (
     <section className="rotate-guide" role="alert">
+      <GameTitle variant="panel" as="div" />
       <p className="welcome">{WELCOME}</p>
       <div className="rotate-icon" aria-hidden="true"><span /></div>
       <p className="rotate-title">{ROTATE}</p>
@@ -124,6 +126,7 @@ function JoinFlow({ controller, source, connect }: { controller: JoinController;
       return (
         <Panel wide>
           <div className="welcome-col">
+            <GameTitle variant="panel" as="div" />
             <p className="welcome">{WELCOME}</p>
             <p className="welcome-sub">{ROTATE_SUB}</p>
           </div>

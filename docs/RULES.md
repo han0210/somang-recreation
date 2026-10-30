@@ -2,7 +2,7 @@
 
 ## 1. Purpose
 
-This document defines the official gameplay rules for Somang Salvation Train.
+This document defines the official gameplay rules for Patience of hope.
 
 It serves as the primary source of truth for scoring, leveling, quiz progression, participant eligibility, and game completion.
 

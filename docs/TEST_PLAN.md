@@ -2,7 +2,7 @@
 
 ## 1. Testing Objective
 
-Verify that Somang Salvation Train operates reliably during a live event with 10–20 participants.
+Verify that Patience of hope operates reliably during a live event with 10–20 participants.
 
 Testing must prioritize scoring correctness, operator control, identity matching, synchronization, and recovery.
 

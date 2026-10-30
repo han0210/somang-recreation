@@ -4,6 +4,7 @@
  * 예전 주소 #/host, #/projector는 새 페이지로 이동시킨다.
  * 라우터 라이브러리 없이 해시만 쓰는 이유: 정적 호스팅/로컬 파일 어디서든 새로고침해도 동작하도록.
  */
+import { GAME_TITLE } from './shared/branding';
 import { useEffect, useMemo, useState } from 'react';
 import type { ThemeKey } from './art/themes';
 import { GAME_CONTEXT } from './data';
@@ -45,8 +46,8 @@ function DemoPage() {
 function Menu() {
   return (
     <div className="menu">
-      <h1>소망부 픽셀 어드벤처</h1>
-      <a href="#/train">소망부 구원열차 시안</a>
+      <h1>{GAME_TITLE} · 개발 메뉴</h1>
+      <a href="#/train">구원열차(열차) 시안</a>
       <a href="#/design2">STAGE 1 디자인 시안 v2</a>
       <a href="#/design">디자인 데모 (배경·효과 비교)</a>
       <a href="#/demo">한 화면 데모 (프로젝터 + 진행자)</a>

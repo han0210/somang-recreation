@@ -2,8 +2,9 @@
 
 ## 1. Game Identity
 
-**Title:** Somang Salvation Train  
-**Korean Title:** 소망부 구원열차  
+**Title:** Patience of hope  
+**Korean Subtitle:** 소망으로 이어지는 우리의 여정  
+**Previous working title:** 소망부 구원열차 (Somang Salvation Train). "구원열차" remains the in-story name of the train only.  
 **Genre:** Live Quiz RPG / 2D Pixel Adventure  
 **Players:** 10–20  
 **Estimated Session:** 35–45 minutes  
@@ -14,7 +15,7 @@
 
 ## 2. Game Vision
 
-Somang Salvation Train is a group experience in which members travel together through themed locations aboard a shared pixel-art train.
+Patience of hope is a group experience in which members travel together through themed locations aboard a shared pixel-art train.
 
 Each participant has a personalized character based on their appearance.
 

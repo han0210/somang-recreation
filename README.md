@@ -1,10 +1,12 @@
-# Somang Salvation Train
+# Patience of hope
+
+소망으로 이어지는 우리의 여정
 
 A multiplayer, quiz-driven, 2D pixel-art adventure designed for the Somang youth department's final fellowship gathering.
 
 ## Project Overview
 
-Somang Salvation Train is a shared-screen quiz RPG where participants join through their smartphones, board a personalized pixel-art train, and earn experience points by answering questions during a live event.
+Patience of hope is a shared-screen quiz RPG where participants join through their smartphones, board a personalized pixel-art train, and earn experience points by answering questions during a live event.
 
 The game is controlled by a host. Participants do not directly control their characters or submit quiz answers through their phones.
 

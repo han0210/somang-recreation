@@ -2,7 +2,7 @@
 
 ## 1. Technology Objectives
 
-Somang Salvation Train is a real-time, operator-controlled, multiplayer web experience.
+Patience of hope is a real-time, operator-controlled, multiplayer web experience.
 
 The technical architecture must prioritize:
 

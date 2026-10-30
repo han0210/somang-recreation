@@ -2,7 +2,7 @@
 
 ## Project
 
-Somang Salvation Train — a 2D pixel-art, operator-controlled quiz RPG for the Somang youth department.
+Patience of hope — a 2D pixel-art, operator-controlled quiz RPG for the Somang youth department.
 
 ## 1. Role
 

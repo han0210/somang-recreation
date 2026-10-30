@@ -4,6 +4,7 @@
  * 버튼 비활성화는 편의일 뿐이며, 잘못된 명령이 들어와도 엔진이 거부한다.
  * 저장소는 로컬(즉시 처리) 또는 서버(Edge Function 왕복) 모드일 수 있어 결과를 await한다.
  */
+import { GAME_TITLE } from '../shared/branding';
 import { useState, useSyncExternalStore } from 'react';
 import { currentQuestion, isAnswerRevealed, nextStageId, validateCommand } from '../game/engine';
 import type { GameCommand, GameContext } from '../game/types';
@@ -48,7 +49,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
     <div className={`host ${compact ? 'compact' : ''}`}>
       <header className="host-header">
         <div>
-          <strong>진행자 화면</strong>
+          <strong><span lang="en">{GAME_TITLE}</span> · 진행자 화면</strong>
           <span className="host-phase">
             {view.phase === 'lobby' && '로비 (입장 대기)'}
             {view.phase === 'playing' && `STAGE ${view.stage?.id} ${view.stage?.title} · ${view.questionIndex + 1}/${view.totalQuestions}`}

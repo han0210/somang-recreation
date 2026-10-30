@@ -64,7 +64,7 @@ Lobby movement uses Realtime Broadcast on public channels `lobby-in:<session>` a
 ```bash
 npm run content:template                    # private/content.json (demo data as a template)
 # edit private/content.json with the real roster, questions, and answers
-npm run content:sql -- private/content.json "Somang Salvation Train"
+npm run content:sql -- private/content.json "Patience of hope"
 ```
 
 - Run the generated `private/seed-*.sql` once in the SQL Editor. It deactivates the previous session, then creates a new active session, its private content, and an answer-free initial public state.

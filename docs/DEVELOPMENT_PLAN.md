@@ -2,7 +2,7 @@
 
 ## 1. Development Strategy
 
-Build Somang Salvation Train incrementally.
+Build Patience of hope incrementally.
 
 Do not implement all visual, multiplayer, and gameplay features simultaneously.
 

@@ -9,6 +9,7 @@ import { createRealtimePublicTransport } from '../sync/realtimePublicTransport';
 import { getSupabase } from '../sync/supabaseClient';
 import { createSupabasePublicApi } from '../sync/supabasePublicApi';
 import { rosterKey } from './rosterKey';
+import { GameTitle } from '../shared/GameTitle';
 import { createLobbyHub, type LobbyHub } from '../lobby/lobbySync';
 import { connectLobbyHub } from '../lobby/supabaseLobby';
 
@@ -61,7 +62,7 @@ export function DisplayApp() {
       s.close();
     };
   }, []);
-  if (!source) return <div className="display-waiting">공개 화면을 준비하는 중…</div>;
+  if (!source) return <TitleScreen status="공개 화면을 준비하는 중…" />;
   return <DisplayScreen source={source} />;
 }
 
@@ -74,10 +75,20 @@ function DisplayScreen({ source }: { source: PublicStateSource }) {
   return (
     <>
       <ProjectorScreen key={roster} source={source} lobby={lobby} />
-      {!received && <div className="display-waiting">운영자 화면 연결을 기다리는 중…</div>}
+      {!received && <TitleScreen status="운영자 화면 연결을 기다리는 중…" />}
       <button className="fullscreen-btn" onClick={() => void document.documentElement.requestFullscreen?.()}>
         전체화면
       </button>
     </>
+  );
+}
+
+/** 시작·연결 대기 화면: 공식 제목과 부제 (프로젝터 1920 × 1080 기준) */
+function TitleScreen({ status }: { status: string }) {
+  return (
+    <div className="title-screen">
+      <GameTitle variant="hero" />
+      <p className="title-screen-status">{status}</p>
+    </div>
   );
 }

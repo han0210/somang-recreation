@@ -1,5 +1,5 @@
 /**
- * 소망부 구원열차 데모 (#/train) — 버스안과 비교하기 위한 열차안 시안.
+ * 구원열차(열차) 데모 (#/train) — 버스안과 비교하기 위한 열차안 시안.
  * 게임 엔진·UI 조각은 디자인 시안 v2와 공유하고, 씬만 열차용(SceneTrain)으로 바꿨다.
  */
 import Phaser from 'phaser';
@@ -38,7 +38,7 @@ export function TrainDemo() {
         <TrainScreen key={count} store={store} layout={layout} cast={cast} nameMode={nameMode} camera={camera} />
       </div>
       <aside className="design-panel">
-        <h1>소망부 구원열차 시안</h1>
+        <h1>구원열차(열차) 시안</h1>
         <p className="hint">기관차 1량 + 객차 {layout.cars}량 (객차당 5명). 1920×1080 기준 실제 화면이며 기록은 저장되지 않습니다.</p>
         <section>
           <h2>탑승 인원</h2>

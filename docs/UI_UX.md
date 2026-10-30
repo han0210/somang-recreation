@@ -2,7 +2,7 @@
 
 ## 1. Experience Goals
 
-Somang Salvation Train has three user interfaces:
+Patience of hope has three user interfaces:
 
 - Participant mobile interface
 - Operator dashboard
@@ -36,7 +36,7 @@ Display:
 
 Suggested copy:
 
-"Welcome to Somang Salvation Train. Enter your name to find your character."
+"소망부 레크리에이션에 오신 걸 환영합니다!" (exact text, see `LOBBY_GAME_FLOW.md` 1.3), shown below the title "Patience of hope" and subtitle "소망으로 이어지는 우리의 여정".
 
 ### Screen P-02 — Character Confirmation
 
@@ -312,7 +312,7 @@ Approved references: `design-references/stage1/stage1-approved.png` and `design-
 
 Composition (left to right): Brothers column · crossword area · Sisters column.
 
-- Top HUD: title plate "소망부 구원열차", stage plate "STAGE 1 · 기도의 숲", progress (revealed entries / total entries, with bar), informational timer.
+- Top HUD: title plate "Patience of hope", stage plate "STAGE 1 · 기도의 숲", progress (revealed entries / total entries, with bar), informational timer.
 - Clue card above the board: entry label (for example "가로 3번") and clue text. Empty-state text while no entry is selected.
 - Crossword board: numbered cells, blocked cells, selected-entry highlight, revealed letters that stay visible.
 - Bottom strip: replaces the mockup's answer-input bar with a non-interactive status strip (🟡 proposal: selected entry, or "정답!" after confirmation). No input fields or buttons.
