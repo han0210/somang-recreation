@@ -1,28 +1,32 @@
 # Lobby Asset Contract and Manifest — Patience of hope
 
-Status (2026-10-30, later): **experiment — Claude-made lobby art implemented for review.** The owner supplied the approved lobby reference (`design-references/lobby/lobby-approved.png`) and asked Claude to create and integrate the art. The result is pending visual approval; GPT-made assets can still replace any layer below.
+Status (2026-10-30, final): **approved Codex assets integrated** from `public/assets/lobby/` (see its README). The earlier Claude-drawn experiment art was removed from the code (recoverable from commit `a1e4ae0`).
 
-## 0. Experiment result: implemented art layers
+## 0. Integration
 
-All art is original pixel art drawn in code at 960 × 540 (2× on the projector). Nothing is cropped or traced from the reference image, and no image-generation tool was used.
-
-| Layer | File | Notes |
+| Asset | Size | Used as |
 |---|---|---|
-| Station background (sky, clouds, hills, castle with waterfall, village, aqueduct arcade, trees, station canopy and sign, parked carriage, fence, lamp posts, portal arch with vines, cross and sign, lit walkway, arched bridge with river) | `src/lobby/art/stationScene.ts` | One static layer; sign text in the pixel font |
-| Portal swirl (12 frames), lamp/cross/portal glow, waterfall and river shimmer | `src/lobby/art/stationEffects.ts` | Animated every frame |
-| Characters 32 × 48, 6 frames (idle, blink, 4-step walk) from each participant's `AvatarSpec` | `src/lobby/art/chibiWalker.ts` | Right-facing, mirrored for left; no back view |
-| UI frames (wood, dark, parchment, QR) and icons (train, people, phone, station, forest, library, cave) | `src/lobby/art/uiArt.ts` | 9-slice via CSS `border-image` |
-| Projector HUD: title plate, entry counter, centred QR panel, guide, journey map | `src/projector/LobbyHud.tsx` | Independent components; QR from the existing generator |
+| `background/night-station-background.png` | 1672 × 941, opaque | Layer 1, full canvas |
+| `train/salvation-train.png` | 2172 × 724 | Layer 2, scale 0.49, right side (text "구원열차" drawn by the app) |
+| `terrain/station-platform-layer.png` | 1672 × 941 | Layer 3, full canvas; walk line y 630 (platform top y 623) |
+| `decor/station-decorations-sheet.png` | 1536 × 1024 | Lamps (row ends), 소망역 sign (text by the app), planters, two vines. Window unused |
+| `portal/central-portal.png` | 1536 × 1024 | Layer 5, centred on the server portal x (836 = 480 × K), scale 0.4; "입장하기" drawn by the app |
+| `ui/lobby-ui-frames-sheet.png` | 1536 × 1024 | Title, counter, guide, journey map, map title, QR panel (9-slice), speech bubble |
+| `preview/lobby-approved-preview.png` | 1672 × 941 | Comparison only; never loaded at runtime |
 
-Known differences from the reference: characters are about 75% of the reference size so that 20 fit (the reference shows 10); the reference's decorative speech bubbles are omitted; the reference title plate shows the old title and was rebuilt with "Patience of hope".
+- Code: `src/lobby/assets/lobbyArt.ts` (loading, crop bounds, placement), `src/lobby/lobbyRenderer.ts` (layer order), `src/projector/LobbyHud.tsx` (UI frames).
+- The canvas renders at the asset resolution 1672 × 941 and is scaled to the screen with nearest-neighbour. Game coordinates (960 × 540) map to asset pixels × K (1.7417).
+- In-memory processing only (source files untouched): alpha ≥ 230 → 255 and ≤ 20 → 0, because "opaque" pixels in the files are alpha 240–254 and edges carry a faint alpha 1–15 haze. Sheets are cropped by measured bounds. Large sprites are pre-scaled once with high-quality smoothing.
+- Characters: no character asset was supplied; the existing in-game 32 × 48 sprites are drawn at exactly 2×.
 
-The current lobby drawing (procedural station, portal, lanterns, legs added to the bust avatar, CSS panels and text title) was **rejected**. It stays only as a technical placeholder for testing movement and synchronization. It is not a design proposal and must not be shown as finished work.
+Missing assets for full parity with the preview:
 
-Responsibilities:
+- Participant character sprites.
+- Journey-map icons (train, forest, library, cave).
+- Phone graphic for the guide panel.
+- People icon for the counter.
 
-- GPT and the project owner own all artwork and visual approval.
-- Code owns loading, layering, animation timing, scaling, movement, synchronization, and the server-side portal entry.
-- Code may resize, crop, convert, and atlas-pack approved files without changing their look.
+These areas show text only. Weight: about 9.6 MB of PNG is downloaded by each phone; converting to WebP would reduce this.
 
 ## 1. What stays and what is replaced
 

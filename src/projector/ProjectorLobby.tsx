@@ -9,6 +9,7 @@ import type { PublicView } from '../game/publicView';
 import { PORTAL_X, WORLD_H, WORLD_W } from '../lobby/geometry';
 import { createLobbyRenderer, ENTER_FX_MS, type EnteringActor, type LobbyActor } from '../lobby/lobbyRenderer';
 import type { LobbyPosition } from '../lobby/lobbySync';
+import { loadLobbyArt } from '../lobby/assets/lobbyArt';
 import { loadFonts } from '../shared/fonts';
 
 export interface LobbyFeed {
@@ -43,9 +44,9 @@ export function ProjectorLobby({ view, feed }: { view: PublicView; feed: LobbyFe
   useEffect(() => {
     let stopped = false;
     let raf = 0;
-    void loadFonts().then(() => {
+    void Promise.all([loadFonts(), loadLobbyArt()]).then(([, art]) => {
       if (stopped || !canvasRef.current) return;
-      const renderer = createLobbyRenderer(canvasRef.current);
+      const renderer = createLobbyRenderer(canvasRef.current, art);
       let prevBoarded: Set<string> | null = null;
       const lastX = new Map<string, number>();
       let entering: EnteringActor[] = [];
@@ -69,9 +70,9 @@ export function ProjectorLobby({ view, feed }: { view: PublicView; feed: LobbyFe
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
-    });
+    }, (err: unknown) => console.error('[display] 로비 그림을 불러오지 못했습니다 (게임 진행에는 영향 없음)', err));
     return () => { stopped = true; cancelAnimationFrame(raf); };
   }, []);
 
-  return <canvas ref={canvasRef} className="projector-lobby" width={WORLD_W} height={WORLD_H} />;
+  return <canvas ref={canvasRef} className="projector-lobby" width={1672} height={941} />;
 }

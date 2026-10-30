@@ -7,8 +7,6 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PublicView } from '../game/publicView';
 import { ENTER_FX_MS } from '../lobby/lobbyRenderer';
-import { drawStationCanvas } from '../lobby/art/stationScene';
-import { FONT } from '../shared/fonts';
 import type { LobbyPlayer } from '../lobby/lobbySync';
 import { connectPhoneLobby } from '../lobby/supabaseLobby';
 import { loadFonts } from '../shared/fonts';
@@ -16,21 +14,15 @@ import { createPublicSource, type PublicStateSource } from '../sync/publicChanne
 import { createRealtimePublicTransport } from '../sync/realtimePublicTransport';
 import { getSupabase } from '../sync/supabaseClient';
 import { createSupabasePublicApi } from '../sync/supabasePublicApi';
-import { artUrl, darkPanel, parchmentPanel, woodPanel } from '../lobby/art/uiArt';
+import { frameUrls, loadLobbyArt } from '../lobby/assets/lobbyArt';
+import { installFrameVars } from '../lobby/assets/useLobbyFrames';
+import { createLobbyRenderer } from '../lobby/lobbyRenderer';
 import { GameTitle } from '../shared/GameTitle';
 import { CharacterPreview } from './CharacterPreview';
 import { createJoinController, type JoinController } from './joinController';
 import { keyboardOpen, type Orientation, resolveOrientation } from './orientation';
 import { type LobbyConnector, PhoneLobby } from './PhoneLobby';
 import { browserTokenStore, createSupabaseJoinInvoke } from './supabaseJoin';
-
-/** 픽셀 테두리 그림(9-slice)을 CSS 변수로 등록: 패널·버튼이 같은 나무 간판 디자인을 쓴다 */
-function installPixelFrames() {
-  const root = document.documentElement.style;
-  root.setProperty('--px-wood', `url(${artUrl('wood', woodPanel)})`);
-  root.setProperty('--px-dark', `url(${artUrl('dark', darkPanel)})`);
-  root.setProperty('--px-parch', `url(${artUrl('parch', parchmentPanel)})`);
-}
 
 export const WELCOME = '소망부 레크리에이션에 오신 걸 환영합니다!';
 export const ROTATE = '휴대폰을 가로로 전환해주세요.';
@@ -48,7 +40,7 @@ export function JoinApp() {
 
   useEffect(() => {
     void loadFonts();
-    installPixelFrames();
+    void loadLobbyArt().then((art) => installFrameVars(frameUrls(art)), (err: unknown) => console.error('[join] UI 틀을 불러오지 못했습니다', err));
     const client = getSupabase();
     if (!client) {
       setBoot({ kind: 'error', message: '서버가 설정되지 않았습니다. 운영자에게 알려 주세요.' });
@@ -240,17 +232,18 @@ function EnteredPanel({ name, started, delayMs }: { name: string; started: boole
   );
 }
 
-/** 등록 화면 뒤 배경: 로비와 같은 기차역 그림 (정적, 폰트 로드 후 한 번 그림) */
+/** 등록 화면 뒤 배경: 승인 로비 에셋을 캐릭터 없이 한 번 그림 */
 function SceneBackdrop() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let cancelled = false;
-    void loadFonts().then(() => {
+    void Promise.all([loadFonts(), loadLobbyArt()]).then(([, art]) => {
       if (cancelled || !ref.current) return;
-      const canvas = drawStationCanvas(FONT.base);
+      const canvas = document.createElement('canvas');
       canvas.className = 'join-backdrop-canvas';
+      createLobbyRenderer(canvas, art).draw({ now: 0, actors: [] }, { left: 0, top: 0, viewW: 960, viewH: 540 });
       ref.current.replaceChildren(canvas);
-    });
+    }, () => { /* 배경 없이도 등록은 가능 */ });
     return () => { cancelled = true; };
   }, []);
   return <div ref={ref} className="join-backdrop" aria-hidden="true" />;

@@ -13,6 +13,7 @@ import { createLobbyRenderer, ENTER_FX_MS, type EnteringActor, type LobbyActor, 
 import { createLobbyMirror, createLobbyPlayer, type LobbyPlayer } from '../lobby/lobbySync';
 import type { PhoneLobbyLink } from '../lobby/supabaseLobby';
 import type { SnapshotMessage } from '../lobby/lobbySync';
+import { loadLobbyArt } from '../lobby/assets/lobbyArt';
 import { loadFonts } from '../shared/fonts';
 
 export interface LobbyConnector {
@@ -70,10 +71,10 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
     window.addEventListener('pagehide', leave);
     window.addEventListener('blur', onBlur);
 
-    void loadFonts().then(() => {
+    void Promise.all([loadFonts(), loadLobbyArt()]).then(([, art]) => {
       if (stopped || !canvasRef.current) return;
       const canvas = canvasRef.current;
-      const renderer = createLobbyRenderer(canvas);
+      const renderer = createLobbyRenderer(canvas, art);
       const loop = () => {
         if (stopped) return;
         const now = Date.now();
@@ -99,7 +100,7 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
-    });
+    }, (err: unknown) => console.error('[join] 로비 그림을 불러오지 못했습니다', err));
     return () => {
       stopped = true;
       cancelAnimationFrame(raf);

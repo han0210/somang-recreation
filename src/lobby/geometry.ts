@@ -7,7 +7,7 @@
 export const WORLD_W = 960;
 export const WORLD_H = 540;
 /** 캐릭터 발이 닿는 바닥 높이 */
-export const GROUND_Y = 370;
+export const GROUND_Y = 362; // 에셋 지형 윗면(1672×941 기준 y 623) 바로 아래 = 630 / K
 export const PORTAL_X = WORLD_W / 2;
 /** 휴대폰에서 입장 버튼이 켜지는 거리 (캐릭터 중심 ↔ 포털 중심) */
 export const PORTAL_RANGE = 54;
@@ -29,6 +29,6 @@ export const nearPortal = (x: number, range = PORTAL_RANGE) => Math.abs(x - PORT
 export function spawnX(seat: number): number {
   const lane = seat % 10; // 한쪽에 10자리
   const left = seat < 10; // 명단 앞 10명(공식 명단: 형제)은 포털 왼쪽, 뒤 10명(자매)은 오른쪽
-  const offset = 136 + lane * 32;
+  const offset = 124 + lane * 36;
   return clampX(left ? PORTAL_X - offset : PORTAL_X + offset);
 }
