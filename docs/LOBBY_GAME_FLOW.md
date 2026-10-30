@@ -106,7 +106,7 @@ Supabase Realtime Free plan limits: 100 messages per second for the project, cou
 
 | Phase | Scope | Exit check |
 |---|---|---|
-| A | Landscape `/join/` (welcome, rotation, name, confirm); IDENTIFIED/ENTERED split in `participant-join` (`enter` action, no `resume`); lobby motion model and Broadcast transport; phone lobby with hold controls and 입장하기; projector station lobby with portal, avatars, entry animation, count | Unit tests for the model, server, and controller; mocked browser run in portrait and landscape; then real phones after deployment |
+| A | (Visuals: placeholder only, rejected 2026-10-30; asset contract in `LOBBY_ASSETS.md`) Landscape `/join/` (welcome, rotation, name, confirm); IDENTIFIED/ENTERED split in `participant-join` (`enter` action, no `resume`); lobby motion model and Broadcast transport; phone lobby with hold controls and 입장하기; projector station lobby with portal, avatars, entry animation, count | Unit tests for the model, server, and controller; mocked browser run in portrait and landscape; then real phones after deployment |
 | B | Engine briefing sub-state, `게임 시작` command, automatic continuation; Phaser train scene replacing the bus; obstacle and briefing overlays; operator controls rearranged with recovery controls separated | Engine TDD; full flow with sample data on two browsers |
 | C | Stage 1 crossword display and operator panel; completion → path opens | Sample crossword playable; EXP and Undo regressions pass |
 | D | Stage 2 library board; completion → gate opens | Sample quiz playable |

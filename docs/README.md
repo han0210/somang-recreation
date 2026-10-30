@@ -16,6 +16,8 @@ This directory contains the product, visual, technical, and operational specific
 | DEVELOPMENT_PLAN.md | Implementation phases, dependencies, and milestones |
 | TEST_PLAN.md | Functional, integration, performance, and event-readiness testing |
 | DEPLOYMENT.md | Supabase and Vercel setup, migration, content seeding, verification |
+| LOBBY_GAME_FLOW.md | Approved lobby and game flow, audit, phased plan |
+| LOBBY_ASSETS.md | Lobby asset contract and manifest requested from the art owner |
 | TRAIN_REVIEW.md | Review report: bus concept vs Salvation Train concept (non-normative; findings and proposals only) |
 
 ## Source-of-Truth Policy
@@ -62,6 +64,7 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 
 ## Confirmed Product Decisions
 
+- Visual art is created and approved by GPT and the project owner. Code renders approved assets faithfully and never invents final artwork; temporary placeholders are for technical testing only (policy since 2026-10-30).
 - Official title (approved 2026-10-30, final): **Patience of hope** — exact spelling, lowercase "hope".
 - Official Korean subtitle: **소망으로 이어지는 우리의 여정** — exact wording, never paraphrased.
 - Title hierarchy on major screens: English title first (primary, warm gold), Korean subtitle directly below (smaller). Small functional screens may show "Patience of hope" alone. Source of truth in code: `src/shared/branding.ts`.
