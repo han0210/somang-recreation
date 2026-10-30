@@ -61,6 +61,9 @@ export function createSupabaseRemoteApi(client: SupabaseClient): RemoteApi {
     broadcastSkip(sessionId) {
       void displayChannel(sessionId).send({ type: 'broadcast', event: 'skip-travel', payload: {} });
     },
+    broadcastQr(sessionId, visible) {
+      void displayChannel(sessionId).send({ type: 'broadcast', event: 'qr', payload: { visible } });
+    },
     releaseParticipant: (sessionId, participantId, commandId) => invoke({ sessionId, action: 'release', participantId, commandId }),
     async loadDevices(sessionId) {
       const { data, error } = await client.from('participant_devices').select('participant_id, created_at')

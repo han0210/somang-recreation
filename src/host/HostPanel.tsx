@@ -36,6 +36,8 @@ export function HostPanel({ store, ctx, compact }: Props) {
 
   const nameOf = (id: string) => ctx.participants.find((p) => p.id === id)?.name ?? id;
   const recentGrants = [...state.grants].reverse().slice(0, 12);
+  // 공개 화면 QR 패널 표시 여부 (운영자 화면 기준 마지막 지시; 공개 화면은 새로 열면 기본 표시)
+  const [qrShown, setQrShown] = useState(true);
 
   const onParticipantClick = (id: string, boarded: boolean) => {
     if (view.phase === 'lobby') send(boarded ? { type: 'UNBOARD', participantId: id } : { type: 'BOARD', participantId: id });
@@ -83,6 +85,9 @@ export function HostPanel({ store, ctx, compact }: Props) {
                 if (!state.boarded[p.id]) await store.dispatch({ type: 'BOARD', participantId: p.id });
               }
             }}>전원 입장 (데모)</button>
+            <button onClick={() => { const next = !qrShown; setQrShown(next); store.setQrVisible(next); }}>
+              {qrShown ? '공개 화면 QR 숨기기' : '공개 화면 QR 보이기'}
+            </button>
             <span className="hint">참가자 카드를 누르면 입장 처리/입장 취소 (참가자는 QR → 로비 → 포털로 직접 입장)</span>
           </>
         )}

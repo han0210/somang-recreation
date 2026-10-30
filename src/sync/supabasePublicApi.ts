@@ -37,7 +37,10 @@ export function createSupabasePublicApi(client: SupabaseClient, search = window.
       try {
         const stale = client.getChannels().find((c) => c.topic === `realtime:${topic}`);
         if (stale) void client.removeChannel(stale);
-        skipChannel = client.channel(topic).on('broadcast', { event: 'skip-travel' }, () => handlers.onSkip()).subscribe();
+        skipChannel = client.channel(topic)
+          .on('broadcast', { event: 'skip-travel' }, () => handlers.onSkip())
+          .on('broadcast', { event: 'qr' }, ({ payload }) => handlers.onQr?.(!!(payload as { visible?: unknown })?.visible))
+          .subscribe();
       } catch (err) {
         console.error('[display] 연출 방송 채널을 열지 못했습니다 (공개 상태 수신은 계속됩니다).', err);
       }

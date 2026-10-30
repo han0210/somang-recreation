@@ -11,8 +11,10 @@ export function connectPublicPublisher(store: HostStore, publisher: PublicStateP
   publisher.publish(store.getView());
   const offChange = store.subscribe(() => publisher.publish(store.getView()));
   const offSkip = store.onSkipTravel(() => publisher.signal('skip-travel'));
+  const offQr = store.onQr((visible) => publisher.signal(visible ? 'qr-show' : 'qr-hide'));
   return () => {
     offChange();
     offSkip();
+    offQr();
   };
 }

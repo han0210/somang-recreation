@@ -19,7 +19,8 @@ const CHANNEL_NAME = 'somang:v2';
 type Message =
   | { type: 'events'; events: GameEvent[] }
   | { type: 'hello' }
-  | { type: 'skip-travel' };
+  | { type: 'skip-travel' }
+  | { type: 'qr'; visible: boolean };
 
 /** 화면(프로젝터)이 구독하는 읽기 전용 인터페이스 */
 export interface ViewSource {
@@ -33,6 +34,9 @@ export interface HostStore extends ViewSource {
   getEvents(): readonly GameEvent[];
   dispatch(cmd: GameCommand): CommandResult;
   skipTravel(): void;
+  setQrVisible(visible: boolean): void;
+  /** QR 표시·숨김 신호 (로컬 모드: 공개 화면 발행기로 전달) */
+  onQr(listener: (visible: boolean) => void): () => void;
   reset(): void;
   /** 이벤트 로그를 통째로 교체 (디자인 데모에서 원하는 장면을 바로 만들 때) */
   load(events: GameEvent[]): void;
@@ -94,6 +98,7 @@ export function createHostStore(ctx: GameContext, { persist = true, storageSuffi
   const channel = persist ? openChannel(CHANNEL_NAME + storageSuffix) : null;
 
   const broadcast = (msg: Message) => channel?.postMessage(msg);
+  const qrListeners = new Set<(visible: boolean) => void>();
   const commit = () => {
     view = toPublicView(engine.state, ctx);
     if (persist) writeStoredEvents(engine.events, storageKey);
@@ -129,6 +134,13 @@ export function createHostStore(ctx: GameContext, { persist = true, storageSuffi
     skipTravel() {
       skips.emit();
       broadcast({ type: 'skip-travel' });
+    },
+    setQrVisible(visible) {
+      qrListeners.forEach((fn) => fn(visible));
+    },
+    onQr(fn) {
+      qrListeners.add(fn);
+      return () => { qrListeners.delete(fn); };
     },
     reset() {
       engine = createGameEngine(ctx, []);

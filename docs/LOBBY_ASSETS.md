@@ -1,6 +1,20 @@
 # Lobby Asset Contract and Manifest — Patience of hope
 
-Status: **requested from the art owner (GPT + project owner), 2026-10-30.** No final lobby artwork exists yet.
+Status (2026-10-30, later): **experiment — Claude-made lobby art implemented for review.** The owner supplied the approved lobby reference (`design-references/lobby/lobby-approved.png`) and asked Claude to create and integrate the art. The result is pending visual approval; GPT-made assets can still replace any layer below.
+
+## 0. Experiment result: implemented art layers
+
+All art is original pixel art drawn in code at 960 × 540 (2× on the projector). Nothing is cropped or traced from the reference image, and no image-generation tool was used.
+
+| Layer | File | Notes |
+|---|---|---|
+| Station background (sky, clouds, hills, castle with waterfall, village, aqueduct arcade, trees, station canopy and sign, parked carriage, fence, lamp posts, portal arch with vines, cross and sign, lit walkway, arched bridge with river) | `src/lobby/art/stationScene.ts` | One static layer; sign text in the pixel font |
+| Portal swirl (12 frames), lamp/cross/portal glow, waterfall and river shimmer | `src/lobby/art/stationEffects.ts` | Animated every frame |
+| Characters 32 × 48, 6 frames (idle, blink, 4-step walk) from each participant's `AvatarSpec` | `src/lobby/art/chibiWalker.ts` | Right-facing, mirrored for left; no back view |
+| UI frames (wood, dark, parchment, QR) and icons (train, people, phone, station, forest, library, cave) | `src/lobby/art/uiArt.ts` | 9-slice via CSS `border-image` |
+| Projector HUD: title plate, entry counter, centred QR panel, guide, journey map | `src/projector/LobbyHud.tsx` | Independent components; QR from the existing generator |
+
+Known differences from the reference: characters are about 75% of the reference size so that 20 fit (the reference shows 10); the reference's decorative speech bubbles are omitted; the reference title plate shows the old title and was rebuilt with "Patience of hope".
 
 The current lobby drawing (procedural station, portal, lanterns, legs added to the bust avatar, CSS panels and text title) was **rejected**. It stays only as a technical placeholder for testing movement and synchronization. It is not a design proposal and must not be shown as finished work.
 

@@ -68,13 +68,19 @@ export function DisplayApp() {
 
 function DisplayScreen({ source }: { source: PublicStateSource }) {
   const lobby = useLobbyHub();
+  // 운영자가 QR 패널을 숨기면 포털이 드러난다 (화면 연출 신호, 새로 열면 기본 표시)
+  const [qrVisible, setQrVisible] = useState(true);
+  useEffect(() => source.onSignal((s) => {
+    if (s === 'qr-show') setQrVisible(true);
+    if (s === 'qr-hide') setQrVisible(false);
+  }), [source]);
   const received = useSyncExternalStore(source.subscribe, source.hasReceived);
   // 명단이 바뀌면(예: 운영자 연결 전 빈 화면 → 명단 도착) 장면을 새로 만든다
   const roster = useSyncExternalStore(source.subscribe, () => rosterKey(source.getView()));
 
   return (
     <>
-      <ProjectorScreen key={roster} source={source} lobby={lobby} />
+      <ProjectorScreen key={roster} source={source} lobby={lobby} qrVisible={qrVisible} />
       {!received && <TitleScreen status="운영자 화면 연결을 기다리는 중…" />}
       <button className="fullscreen-btn" onClick={() => void document.documentElement.requestFullscreen?.()}>
         전체화면

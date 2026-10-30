@@ -113,6 +113,7 @@ Approved references (authoritative for their stage's visual layout):
 - `design-references/stage2/stage2-approved.png` — Stage 2
 - `design-references/stage3/stage3-approved.png` — Stage 3 concept reference
 - `design-references/stage3/stage3-flow-approved.png` — Stage 3 12-step flow reference
+- `design-references/lobby/lobby-approved.png` — Lobby (projector composition; title text in it is outdated, use "Patience of hope")
 - `design-references/characters/` — approved character art only
 
 Details: `docs/ART_DIRECTION.md` section 13.

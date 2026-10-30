@@ -7,7 +7,8 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { PublicView } from '../game/publicView';
 import { ENTER_FX_MS } from '../lobby/lobbyRenderer';
-import { drawLobbyBackground } from '../lobby/lobbyScene';
+import { drawStationCanvas } from '../lobby/art/stationScene';
+import { FONT } from '../shared/fonts';
 import type { LobbyPlayer } from '../lobby/lobbySync';
 import { connectPhoneLobby } from '../lobby/supabaseLobby';
 import { loadFonts } from '../shared/fonts';
@@ -15,12 +16,21 @@ import { createPublicSource, type PublicStateSource } from '../sync/publicChanne
 import { createRealtimePublicTransport } from '../sync/realtimePublicTransport';
 import { getSupabase } from '../sync/supabaseClient';
 import { createSupabasePublicApi } from '../sync/supabasePublicApi';
+import { artUrl, darkPanel, parchmentPanel, woodPanel } from '../lobby/art/uiArt';
 import { GameTitle } from '../shared/GameTitle';
 import { CharacterPreview } from './CharacterPreview';
 import { createJoinController, type JoinController } from './joinController';
 import { keyboardOpen, type Orientation, resolveOrientation } from './orientation';
 import { type LobbyConnector, PhoneLobby } from './PhoneLobby';
 import { browserTokenStore, createSupabaseJoinInvoke } from './supabaseJoin';
+
+/** 픽셀 테두리 그림(9-slice)을 CSS 변수로 등록: 패널·버튼이 같은 나무 간판 디자인을 쓴다 */
+function installPixelFrames() {
+  const root = document.documentElement.style;
+  root.setProperty('--px-wood', `url(${artUrl('wood', woodPanel)})`);
+  root.setProperty('--px-dark', `url(${artUrl('dark', darkPanel)})`);
+  root.setProperty('--px-parch', `url(${artUrl('parch', parchmentPanel)})`);
+}
 
 export const WELCOME = '소망부 레크리에이션에 오신 걸 환영합니다!';
 export const ROTATE = '휴대폰을 가로로 전환해주세요.';
@@ -38,6 +48,7 @@ export function JoinApp() {
 
   useEffect(() => {
     void loadFonts();
+    installPixelFrames();
     const client = getSupabase();
     if (!client) {
       setBoot({ kind: 'error', message: '서버가 설정되지 않았습니다. 운영자에게 알려 주세요.' });
@@ -203,11 +214,13 @@ function JoinFlow({ controller, source, connect }: { controller: JoinController;
 function LobbyHud({ view, name }: { view: PublicView; name: string }) {
   const entered = view.participants.filter((p) => p.boarded).length;
   return (
-    <div className="lobby-hud">
-      <span className="hud-chip">{name}</span>
-      <span className="hud-chip">포털로 걸어가 <b>입장하기</b>를 눌러 주세요</span>
-      <span className="hud-chip">입장 {entered}/{view.participants.length}</span>
-    </div>
+    <>
+      <div className="lobby-hud">
+        <span className="hud-chip px-frame">{name}</span>
+        <span className="hud-chip px-frame">입장 {entered}/{view.participants.length}</span>
+      </div>
+      <div className="lobby-guide px-frame">포털로 걸어가 <b>입장하기</b>를 눌러 주세요</div>
+    </>
   );
 }
 
@@ -234,7 +247,7 @@ function SceneBackdrop() {
     let cancelled = false;
     void loadFonts().then(() => {
       if (cancelled || !ref.current) return;
-      const canvas = drawLobbyBackground();
+      const canvas = drawStationCanvas(FONT.base);
       canvas.className = 'join-backdrop-canvas';
       ref.current.replaceChildren(canvas);
     });

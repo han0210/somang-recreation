@@ -8,6 +8,9 @@ describe('로비 좌표', () => {
     expect(nearPortal(PORTAL_X + PORTAL_RANGE)).toBe(true);
     expect(nearPortal(PORTAL_X + PORTAL_RANGE + 1)).toBe(false);
   });
+  it('명단 앞 10명은 포털 왼쪽, 뒤 10명은 오른쪽에서 시작 (형제 왼쪽·자매 오른쪽)', () => {
+    for (let seat = 0; seat < 20; seat++) expect(spawnX(seat) < PORTAL_X).toBe(seat < 10);
+  });
   it('20명의 시작 위치는 모두 다르고, 포털 범위 밖, 화면 안이다', () => {
     const xs = Array.from({ length: 20 }, (_, seat) => spawnX(seat));
     expect(new Set(xs).size).toBe(20);

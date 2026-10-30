@@ -22,6 +22,7 @@ export interface RemoteApi {
   loadEvents(sessionId: string): Promise<GameEvent[]>;
   subscribeEvents(sessionId: string, onEvent: (e: GameEvent) => void, onStatus: (s: RealtimeStatus) => void): () => void;
   broadcastSkip(sessionId: string): void;
+  broadcastQr(sessionId: string, visible: boolean): void;
   /** 운영자 정정: 참가자 휴대폰 연결 해제 + 하차 (game-command release). 네트워크 오류면 throw */
   releaseParticipant(sessionId: string, participantId: string, commandId: string): Promise<ServiceBody>;
   /** QR로 연결된 휴대폰 (운영자 RLS 권한) */
@@ -196,5 +197,6 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
       await reload();
     }),
     skipTravel: () => api.broadcastSkip(sessionId),
+    setQrVisible: (visible: boolean) => api.broadcastQr(sessionId, visible),
   };
 }

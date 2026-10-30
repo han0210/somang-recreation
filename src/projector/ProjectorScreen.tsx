@@ -13,13 +13,13 @@ import { loadFonts } from '../shared/fonts';
 import type { ViewSource } from '../shared/gameStore';
 import { GAME_TITLE } from '../shared/branding';
 import { GameTitle } from '../shared/GameTitle';
-import { JoinQr } from '../shared/JoinQr';
 import { PixelAvatar } from '../shared/PixelAvatar';
 import { DEFAULT_THEME_BY_STAGE, type ThemeKey } from '../art/themes';
 import { levelProgress } from '../game/level';
 import type { PublicParticipant } from '../game/publicView';
 import type { StageId } from '../game/types';
 import { BusScene, GAME_H, GAME_W, type SceneApi, type TravelInfo } from './BusScene';
+import { LobbyHud } from './LobbyHud';
 import { type LobbyFeed, ProjectorLobby } from './ProjectorLobby';
 
 const BOSS_URL = drawBoss().toDataURL(1);
@@ -37,11 +37,13 @@ interface Props {
   showOverlay?: boolean;
   /** 로비 휴대폰 위치 (공개 화면의 허브). 없으면 로비에 캐릭터 없이 배경·포털만 */
   lobby?: LobbyFeed | null;
+  /** 로비 QR 패널 표시 (운영자가 숨기면 포털이 보인다). 기본 표시 */
+  qrVisible?: boolean;
 }
 
 const defaultThemeFor = (stage: StageId) => DEFAULT_THEME_BY_STAGE[stage];
 
-export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCards = false, onSceneReady, showOverlay = true, lobby = null }: Props) {
+export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCards = false, onSceneReady, showOverlay = true, lobby = null, qrVisible = true }: Props) {
   const view = useSyncExternalStore(source.subscribe, source.getView);
   // 씬은 한 번만 만들기 때문에 최신 콜백은 ref로 전달한다
   const themeForRef = useRef(themeFor);
@@ -97,7 +99,7 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
         {view.phase === 'lobby' && <ProjectorLobby view={view} feed={lobby} />}
         <div className="overlay" hidden={!showOverlay}>
           {view.phase !== 'lobby' && <Hud view={view} />}
-          {view.phase === 'lobby' && <LobbyPanel view={view} />}
+          {view.phase === 'lobby' && <LobbyHud view={view} qrVisible={qrVisible} />}
           {travel && <TravelBanner info={travel} />}
           {view.phase === 'playing' && arrived && <QuestionPanel view={view} />}
           {view.phase === 'playing' && (view.boss ? <BossPanel boss={view.boss} /> : <TopPanel view={view} />)}
@@ -124,26 +126,6 @@ function Hud({ view }: { view: PublicView }) {
           : `탑승 ${boarded}명`}
       </span>
     </div>
-  );
-}
-
-/** 로비 안내: 왼쪽 위 QR, 오른쪽 위 입장 인원과 대기 안내 (가운데 포털은 비워 둔다) */
-function LobbyPanel({ view }: { view: PublicView }) {
-  const entered = view.participants.filter((p) => p.boarded).length;
-  return (
-    <>
-      <div className="panel lobby-qr">
-        <JoinQr />
-        <div>
-          <GameTitle variant="panel" />
-          <p className="big">QR을 찍고 이름을 입력한 뒤<br />가운데 포털에서 <b>입장하기</b>!</p>
-        </div>
-      </div>
-      <div className="panel lobby-count">
-        <div className="lobby-count-num">입장 {entered} / {view.participants.length}</div>
-        <p className="muted">운영자가 모험을 시작하면<br />구원열차가 출발합니다</p>
-      </div>
-    </>
   );
 }
 

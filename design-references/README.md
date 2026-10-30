@@ -14,3 +14,5 @@ Rules: see `docs/ART_DIRECTION.md` section 13 and `CLAUDE.md` section 8.
 - Game assets belong in `public/assets/`.
 - Do not replace an approved reference without explicit approval.
 - Never add original participant photographs here.
+
+- `lobby/lobby-approved.png` — approved lobby composition (2026-10-30). Its title plate shows the previous title; the official title is "Patience of hope".

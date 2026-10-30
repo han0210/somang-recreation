@@ -22,6 +22,7 @@ function fakeApi(initial: PublicStateRow | null, session: string | null = 's1') 
     set: (r: PublicStateRow) => { current = r; },
     push: (r: PublicStateRow) => handlers.forEach((h) => h.onState(r)),
     skip: () => handlers.forEach((h) => h.onSkip()),
+    qr: (visible: boolean) => handlers.forEach((h) => h.onQr?.(visible)),
     status: (s: 'live' | 'reconnecting') => handlers.forEach((h) => h.onStatus(s)),
   };
 }
@@ -61,6 +62,16 @@ describe('createRealtimePublicTransport', () => {
     await tick();
     f.skip();
     expect(skips).toBe(1);
+  });
+  it('운영자의 QR 표시·숨김 방송을 신호로 전달한다', async () => {
+    const f = fakeApi(row(view('lobby'), '2026-11-14T10:00:00Z'));
+    const source = createPublicSource({ transport: createRealtimePublicTransport(f.api) });
+    const got: string[] = [];
+    source.onSignal((s) => got.push(s));
+    await tick();
+    f.qr(false);
+    f.qr(true);
+    expect(got).toEqual(['qr-hide', 'qr-show']);
   });
   it('세션이 없으면 대기 화면을 유지한다', async () => {
     const f = fakeApi(null, null);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { WORLD_W } from './geometry';
-import { phoneCameraLeft, phoneView } from './lobbyRenderer';
+import { GROUND_Y, WORLD_W } from './geometry';
+import { layoutTags, PHONE_VIEW_H, phoneCameraLeft, phoneView } from './lobbyRenderer';
 
 describe('휴대폰 카메라', () => {
   it('내 캐릭터를 가운데에 두되 월드 밖은 보이지 않는다', () => {
@@ -8,9 +8,41 @@ describe('휴대폰 카메라', () => {
     expect(phoneCameraLeft(10, 400)).toBe(0);
     expect(phoneCameraLeft(950, 400)).toBe(WORLD_W - 400);
   });
-  it('가로 화면 비율에 맞춰 창 폭을 정한다 (작은 폰·큰 폰)', () => {
-    expect(phoneView(844, 390)).toMatchObject({ viewH: 300, viewW: 649 }); // iPhone 13 가로
-    expect(phoneView(568, 320).viewW).toBe(533); // iPhone SE 1세대 가로
-    expect(phoneView(2000, 300).viewW).toBe(WORLD_W); // 아주 넓으면 월드 전체
+  it('가로 화면 비율에 맞춰 창 폭을 정하고, 포털 간판부터 돌길까지 보이는 높이를 쓴다', () => {
+    const v = phoneView(844, 390); // iPhone 13 가로
+    expect(v.viewH).toBe(PHONE_VIEW_H);
+    expect(v.viewW).toBe(Math.round((PHONE_VIEW_H * 844) / 390));
+    expect(v.top).toBeLessThan(GROUND_Y - 150); // 캐릭터·이름표 위 여유
+    expect(v.top + v.viewH).toBeGreaterThan(GROUND_Y + 20); // 발 아래 돌길
+    expect(phoneView(2000, 300).viewW).toBe(WORLD_W);
+  });
+});
+
+describe('이름표 줄 배치', () => {
+  it('떨어져 있으면 모두 한 줄', () => {
+    const rows = layoutTags([{ id: 'a', x: 100, w: 40 }, { id: 'b', x: 200, w: 40 }]);
+    expect([...rows.values()]).toEqual([0, 0]);
+  });
+  it('붙어 있으면 위 줄로 올려 겹치지 않는다 (최대 3줄)', () => {
+    const tags = Array.from({ length: 6 }, (_, i) => ({ id: `p${i}`, x: 100 + i * 15, w: 44 }));
+    const rows = layoutTags(tags);
+    for (let i = 0; i < tags.length; i++) for (let j = i + 1; j < tags.length; j++) {
+      const a = tags[i]!;
+      const b = tags[j]!;
+      const overlap = Math.abs(a.x - b.x) < (a.w + b.w) / 2;
+      if (overlap && Math.abs(i - j) < 3) expect(rows.get(a.id)).not.toBe(rows.get(b.id));
+    }
+    expect(Math.max(...rows.values())).toBeLessThanOrEqual(2);
+  });
+  it('20명이 시작 위치에 서 있으면 이름표가 서로 겹치지 않는다', async () => {
+    const { spawnX } = await import('./geometry');
+    const tags = Array.from({ length: 20 }, (_, seat) => ({ id: `s${seat}`, x: spawnX(seat), w: 46 }));
+    const rows = layoutTags(tags);
+    const byRow = new Map<number, typeof tags>();
+    for (const t of tags) byRow.set(rows.get(t.id)!, [...(byRow.get(rows.get(t.id)!) ?? []), t]);
+    for (const list of byRow.values()) {
+      const sorted = [...list].sort((a, b) => a.x - b.x);
+      for (let i = 1; i < sorted.length; i++) expect(sorted[i]!.x - sorted[i - 1]!.x).toBeGreaterThanOrEqual(46);
+    }
   });
 });

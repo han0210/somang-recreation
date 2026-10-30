@@ -53,6 +53,7 @@ function fakeServer() {
       return () => listeners.delete(onEvent);
     },
     broadcastSkip() { skips++; },
+    broadcastQr(_id, visible) { qr.push(visible); },
     async releaseParticipant(sessionId, participantId, commandId) {
       return (await handleGameCommand({ userId: 'op', isOperator: true, payload: { sessionId, action: 'release', participantId, commandId }, now: 2 }, repo)).body;
     },
@@ -63,8 +64,9 @@ function fakeServer() {
     },
   };
   let skips = 0;
+  const qr: boolean[] = [];
   return {
-    api, events, sentIds, calls: () => calls, skips: () => skips,
+    api, events, sentIds, calls: () => calls, skips: () => skips, qr,
     /** 참가자 휴대폰이 QR로 연결된 것처럼 (participant-join이 기록한 상태) */
     connectPhone: async (participantId: string) => {
       devices.add(participantId);
@@ -217,5 +219,13 @@ describe('createRemoteHostStore', () => {
     const { store, server } = await started();
     store.skipTravel();
     expect(server.skips()).toBe(1);
+  });
+  it('로비 QR 숨기기·보이기는 공개 화면 방송으로 보내고 게임 기록은 바꾸지 않는다', async () => {
+    const { store, server } = await started();
+    const before = server.events.length;
+    store.setQrVisible(false);
+    store.setQrVisible(true);
+    expect(server.qr).toEqual([false, true]);
+    expect(server.events).toHaveLength(before);
   });
 });

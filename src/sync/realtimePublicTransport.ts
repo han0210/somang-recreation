@@ -20,7 +20,7 @@ export interface PublicStateApi {
   fetchState(sessionId: string): Promise<PublicStateRow | null>;
   subscribe(
     sessionId: string,
-    handlers: { onState(row: PublicStateRow): void; onSkip(): void; onStatus(s: 'live' | 'reconnecting'): void },
+    handlers: { onState(row: PublicStateRow): void; onSkip(): void; onQr?(visible: boolean): void; onStatus(s: 'live' | 'reconnecting'): void },
   ): () => void;
 }
 
@@ -54,6 +54,7 @@ export function createRealtimePublicTransport(api: PublicStateApi): PublicTransp
     unsubscribe = api.subscribe(sessionId, {
       onState: (row) => deliver?.(toMessage(row)),
       onSkip: () => deliver?.({ kind: 'signal', signal: 'skip-travel' }),
+      onQr: (visible) => deliver?.({ kind: 'signal', signal: visible ? 'qr-show' : 'qr-hide' }),
       onStatus: (s) => { if (s === 'live') void refetch(); },
     });
   };

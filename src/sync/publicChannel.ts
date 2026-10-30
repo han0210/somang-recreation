@@ -16,7 +16,9 @@ import type { PublicView } from '../game/publicView';
 export const PUBLIC_CHANNEL_NAME = 'somang:v2:public';
 export const PUBLIC_STORAGE_KEY = 'somang:v2:public-view';
 
-export type PublicSignal = 'skip-travel';
+/** 연출 신호: 이동 건너뛰기, 로비 QR 패널 표시·숨김 (운영자 → 공개 화면, 게임 상태와 무관한 화면 연출) */
+export type PublicSignal = 'skip-travel' | 'qr-show' | 'qr-hide';
+const SIGNALS: readonly PublicSignal[] = ['skip-travel', 'qr-show', 'qr-hide'];
 
 /** 공개 채널 메시지: 공개 상태 / 연출 신호 / 새 화면의 최신 상태 요청 */
 export type PublicMessage =
@@ -41,6 +43,8 @@ export interface PublicStateSource {
   getView(): PublicView;
   subscribe(listener: () => void): () => void;
   onSkipTravel(listener: () => void): () => void;
+  /** 모든 연출 신호 (QR 표시·숨김 등) */
+  onSignal(listener: (signal: PublicSignal) => void): () => void;
   hasReceived(): boolean; // 운영자 화면에서 상태를 한 번이라도 받았는가
   refresh(): void; // 최신 상태 다시 요청 (재연결·화면 복귀 시)
   close(): void;
@@ -77,7 +81,7 @@ function isPublicView(v: unknown): v is PublicView {
 function parseMessage(msg: unknown): PublicMessage | null {
   if (!isObject(msg)) return null;
   if (msg.kind === 'hello') return { kind: 'hello' };
-  if (msg.kind === 'signal' && msg.signal === 'skip-travel') return { kind: 'signal', signal: 'skip-travel' };
+  if (msg.kind === 'signal' && SIGNALS.includes(msg.signal as PublicSignal)) return { kind: 'signal', signal: msg.signal as PublicSignal };
   if (msg.kind === 'view' && typeof msg.stamp === 'number' && isPublicView(msg.view)) {
     return { kind: 'view', stamp: msg.stamp, view: msg.view };
   }
@@ -165,10 +169,14 @@ export function createPublicSource({ transport, storage, watchStorage }: SourceO
     changes.emit();
   };
 
+  const signalListeners = new Set<(signal: PublicSignal) => void>();
   const unlisten = transport.listen((raw) => {
     const msg = parseMessage(raw);
     if (msg?.kind === 'view') accept(msg.stamp, msg.view);
-    if (msg?.kind === 'signal') skips.emit();
+    if (msg?.kind === 'signal') {
+      if (msg.signal === 'skip-travel') skips.emit();
+      signalListeners.forEach((fn) => fn(msg.signal));
+    }
   });
   const unwatch = watchStorage?.(() => {
     const s = readSnapshot(storage);
@@ -180,6 +188,10 @@ export function createPublicSource({ transport, storage, watchStorage }: SourceO
     getView: () => view,
     subscribe: changes.subscribe,
     onSkipTravel: skips.subscribe,
+    onSignal(fn) {
+      signalListeners.add(fn);
+      return () => { signalListeners.delete(fn); };
+    },
     hasReceived: () => stamp >= 0,
     refresh: () => transport.post({ kind: 'hello' }),
     close() {

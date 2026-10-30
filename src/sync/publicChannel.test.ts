@@ -117,6 +117,20 @@ describe('공개 화면 수신 (createPublicSource)', () => {
     expect(skips).toBe(1);
   });
 
+  it('QR 표시·숨김 신호를 전달한다 (이동 건너뛰기와 구분)', () => {
+    const bus = createBus();
+    const source = createPublicSource({ transport: bus.transport() });
+    const publisher = createPublicPublisher({ transport: bus.transport() });
+    const got: string[] = [];
+    let skips = 0;
+    source.onSignal((s) => got.push(s));
+    source.onSkipTravel(() => skips++);
+    publisher.signal('qr-hide');
+    publisher.signal('qr-show');
+    expect(got).toEqual(['qr-hide', 'qr-show']);
+    expect(skips).toBe(0);
+  });
+
   it('형식이 잘못된 메시지와 저장값은 무시한다', () => {
     const bus = createBus();
     const storage = memoryStorage();

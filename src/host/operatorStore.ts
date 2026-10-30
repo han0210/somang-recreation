@@ -13,4 +13,6 @@ export interface OperatorStore {
   dispatch(cmd: GameCommand): CommandResult | Promise<CommandResult>;
   reset(): void | Promise<void>;
   skipTravel(): void;
+  /** 로비 QR 패널 표시·숨김 (공개 화면 연출 신호, 게임 상태는 바뀌지 않음) */
+  setQrVisible(visible: boolean): void;
 }
