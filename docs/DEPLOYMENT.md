@@ -84,6 +84,20 @@ npm run content:sql -- private/content-official.json "Patience of hope" --offici
 - Run the generated `private/seed-*.sql` once in the SQL Editor. The new session starts with no events, no device tokens, EXP 0, level 1, and nobody entered. Rehearsal sessions, their events, and their devices stay in the database, inactive.
 - Phones and the display pick up the new active session on their next load. Ask participants to reload `/join/` and reload `/display/` and `/operator/` after switching.
 - Roll back: in the SQL Editor, set `is_active` back on the previous session (and off on the new one). Nothing is lost.
+- Status (2026-10-30): **not applied to the live project.** The owner will activate the official session after Stage 1–3 content is final.
+
+### 5.2 Offline rehearsal roster (local mode only)
+
+- Default: demo roster (fictional names), the safe default for development.
+- Official roster: open the local operator with `?roster=official` (for example `/operator/?roster=official` in `npm run dev` or an offline build). The operator bar shows which roster is loaded.
+- Each roster keeps its own local history, so demo and official rehearsals never mix.
+- Server mode ignores this switch; the roster always comes from the active Supabase session.
+
+### 5.3 Public `group` field
+
+- Each public participant now carries `group`: `brother`, `sister`, or `null` for rosters without groups. Stage 1 and Stage 2 use it for placement only: brothers on the left, sisters on the right.
+- EXP and ranking stay individual; there is no team score.
+- Server functions write the public state, so the live display shows `group` only after both functions are rebuilt and redeployed (`npm run build:edge`, then deploy `game-command` and `participant-join`). Until then the field is absent and screens must treat it as `null`.
 - `private/` is Git-ignored. Never commit or share seed files: they contain answers.
 
 ## 6. Vercel (owner, dashboard)

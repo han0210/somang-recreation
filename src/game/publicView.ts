@@ -8,9 +8,7 @@ import { type PublicEscapeView, toPublicEscape } from './escape';
 import { levelFromExp } from './level';
 import { createNameMask, renderMaskedName } from './mask';
 import { rankParticipants } from './ranking';
-import type {
-  AvatarSpec, Difficulty, GameContext, GameState, Phase, QuestionKind, StageMeta, StageMode, TimerState,
-} from './types';
+import type { AvatarSpec, Difficulty, GameContext, GameState, ParticipantGroup, Phase, QuestionKind, StageMeta, StageMode, TimerState } from './types';
 
 export interface PublicParticipant {
   id: string;
@@ -22,6 +20,8 @@ export interface PublicParticipant {
   level: number;
   rank: number | null; // 순위 대상(탑승자 또는 EXP 보유자)이 아니면 null
   correctThisQuestion: boolean;
+  /** 화면 배치용 구분 (형제 왼쪽·자매 오른쪽). 점수·순위는 개인별. 구분이 없는 명단은 null */
+  group: ParticipantGroup | null;
 }
 
 export interface PublicQuestion {
@@ -75,6 +75,7 @@ export function toPublicView(state: GameState, ctx: GameContext): PublicView {
       name: p.displayName ?? p.name,
       seat: p.seat,
       avatar: p.avatar,
+      group: p.group ?? null,
       boarded: !!state.boarded[p.id],
       exp,
       level: levelFromExp(exp, ctx.config.expPerLevel),

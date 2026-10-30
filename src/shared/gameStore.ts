@@ -41,11 +41,13 @@ export interface HostStore extends ViewSource {
 export interface HostStoreOptions {
   /** false면 저장·창 간 동기화를 하지 않는 메모리 전용 저장소 (디자인 데모가 실제 게임 기록을 덮어쓰지 않도록) */
   persist?: boolean;
+  /** 저장 키·창 간 채널 이름 뒤에 붙는 값 (명단 모드별로 기록을 분리, 예: ':official') */
+  storageSuffix?: string;
 }
 
-function readStoredEvents(): GameEvent[] {
+function readStoredEvents(key = STORAGE_KEY): GameEvent[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? (parsed as GameEvent[]) : [];
   } catch {
@@ -53,17 +55,17 @@ function readStoredEvents(): GameEvent[] {
   }
 }
 
-function writeStoredEvents(events: readonly GameEvent[]): void {
+function writeStoredEvents(events: readonly GameEvent[], key = STORAGE_KEY): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+    localStorage.setItem(key, JSON.stringify(events));
   } catch (err) {
     console.error('[store] 저장 실패: 새로고침 시 진행 상황이 사라질 수 있습니다.', err);
   }
 }
 
-function openChannel(): BroadcastChannel | null {
+function openChannel(name = CHANNEL_NAME): BroadcastChannel | null {
   try {
-    return typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL_NAME);
+    return typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(name);
   } catch {
     return null;
   }
@@ -83,17 +85,18 @@ function createEmitter() {
   };
 }
 
-export function createHostStore(ctx: GameContext, { persist = true }: HostStoreOptions = {}): HostStore {
-  let engine: GameEngine = createGameEngine(ctx, persist ? readStoredEvents() : []);
+export function createHostStore(ctx: GameContext, { persist = true, storageSuffix = '' }: HostStoreOptions = {}): HostStore {
+  const storageKey = STORAGE_KEY + storageSuffix;
+  let engine: GameEngine = createGameEngine(ctx, persist ? readStoredEvents(storageKey) : []);
   let view = toPublicView(engine.state, ctx);
   const changes = createEmitter();
   const skips = createEmitter();
-  const channel = persist ? openChannel() : null;
+  const channel = persist ? openChannel(CHANNEL_NAME + storageSuffix) : null;
 
   const broadcast = (msg: Message) => channel?.postMessage(msg);
   const commit = () => {
     view = toPublicView(engine.state, ctx);
-    if (persist) writeStoredEvents(engine.events);
+    if (persist) writeStoredEvents(engine.events, storageKey);
     broadcast({ type: 'events', events: [...engine.events] });
     changes.emit();
   };
