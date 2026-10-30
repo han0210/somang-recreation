@@ -4,3 +4,4 @@
  */
 export { buildSeedSql, validateGameContent } from './contentSeed';
 export { GAME_CONTEXT as DEMO_CONTENT } from '../data';
+export { officialContent, validateOfficialRoster } from '../data/officialRoster';

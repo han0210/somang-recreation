@@ -69,6 +69,21 @@ npm run content:sql -- private/content.json "Patience of hope"
 
 - Run the generated `private/seed-*.sql` once in the SQL Editor. It deactivates the previous session, then creates a new active session, its private content, and an answer-free initial public state.
 - For a rehearsal with demo data: `npm run content:sql -- --demo "Rehearsal"`.
+
+### 5.1 Official event session (official roster, 20 participants)
+
+The roster is fixed in `src/data/officialRoster.ts` (brothers `b01`–`b10`, sisters `s01`–`s10`, in the approved order). The seed never deletes anything: it deactivates the current session (for example the rehearsal) and creates a new, clean session.
+
+```bash
+npm run content:template -- --official      # private/content-official.json: official roster + current questions
+# replace questions/answers with the real content; do not edit the participants block
+npm run content:sql -- private/content-official.json "Patience of hope" --official
+```
+
+- `--official` refuses to generate SQL unless the participants match the official roster exactly (20 names, order, IDs, 10 + 10 groups, no demo names). It warns while demo questions remain.
+- Run the generated `private/seed-*.sql` once in the SQL Editor. The new session starts with no events, no device tokens, EXP 0, level 1, and nobody entered. Rehearsal sessions, their events, and their devices stay in the database, inactive.
+- Phones and the display pick up the new active session on their next load. Ask participants to reload `/join/` and reload `/display/` and `/operator/` after switching.
+- Roll back: in the SQL Editor, set `is_active` back on the previous session (and off on the new one). Nothing is lost.
 - `private/` is Git-ignored. Never commit or share seed files: they contain answers.
 
 ## 6. Vercel (owner, dashboard)

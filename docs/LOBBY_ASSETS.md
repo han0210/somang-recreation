@@ -118,7 +118,7 @@ Two delivery options (the art owner chooses):
 | **A. Full sheets per person** | `char_<id>_idle.png` 4 frames (384 × 160), `char_<id>_walk.png` 6 frames (576 × 160) | — | Best likeness and motion | 20 people × 10 frames; frame-to-frame consistency is hard with image generation |
 | **B. Shared bodies + personal heads** (recommended for schedule) | `head_<id>.png` 96 × 96, one idle face (optional `head_<id>_blink.png`) | `body_<outfit>_idle.png` 4 frames, `body_<outfit>_walk.png` 6 frames for a few outfit variants, with `body_anchors.json` (head position per frame) | 20 single heads; consistent motion; code bobs the head with the body | Less individual clothing |
 
-`<id>` is the roster participant ID (`p1` … `p20`), or a name list we map.
+`<id>` is the official roster ID: `b01`–`b10` (형제, roster order) and `s01`–`s10` (자매), defined in `src/data/officialRoster.ts`.
 
 ### 4.5 Name tags and markers
 

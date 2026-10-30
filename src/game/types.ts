@@ -33,7 +33,11 @@ export interface Participant {
   displayName?: string; // 화면 표시용(동명이인 구분 등). 없으면 name 사용
   seat: number; // 버스 좌석 0~19 (왼쪽 창문부터 2명씩)
   avatar: AvatarSpec;
+  /** 명단 정리용 구분 (형제/자매). 점수·순위는 개인별이며 팀 점수는 없다. 데모 명단에는 없음 */
+  group?: ParticipantGroup;
 }
+
+export type ParticipantGroup = 'brother' | 'sister';
 
 /** text: 일반 문제 / name: 이름 마스킹 문제(스테이지1) / image: 이미지 문제(스테이지2) */
 export type QuestionKind = 'text' | 'name' | 'image';
