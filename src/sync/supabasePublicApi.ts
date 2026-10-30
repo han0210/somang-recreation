@@ -19,17 +19,32 @@ export function createSupabasePublicApi(client: SupabaseClient, search = window.
       return (data as PublicStateRow | null) ?? null;
     },
     subscribe(sessionId, handlers) {
-      // 같은 토픽에서 공개 상태 변경(postgres_changes)과 운영자의 연출 방송(broadcast)을 함께 받는다
-      const channel = client
-        .channel(`display:${sessionId}`)
+      // 공개 상태 변경: 구독마다 고유 채널 이름 (supabase-js는 같은 이름이면 기존 채널을 돌려주고,
+      // 구독된 채널에 .on()을 더하면 예외 → React 재마운트 시 공개 화면이 멈추던 원인)
+      const stateChannel = client
+        .channel(`display-state:${sessionId}:${crypto.randomUUID()}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'public_states', filter: `session_id=eq.${sessionId}` },
           (payload) => {
             const row = payload.new as Partial<PublicStateRow>;
             if (row && row.view && row.updated_at) handlers.onState(row as PublicStateRow);
           })
-        .on('broadcast', { event: 'skip-travel' }, () => handlers.onSkip())
         .subscribe((status) => handlers.onStatus(status === 'SUBSCRIBED' ? 'live' : 'reconnecting'));
-      return () => { void client.removeChannel(channel); };
+
+      // 운영자의 연출 방송(이동 건너뛰기): 운영자와 같은 이름이어야 하므로, 남아 있는 이전 채널을 정리한 뒤 만든다.
+      // 실패해도 공개 상태 수신에는 영향이 없도록 분리한다.
+      const topic = `display:${sessionId}`;
+      let skipChannel: ReturnType<SupabaseClient['channel']> | null = null;
+      try {
+        const stale = client.getChannels().find((c) => c.topic === `realtime:${topic}`);
+        if (stale) void client.removeChannel(stale);
+        skipChannel = client.channel(topic).on('broadcast', { event: 'skip-travel' }, () => handlers.onSkip()).subscribe();
+      } catch (err) {
+        console.error('[display] 연출 방송 채널을 열지 못했습니다 (공개 상태 수신은 계속됩니다).', err);
+      }
+      return () => {
+        void client.removeChannel(stateChannel);
+        if (skipChannel) void client.removeChannel(skipChannel);
+      };
     },
   };
 }

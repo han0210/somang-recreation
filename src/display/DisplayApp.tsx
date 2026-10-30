@@ -2,7 +2,7 @@
  * 공개 화면 (/display). 읽기 전용: 명령을 보내지 않고 공개 상태(PublicView)만 받아 그린다.
  * 운영자 조작 요소는 없다. 전체화면 버튼은 이 화면 자체의 표시 설정일 뿐 게임 조작이 아니다.
  */
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { ProjectorScreen } from '../projector/ProjectorScreen';
 import { browserStorage, createBrowserPublicTransport, createPublicSource, type PublicStateSource, watchBrowserStorage } from '../sync/publicChannel';
 import { createRealtimePublicTransport } from '../sync/realtimePublicTransport';
@@ -21,18 +21,27 @@ function createSource(): PublicStateSource {
 }
 
 export function DisplayApp() {
-  const source = useMemo(createSource, []);
+  // 수신 객체는 effect 안에서 만들고 정리한다. (예전에는 useMemo로 한 번 만들고 정리 때 닫아서,
+  // React StrictMode 재마운트 후 닫힌 객체를 계속 써 "운영자 화면 연결을 기다리는 중"에서 멈췄다)
+  const [source, setSource] = useState<PublicStateSource | null>(null);
   useEffect(() => {
+    const s = createSource();
+    setSource(s);
     // 네트워크 복구·화면 복귀 시 최신 상태를 다시 요청 (재연결 복구)
-    const refresh = () => { if (document.visibilityState === 'visible') source.refresh(); };
+    const refresh = () => { if (document.visibilityState === 'visible') s.refresh(); };
     window.addEventListener('online', refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       window.removeEventListener('online', refresh);
       document.removeEventListener('visibilitychange', refresh);
-      source.close();
+      s.close();
     };
-  }, [source]);
+  }, []);
+  if (!source) return <div className="display-waiting">공개 화면을 준비하는 중…</div>;
+  return <DisplayScreen source={source} />;
+}
+
+function DisplayScreen({ source }: { source: PublicStateSource }) {
   const received = useSyncExternalStore(source.subscribe, source.hasReceived);
   // 명단이 바뀌면(예: 운영자 연결 전 빈 화면 → 명단 도착) 장면을 새로 만든다
   const roster = useSyncExternalStore(source.subscribe, () => rosterKey(source.getView()));

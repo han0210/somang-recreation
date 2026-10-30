@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ctx } from '../game/testFixtures';
 import type { GameRepository } from './commandService';
 import { type HttpDeps, handleHttpRequest } from './http';
+import { DbError } from './supabaseAdapters';
 
 const SESSION = '11111111-1111-4111-8111-111111111111';
 const repo: GameRepository = {
@@ -55,5 +56,13 @@ describe('handleHttpRequest', () => {
     const r = await handleHttpRequest(post(body, 'op-token'), deps({ repo: broken }));
     expect(r.status).toBe(500);
     expect(await r.text()).not.toContain('password');
+  });
+  it('DB 오류는 단계와 SQLSTATE만 알려 준다 (메시지는 숨김)', async () => {
+    const failing = deps({ isOperator: async () => { throw new DbError('isOperator', '42501', 'permission denied for table operators'); } });
+    const r = await handleHttpRequest(post(body, 'op-token'), failing);
+    expect(r.status).toBe(500);
+    const json = await r.json();
+    expect(json).toMatchObject({ ok: false, code: 'INTERNAL', stage: 'isOperator', dbCode: '42501' });
+    expect(JSON.stringify(json)).not.toContain('permission denied');
   });
 });

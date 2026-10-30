@@ -31,7 +31,7 @@ cd ~/Desktop/somang_recreation
 supabase login                              # browser login
 supabase init                               # creates supabase/config.toml; keep existing migrations
 supabase link --project-ref pyftwfdctooziundtatg   # prompts for the database password
-supabase db push                            # applies supabase/migrations/*.sql
+supabase db push                            # applies supabase/migrations/*.sql (2 files as of 2026-10-30)
 ```
 
 Then, in the SQL Editor, register the operator:
@@ -89,3 +89,14 @@ npm run content:sql -- private/content.json "Somang Salvation Train"
 - `npm test`: unit tests, including the server command service.
 - `npm run build && npm run check:public-bundle`: no answer data in any deployed file.
 - `npm run test:db`: migration and RLS on a local PostgreSQL with a Supabase role stub (requires PostgreSQL binaries).
+
+## 9. Troubleshooting (2026-10-30 live incident)
+
+| Symptom | Verified cause | Fix |
+|---|---|---|
+| `/operator/`: "서버 오류가 발생했습니다" (HTTP 500, `code: INTERNAL`) | When the project was created without "automatically expose new tables", the service role has no SELECT on the new tables. The function fails at its first DB read (`isOperator`, 42501). Reproduced on PostgreSQL in strict mode | Migration `20261030120000_service_role_read_grants.sql` (SELECT only): `supabase db push`, then redeploy the function |
+| `/operator/`: "이벤트 기록을 불러오지 못했습니다" while Realtime shows connected | React StrictMode (dev server) runs start → close → start. supabase-js returns the existing channel for a reused channel name and throws on `.on()` after `subscribe()` (verified with supabase-js 2.118.0 on the live project) | Unique channel names per subscription; start/close generation guard (`remoteHostStore.ts`) |
+| `/display/` stays on "운영자 화면 연결을 기다리는 중…" | The display source was created once with `useMemo` and closed in the effect cleanup, so after a StrictMode remount it stayed closed | The source is created inside the effect (`DisplayApp.tsx`). The public-state channel uses a unique name |
+
+- Since this fix, a 500 response from `game-command` includes `stage` and `dbCode` (never the DB message). The operator bar shows them, for example `서버 오류가 발생했습니다. (isOperator · 42501)`.
+- Full error messages are only in Dashboard → Edge Functions → `game-command` → Logs.

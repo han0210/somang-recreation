@@ -130,6 +130,38 @@ describe('createRemoteHostStore', () => {
     await store.reset();
     expect(store.getState().lastSeq).toBe(0);
   });
+  it('StrictMode처럼 start → close → start가 겹쳐도 구독은 하나, 시작 오류 없음 (실제 장애 재현)', async () => {
+    const server = fakeServer();
+    const active = new Set<number>();
+    let next = 0;
+    const subscribe = server.api.subscribeEvents;
+    // 실제 Realtime처럼: 같은 이름의 구독이 살아 있는데 또 구독하면 예외
+    server.api.subscribeEvents = (id, onEvent, onStatus) => {
+      if (active.size > 0) throw new Error('cannot add `postgres_changes` callbacks after `subscribe()`.');
+      const n = next++;
+      active.add(n);
+      const off = subscribe(id, onEvent, onStatus);
+      return () => { active.delete(n); off(); };
+    };
+    const store = createRemoteHostStore(ctx, SESSION, server.api, { newId: ids, retryDelayMs: 0 });
+    const first = store.start();
+    store.close();
+    const second = store.start();
+    await expect(first).resolves.toBeUndefined();
+    await expect(second).resolves.toBeUndefined();
+    expect(active.size).toBe(1);
+    expect(store.getSyncStatus().connection).toBe('live');
+  });
+  it('close 후 다시 start해도 화면 구독자는 계속 알림을 받는다', async () => {
+    const { store } = await started();
+    let calls = 0;
+    store.subscribe(() => calls++);
+    store.close();
+    await store.start();
+    calls = 0;
+    await store.dispatch({ type: 'BOARD', participantId: 'p1' });
+    expect(calls).toBeGreaterThan(0);
+  });
   it('이동 건너뛰기는 공개 화면 방송으로 보낸다', async () => {
     const { store, server } = await started();
     store.skipTravel();

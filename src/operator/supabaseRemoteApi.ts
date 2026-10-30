@@ -1,11 +1,16 @@
 /** 운영자용 Supabase API: 명령은 Edge Function, 로그 읽기·구독은 운영자 RLS 권한으로 */
-import { FunctionsHttpError, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
+import { FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js';
 import type { GameEvent } from '../game/types';
 import type { ServiceBody } from '../server/commandService';
 import type { RemoteApi } from './remoteHostStore';
 
+/**
+ * Realtime 채널 이름 규칙 (supabase-js는 같은 이름의 채널이 있으면 그 채널을 돌려주고,
+ * 이미 subscribe()한 채널에 .on()을 추가하면 예외를 낸다 — 2026-10-30 실제 프로젝트에서 확인):
+ * - 이벤트 구독: 구독마다 고유 이름 (ops:<세션>:<uuid>) → 재구독·재마운트에도 충돌 없음
+ * - 공개 화면 방송: 공개 화면과 같은 이름(display:<세션>)이어야 하므로 기존 채널이 있으면 재사용
+ */
 export function createSupabaseRemoteApi(client: SupabaseClient): RemoteApi {
-  const displayChannels = new Map<string, RealtimeChannel>();
 
   /** 4xx·5xx는 서버가 보낸 JSON 본문을 그대로 돌려주고, 네트워크 오류만 throw (재시도 대상) */
   async function invoke(body: Record<string, unknown>): Promise<ServiceBody> {
@@ -13,7 +18,12 @@ export function createSupabaseRemoteApi(client: SupabaseClient): RemoteApi {
     if (!error) return data as ServiceBody;
     if (error instanceof FunctionsHttpError) {
       try {
-        return (await (error.context as Response).json()) as ServiceBody;
+        const body = (await (error.context as Response).json()) as ServiceBody;
+        // 서버 내부 오류는 단계·DB 오류 코드를 함께 보여 준다 (원인 파악용, 민감 정보 없음)
+        if (!body.ok && body.code === 'INTERNAL' && body.stage) {
+          return { ...body, error: `${body.error} (${body.stage}${body.dbCode ? ` · ${body.dbCode}` : ''})` };
+        }
+        return body;
       } catch {
         return { ok: false, code: 'REJECTED', error: '서버 응답을 해석하지 못했습니다.' };
       }
@@ -22,12 +32,11 @@ export function createSupabaseRemoteApi(client: SupabaseClient): RemoteApi {
   }
 
   const displayChannel = (sessionId: string) => {
-    let ch = displayChannels.get(sessionId);
-    if (!ch) {
-      ch = client.channel(`display:${sessionId}`);
-      ch.subscribe();
-      displayChannels.set(sessionId, ch);
-    }
+    const topic = `display:${sessionId}`;
+    const existing = client.getChannels().find((c) => c.topic === `realtime:${topic}`);
+    if (existing) return existing;
+    const ch = client.channel(topic);
+    ch.subscribe();
     return ch;
   };
 
@@ -42,7 +51,7 @@ export function createSupabaseRemoteApi(client: SupabaseClient): RemoteApi {
     },
     subscribeEvents(sessionId, onEvent, onStatus) {
       const channel = client
-        .channel(`ops:${sessionId}`)
+        .channel(`ops:${sessionId}:${crypto.randomUUID()}`)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'game_events', filter: `session_id=eq.${sessionId}` },
           (payload) => onEvent((payload.new as { body: GameEvent }).body))
         .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'game_events' }, () => onStatus('reset'))

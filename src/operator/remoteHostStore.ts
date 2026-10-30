@@ -53,6 +53,9 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
   let status: SyncStatus = { connection: 'connecting', lastSeq: 0, pending: 0, lastError: null };
   let queue: Promise<unknown> = Promise.resolve();
   let unsubscribe: (() => void) | null = null;
+  // start/close 세대 번호: React StrictMode처럼 start → close → start가 겹치면
+  // 늦게 끝난 이전 start는 구독하지 않고 끝난다 (같은 Realtime 채널 중복 구독 방지)
+  let generation = 0;
   const listeners = new Set<() => void>();
 
   const emit = () => listeners.forEach((fn) => fn());
@@ -111,7 +114,10 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
 
   return {
     async start() {
+      const gen = ++generation;
       await reload();
+      if (gen !== generation) return; // 그 사이 close() 또는 새 start()가 있었음
+      unsubscribe?.();
       unsubscribe = api.subscribeEvents(
         sessionId,
         (event) => void applyConfirmed(event),
@@ -125,8 +131,10 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
       );
     },
     close() {
+      generation++;
       unsubscribe?.();
-      listeners.clear();
+      unsubscribe = null;
+      // 화면 구독자(listeners)는 각자 해제하므로 여기서 지우지 않는다 (재시작 후에도 화면 갱신 유지)
     },
     getView: () => view,
     getState: () => engine.state,

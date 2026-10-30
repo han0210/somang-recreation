@@ -30,7 +30,13 @@ export interface GameRepository {
 
 export type ServiceBody =
   | { ok: true; seq: number; duplicate: boolean; event?: GameEvent }
-  | { ok: false; code: 'UNAUTHENTICATED' | 'FORBIDDEN' | 'BAD_REQUEST' | 'NOT_FOUND' | 'REJECTED' | 'CONFLICT'; error: string };
+  | {
+    ok: false;
+    code: 'UNAUTHENTICATED' | 'FORBIDDEN' | 'BAD_REQUEST' | 'NOT_FOUND' | 'REJECTED' | 'CONFLICT' | 'INTERNAL';
+    error: string;
+    stage?: string; // INTERNAL일 때: 실패한 단계 (예: isOperator)
+    dbCode?: string | null; // INTERNAL일 때: SQLSTATE/PostgREST 코드 (예: 42501)
+  };
 
 export interface ServiceResponse {
   status: number;
@@ -52,7 +58,7 @@ void _allCommandsListed;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_ATTEMPTS = 3;
 
-const fail = (status: number, code: Extract<ServiceBody, { ok: false }>['code'], error: string): ServiceResponse =>
+const fail = (status: number, code: Exclude<Extract<ServiceBody, { ok: false }>['code'], 'INTERNAL'>, error: string): ServiceResponse =>
   ({ status, body: { ok: false, code, error } });
 
 type ParsedRequest =

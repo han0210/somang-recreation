@@ -10,9 +10,18 @@ import type { AppendInput, GameRepository } from './commandService';
 const UNIQUE_VIOLATION = '23505';
 const MAX_EVENTS = 10_000;
 
-/** DB 오류를 메시지만 남긴 Error로 변환 (로그용, 응답에는 노출하지 않음) */
-function dbError(where: string, error: { message: string; code?: string }): Error {
-  return new Error(`${where}: ${error.code ?? ''} ${error.message}`);
+/**
+ * DB 오류: 단계(stage)와 SQLSTATE/PostgREST 코드만 응답에 쓰고, 메시지는 함수 로그에만 남긴다.
+ */
+export class DbError extends Error {
+  constructor(readonly stage: string, readonly dbCode: string | undefined, message: string) {
+    super(`${stage}: ${dbCode ?? ''} ${message}`);
+    this.name = 'DbError';
+  }
+}
+
+function dbError(where: string, error: { message: string; code?: string }): DbError {
+  return new DbError(where, error.code, error.message);
 }
 
 /** 저장된 콘텐츠가 엔진이 기대하는 모양인지 최소 확인 */

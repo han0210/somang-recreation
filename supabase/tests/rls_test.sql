@@ -67,6 +67,11 @@ reset role;
 
 -- ── service role (Edge Function) ──
 set role service_role;
+-- The function reads these tables (isOperator, loadContent, loadEvents); must work in strict mode too
+select t.expect_count('service role reads operators', 'select * from public.operators', 1);
+select t.expect_count('service role reads content', 'select * from public.game_content', 1);
+select t.expect_count('service role reads events', 'select * from public.game_events', 0);
+select t.expect_count('service role reads sessions', 'select * from public.game_sessions', 1);
 select public.append_game_event('11111111-1111-1111-1111-111111111111', 1, 'cmd-1', 'START_GAME', '{"seq":1}', '00000000-0000-0000-0000-00000000000a', '{"phase":"playing"}');
 select t.expect_error('duplicate seq rejected', $q$select public.append_game_event('11111111-1111-1111-1111-111111111111', 1, 'cmd-2', 'X', '{}', null, '{}')$q$, '23505');
 select t.expect_error('duplicate commandId rejected', $q$select public.append_game_event('11111111-1111-1111-1111-111111111111', 2, 'cmd-1', 'X', '{}', null, '{}')$q$, '23505');

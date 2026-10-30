@@ -48,6 +48,10 @@ export async function handleHttpRequest(req: Request, deps: HttpDeps): Promise<R
   } catch (err) {
     // 내부 오류 내용(쿼리·설정 등)은 응답에 넣지 않고 함수 로그에만 남긴다
     console.error('[game-command] internal error', err);
-    return json(500, { ok: false, code: 'INTERNAL', error: '서버 오류가 발생했습니다.' }, origin);
+    // 원인 파악용으로 단계와 DB 오류 코드만 알려 준다 (메시지·쿼리·키는 응답에 넣지 않음)
+    const diag = err instanceof Error && 'stage' in err
+      ? { stage: String((err as { stage: unknown }).stage), dbCode: (err as { dbCode?: string }).dbCode ?? null }
+      : {};
+    return json(500, { ok: false, code: 'INTERNAL', error: '서버 오류가 발생했습니다.', ...diag }, origin);
   }
 }
