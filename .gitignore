@@ -48,3 +48,6 @@ design-references/characters/**/*.JPG
 
 # Generated Edge Function bundle (npm run build:edge)
 supabase/functions/_shared/game-server.js
+
+# Generated content tool bundle (npm run content:*)
+scripts/.gen/

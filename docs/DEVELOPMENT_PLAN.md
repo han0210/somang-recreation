@@ -460,9 +460,9 @@ Decision: ✅ Option A, dedicated operator observer mode (`ARCHITECTURE.md` Sect
 | Step | Dates | Work | Done when |
 |---|---|---|---|
 | O1 | Oct 31 | Split pages: `/operator`, `/display`, participant page (Vite multi-page); the display consumes `PublicView` only | ✅ Done 2026-10-29 for `/operator` and `/display` (local mode). The participant page moves to O5. `/display` bundle check passes; answers remain in the operator and dev-menu bundles until O2–O3 |
-| O2 | Oct 31–Nov 1 | Backend schema: sessions, events (unique session + seq, unique session + `commandId`), public state, operator-only question content, participants | Constraints tested |
-| O3 | Nov 1–2 | Operator sign-in and `game-command` function reusing `engine.ts`; role check on every command | TC-007–010, TC-069, TC-071–072 pass |
-| O4 | Nov 2–3 | Realtime subscriptions for `/operator` and `/display`; restore on refresh; sync status | TC-074–076 pass |
+| O2 | Oct 31–Nov 1 | Backend schema: sessions, events (unique session + seq, unique session + `commandId`), public state, operator-only question content, participants | 🛠 Migration written; RLS, constraints, and seed tested on local PostgreSQL with a Supabase role stub. Not yet applied to the live project |
+| O3 | Nov 1–2 | Operator sign-in and `game-command` function reusing `engine.ts`; role check on every command | 🛠 Implemented and unit-tested (command service, HTTP layer, Deno type check). Live verification pending deployment |
+| O4 | Nov 2–3 | Realtime subscriptions for `/operator` and `/display`; restore on refresh; sync status | 🛠 Implemented and unit-tested with fake transports. Live Realtime verification pending |
 | O5 | Nov 3–4 | `participant-join` function; presence and connection status on `/operator` | TC-001–006, TC-070 pass |
 | O6 | Nov 3–7 | Stage screens inside `/display` and controls inside `/operator` (S4–S5) | Stage 1 and Stage 2 playable across two browsers |
 

@@ -15,6 +15,7 @@ This directory contains the product, visual, technical, and operational specific
 | UI_UX.md | Operator, participant, and projector interface specifications |
 | DEVELOPMENT_PLAN.md | Implementation phases, dependencies, and milestones |
 | TEST_PLAN.md | Functional, integration, performance, and event-readiness testing |
+| DEPLOYMENT.md | Supabase and Vercel setup, migration, content seeding, verification |
 | TRAIN_REVIEW.md | Review report: bus concept vs Salvation Train concept (non-normative; findings and proposals only) |
 
 ## Source-of-Truth Policy
@@ -129,6 +130,7 @@ Avoid duplicating complete requirements across every document. Use references to
 
 ## Change Log
 
+- 2026-10-30 — Supabase backend prepared: migration with RLS, server-authorized `game-command` function, operator sign-in, Realtime display, publishable-key support, content seed tool; DEPLOYMENT.md added.
 - 2026-10-29 — Stage 3 final specification "The Missing Final Station": 12-step flow, investigation/evidence/puzzle/hint systems, Stage 3 train exception, Stage 3 P0; FR-043–FR-049, TC-084–TC-097, DEVELOPMENT_PLAN Section 20; references stage3-approved.png and stage3-flow-approved.png registered.
 - 2026-10-29 — Stage 3 escape-room format and progressive difficulty curve approved; FR-043–FR-044, TC-079–TC-083, DEVELOPMENT_PLAN Section 20; boss concept superseded. Concept image not yet in the repository.
 - 2026-10-29 — Operator observer mode approved (Option A): `/operator` and `/display`, server-side authorization, answer confidentiality; FR-037–FR-042, TC-069–TC-078, DEVELOPMENT_PLAN Section 19. Engine S0–S1 completed.

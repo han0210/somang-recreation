@@ -402,6 +402,18 @@ participant phones ──> participant-join function (name match, device token) 
   - Legacy `#/host` and `#/projector` redirect to the new pages.
 - Not yet secure: the operator and dev-menu bundles (`HostPanel` chunk) still contain answers and are downloadable from the same host. `/operator` has no authentication. Synchronization works only between windows of one browser.
 
+### 14.6.2 Server mode status (2026-10-30)
+
+- Implemented:
+  - Migration `supabase/migrations/20261030000000_game_backend.sql`
+  - Edge Function `game-command` (`src/server/*`, bundled by `npm run build:edge`)
+  - Operator sign-in with remote store (`src/operator/ServerOperatorApp.tsx`, `remoteHostStore.ts`)
+  - Realtime display (`src/sync/realtimePublicTransport.ts`)
+  - Publishable-key support with secret-key guards
+- Production builds exclude local mode and the dev menu. The full-bundle check passes.
+- Verified locally only: unit tests, RLS tests on PostgreSQL with a role stub, Deno type check and run, and a browser check of the sign-in and waiting screens.
+- Not yet verified on the live Supabase project.
+
 ### 14.7 Stage 3 state (added 2026-10-29)
 
 - Stage 3 is a stage with `mode: 'escape'` in the same event log. There is no separate scoring engine.

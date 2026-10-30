@@ -111,7 +111,7 @@ Do not assume local client state is trustworthy for scoring or authorization.
 
 ## 6. Backend and Real-Time Synchronization
 
-**Status:** ⏳ Final provider undecided; 🟡 Supabase proposed
+**Status:** ✅ Supabase (Seoul region) and Vercel confirmed by the project owner on 2026-10-29. Runbook: `DEPLOYMENT.md`
 
 Candidate platforms:
 

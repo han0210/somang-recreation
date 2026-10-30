@@ -4,3 +4,4 @@
  */
 export { handleHttpRequest } from './http';
 export { createSupabaseAuth, createSupabaseRepository } from './supabaseAdapters';
+export { resolveAdminKey } from './edgeEnv';
