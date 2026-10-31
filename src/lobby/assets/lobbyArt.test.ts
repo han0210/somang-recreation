@@ -1,7 +1,7 @@
 /** 승인 로비 에셋 배치·처리 규칙 테스트 (그림 파일 자체는 브라우저 렌더링 검증에서 확인) */
 import { describe, expect, it } from 'vitest';
 import { GROUND_Y, PORTAL_X, WORLD_H, WORLD_W } from '../geometry';
-import { ART_H, ART_W, EXPECTED_SIZE, K, PLACE, portalPlacement, portalPoints, SHEET, snapAlpha } from './lobbyArt';
+import { ART_H, ART_W, EXPECTED_SIZE, K, PLACE, portalPlacement, portalPoints, QR_PANEL, SHEET, snapAlpha } from './lobbyArt';
 
 describe('로비 에셋 좌표', () => {
   it('캔버스는 배경 원본 해상도, 게임 좌표와 같은 비율', () => {
@@ -32,6 +32,17 @@ describe('로비 에셋 좌표', () => {
       const [w, h] = sheets[k]!;
       expect(x0 >= 0 && y0 >= 0 && x1 <= w && y1 <= h && x1 > x0 && y1 > y0, k).toBe(true);
     }
+  });
+});
+
+describe('QR 패널 배치 (승인 12시 방향)', () => {
+  it('가로 중앙, 화면 위쪽, 승인 크기 320 × 360', () => {
+    expect(QR_PANEL.x + QR_PANEL.w / 2).toBe(ART_W / 2);
+    expect([QR_PANEL.w, QR_PANEL.h, QR_PANEL.y]).toEqual([320, 360, 12]);
+  });
+  it('캐릭터 줄과 포털 소용돌이 중심보다 위에서 끝난다', () => {
+    expect(QR_PANEL.y + QR_PANEL.h).toBeLessThan(portalPoints().swirl.y);
+    expect(QR_PANEL.y + QR_PANEL.h).toBeLessThan(PLACE.walkY - 200);
   });
 });
 

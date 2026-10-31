@@ -7,9 +7,14 @@
  */
 import type { CSSProperties } from 'react';
 import type { PublicView } from '../game/publicView';
+import { K, QR_PANEL } from '../lobby/assets/lobbyArt';
 import { useLobbyFrames } from '../lobby/assets/useLobbyFrames';
 import { GAME_SUBTITLE, GAME_TITLE } from '../shared/branding';
 import { JoinQr } from '../shared/JoinQr';
+
+const px = (artPx: number) => `calc(var(--px) * ${(artPx / K).toFixed(2)})`;
+/** 가로 중앙 정렬은 left 50% + translateX(-50%)로 해상도와 무관하게 유지, 위 여백·크기는 승인 값 */
+const qrPanelStyle: CSSProperties = { top: px(QR_PANEL.y), width: px(QR_PANEL.w), height: px(QR_PANEL.h) };
 
 const STOPS = [
   { name: '소망역', sub: '(로비)' },
@@ -38,8 +43,9 @@ export function LobbyHud({ view, qrVisible }: { view: PublicView; qrVisible: boo
 
       <div className="lh-bubble" style={{ backgroundImage: `url(${f.bubble})` }}>중앙의 포털로<br />이동해서 입장해요!</div>
 
+      {/* 숨기면 패널 전체를 지운다 (빈 자리 없음). 크기·위치는 승인 배치(QR_PANEL)를 960 논리 좌표로 환산 */}
       {qrVisible && (
-        <div className="lh-panel lh-qr" style={src(f.parchment)}>
+        <div className="lh-panel lh-qr" style={{ ...src(f.parchment), ...qrPanelStyle }}>
           <div className="lh-qr-title">QR 코드로 접속하기</div>
           <div className="lh-qr-white"><JoinQr /></div>
           <div className="lh-qr-hint">휴대폰 카메라로 찍어 주세요</div>

@@ -68,6 +68,12 @@ export const PLACE = {
   vines: [{ key: 'vineCorner', x: 150, y: 270, scale: 0.28 }, { key: 'vineShort', x: 1556, y: 286, scale: 0.3 }],
 } as const;
 
+/**
+ * 프로젝터 QR 패널 (승인: design-references/lobby/qr-layout/qr-layout-report.md, 1672 × 941 기준).
+ * 12시 방향 가운데: x = (1672 − 320) / 2, 화면 위에서 12px. 크기 320 × 360.
+ */
+export const QR_PANEL = { x: 676, y: 12, w: 320, h: 360 } as const;
+
 /** 포털 그림 안의 빈 간판 중심과 소용돌이 중심 (원본 포털 픽셀) */
 export const PORTAL_SIGN_CENTER = { x: 768, y: 322 } as const;
 export const PORTAL_SWIRL_CENTER = { x: 768, y: 600 } as const;
