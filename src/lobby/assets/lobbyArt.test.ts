@@ -1,7 +1,7 @@
 /** 승인 로비 에셋 배치·처리 규칙 테스트 (그림 파일 자체는 브라우저 렌더링 검증에서 확인) */
 import { describe, expect, it } from 'vitest';
 import { GROUND_Y, PORTAL_X, WORLD_H, WORLD_W } from '../geometry';
-import { ART_H, ART_W, EXPECTED_SIZE, K, PLACE, portalPlacement, portalPoints, QR_PANEL, SHEET, snapAlpha } from './lobbyArt';
+import { ART_H, ART_W, EXPECTED_SIZE, HUD_TOP, K, PLACE, PORTAL_SIGN_TOP, portalPlacement, portalPoints, QR_PANEL, SHEET, snapAlpha } from './lobbyArt';
 
 describe('로비 에셋 좌표', () => {
   it('캔버스는 배경 원본 해상도, 게임 좌표와 같은 비율', () => {
@@ -35,14 +35,20 @@ describe('로비 에셋 좌표', () => {
   });
 });
 
-describe('QR 패널 배치 (승인 12시 방향)', () => {
-  it('가로 중앙, 화면 위쪽, 승인 크기 320 × 360', () => {
+describe('QR 패널 배치 (12시 방향, 입장 인원 판과 윗줄 맞춤)', () => {
+  it('가로 중앙, 승인 너비 320, 윗변 = 입장 인원 판 윗변', () => {
     expect(QR_PANEL.x + QR_PANEL.w / 2).toBe(ART_W / 2);
-    expect([QR_PANEL.w, QR_PANEL.h, QR_PANEL.y]).toEqual([320, 360, 12]);
+    expect(QR_PANEL.w).toBe(320);
+    expect(QR_PANEL.y).toBe(HUD_TOP);
   });
-  it('캐릭터 줄과 포털 소용돌이 중심보다 위에서 끝난다', () => {
+  it('QR 패널이 보여도 포털의 "입장하기" 간판과 소용돌이는 가리지 않는다', () => {
+    const p = portalPlacement();
+    const signTop = p.y + PORTAL_SIGN_TOP * p.scale;
+    expect(QR_PANEL.y + QR_PANEL.h).toBeLessThan(signTop);
     expect(QR_PANEL.y + QR_PANEL.h).toBeLessThan(portalPoints().swirl.y);
-    expect(QR_PANEL.y + QR_PANEL.h).toBeLessThan(PLACE.walkY - 200);
+  });
+  it('포털 축소는 소폭 (원래 0.4의 85% 이상)', () => {
+    expect(PLACE.portal.scale).toBeGreaterThanOrEqual(0.4 * 0.85);
   });
 });
 

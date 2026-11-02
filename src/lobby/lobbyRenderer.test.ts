@@ -13,6 +13,10 @@ describe('휴대폰 카메라', () => {
     expect(v.viewH).toBe(PHONE_VIEW_H);
     expect(v.viewW).toBe(Math.round((PHONE_VIEW_H * 844) / 390));
     expect(v.top).toBeLessThan(GROUND_Y - 150); // 캐릭터·이름표 위 여유
+    // 이전(높이 250)보다 가로로 15~25% 넓게
+    const before = Math.round((250 * 844) / 390);
+    expect(v.viewW / before).toBeGreaterThan(1.15);
+    expect(v.viewW / before).toBeLessThan(1.25);
     expect(v.top + v.viewH).toBeGreaterThan(GROUND_Y + 20); // 발 아래 돌길
     expect(phoneView(2000, 300).viewW).toBe(WORLD_W);
   });

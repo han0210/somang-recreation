@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PublicView } from '../game/publicView';
 import type { JoinParticipant } from '../server/participantJoin';
 import { nearPortal, PORTAL_X, spawnX } from '../lobby/geometry';
-import { createLobbyRenderer, ENTER_FX_MS, type EnteringActor, type LobbyActor, phoneCameraLeft, phoneView } from '../lobby/lobbyRenderer';
+import { createLobbyRenderer, ENTER_FX_MS, type EnteringActor, type LobbyActor, PHONE_TAG_FONT, phoneCameraLeft, phoneView } from '../lobby/lobbyRenderer';
 import { createLobbyMirror, createLobbyPlayer, type LobbyPlayer } from '../lobby/lobbySync';
 import type { PhoneLobbyLink } from '../lobby/supabaseLobby';
 import type { SnapshotMessage } from '../lobby/lobbySync';
@@ -74,7 +74,7 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
     void Promise.all([loadFonts(), loadLobbyArt()]).then(([, art]) => {
       if (stopped || !canvasRef.current) return;
       const canvas = canvasRef.current;
-      const renderer = createLobbyRenderer(canvas, art);
+      const renderer = createLobbyRenderer(canvas, art, { tagFont: PHONE_TAG_FONT });
       const loop = () => {
         if (stopped) return;
         const now = Date.now();

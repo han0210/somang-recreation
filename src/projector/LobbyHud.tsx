@@ -7,7 +7,7 @@
  */
 import type { CSSProperties } from 'react';
 import type { PublicView } from '../game/publicView';
-import { K, QR_PANEL } from '../lobby/assets/lobbyArt';
+import { HUD_TOP, K, QR_PANEL } from '../lobby/assets/lobbyArt';
 import { useLobbyFrames } from '../lobby/assets/useLobbyFrames';
 import { GAME_SUBTITLE, GAME_TITLE } from '../shared/branding';
 import { JoinQr } from '../shared/JoinQr';
@@ -36,7 +36,7 @@ export function LobbyHud({ view, qrVisible }: { view: PublicView; qrVisible: boo
         <div className="lh-title-sub">{GAME_SUBTITLE}</div>
       </div>
 
-      <div className="lh-panel lh-count" style={src(f.small)}>
+      <div className="lh-panel lh-count" style={{ ...src(f.small), top: px(HUD_TOP) }}>
         <div className="lh-count-label">입장 인원</div>
         <div className="lh-count-num"><b>{entered}</b> / {view.participants.length}</div>
       </div>

@@ -59,7 +59,8 @@ export const PLACE = {
   /** 캐릭터 발이 닿는 줄 (지형 윗면 y 623 바로 아래) */
   walkY: 630,
   train: { x: 1190, y: 271, scale: 0.49 },
-  portal: { cx: 836, bottom: 628, scale: 0.4 },
+  /** QR 패널이 보일 때도 간판·소용돌이가 보이도록 0.4 → 0.355 (약 11% 축소) */
+  portal: { cx: 836, bottom: 628, scale: 0.355 },
   lamps: [{ cx: 78, bottom: 628 }, { cx: 1596, bottom: 628 }],
   lampScale: 0.218,
   stationSign: { x: 86, y: 318, scale: 0.2 },
@@ -68,14 +69,21 @@ export const PLACE = {
   vines: [{ key: 'vineCorner', x: 150, y: 270, scale: 0.28 }, { key: 'vineShort', x: 1556, y: 286, scale: 0.3 }],
 } as const;
 
+/** 프로젝터 상단 UI 공통 윗줄 (에셋 픽셀): "입장 인원" 판과 QR 패널의 윗변이 이 줄에 맞는다 (게임 캔버스 기준) */
+export const HUD_TOP = 18 * (1672 / 960);
+
 /**
- * 프로젝터 QR 패널 (승인: design-references/lobby/qr-layout/qr-layout-report.md, 1672 × 941 기준).
- * 12시 방향 가운데: x = (1672 − 320) / 2, 화면 위에서 12px. 크기 320 × 360.
+ * 프로젝터 QR 패널 (12시 방향 가운데, 1672 × 941 기준).
+ * 너비는 승인 배치(qr-layout-report.md)의 320 그대로, 윗변은 입장 인원 판과 같은 줄(HUD_TOP).
+ * 높이는 QR 크기를 줄이지 않고 패널 여백만 좁혀 334로 맞췄다 (QR 흰 여백 유지).
  */
-export const QR_PANEL = { x: 676, y: 12, w: 320, h: 360 } as const;
+export const QR_PANEL = { x: 676, y: HUD_TOP, w: 320, h: 334 } as const;
+
+/** 포털 그림 안 "입장하기" 간판 판의 윗줄 (원본 포털 픽셀, 측정값 263~366행) */
+export const PORTAL_SIGN_TOP = 263;
 
 /** 포털 그림 안의 빈 간판 중심과 소용돌이 중심 (원본 포털 픽셀) */
-export const PORTAL_SIGN_CENTER = { x: 768, y: 322 } as const;
+export const PORTAL_SIGN_CENTER = { x: 768, y: 315 } as const;
 export const PORTAL_SWIRL_CENTER = { x: 768, y: 600 } as const;
 
 export interface Sprite {

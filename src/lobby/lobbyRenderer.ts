@@ -51,13 +51,18 @@ export function phoneCameraLeft(selfX: number, viewW: number): number {
   return Math.min(WORLD_W - viewW, Math.max(0, selfX - viewW / 2));
 }
 
-/** 휴대폰 창 높이 (게임 좌표): 포털 간판부터 돌길 아래까지 */
-export const PHONE_VIEW_H = 250;
+/**
+ * 휴대폰 창 높이 (게임 좌표). 250 → 300: 같은 화면 비율에서 가로로 약 20% 더 넓게 보인다.
+ * 위쪽은 포털 십자가, 아래쪽은 돌다리 윗부분까지 들어온다.
+ */
+export const PHONE_VIEW_H = 300;
 export function phoneView(cssW: number, cssH: number): { viewW: number; viewH: number; top: number } {
   const viewH = PHONE_VIEW_H;
   const viewW = Math.round(Math.min(WORLD_W, (viewH * cssW) / Math.max(1, cssH)));
-  return { viewW, viewH, top: GROUND_Y - 196 };
+  return { viewW, viewH, top: GROUND_Y - 236 };
 }
+/** 휴대폰 이름표 글자 (에셋 픽셀): 넓어진 화면에서도 예전과 비슷한 글자 크기로 보이게 */
+export const PHONE_TAG_FONT = 19;
 
 /**
  * 이름표 줄 배치 (순수 함수): x 순서대로 보며 앞 이름표와 겹치면 위 줄로 올린다 (최대 3줄).
@@ -87,10 +92,14 @@ function sheetFor(spec: AvatarSpec): HTMLCanvasElement {
   return sheet;
 }
 
-const TAG_FONT = 16; // 에셋 픽셀 (승인 미리보기의 이름표 크기)
-const TAG_H = 24;
+const TAG_FONT = 16; // 에셋 픽셀 (프로젝터: 승인 미리보기의 이름표 크기)
 
-export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt) {
+/**
+ * @param options.tagFont 이름표 글자 크기 (에셋 픽셀). 휴대폰은 PHONE_TAG_FONT
+ */
+export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, options: { tagFont?: number } = {}) {
+  const tagFont = options.tagFont ?? TAG_FONT;
+  const TAG_H = Math.round(tagFont * 1.5);
   const ctx = canvas.getContext('2d')!;
   const smooth = new Map<string, number>(); // 표시 위치 (작은 보정을 부드럽게)
   const points = portalPoints();
@@ -109,7 +118,7 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt) {
   }
 
   function tagWidth(name: string, self: boolean): number {
-    ctx.font = `${self ? 700 : 400} ${TAG_FONT}px ${FONT.base}`;
+    ctx.font = `${self ? 700 : 400} ${tagFont}px ${FONT.base}`;
     return Math.ceil(ctx.measureText(name).width) + 16;
   }
 
