@@ -33,6 +33,38 @@ async function toLobby(c: ReturnType<ReturnType<typeof setup>['controller']>, na
   await c.confirm();
 }
 
+/** 프로젝터 입장 수 = 공개 상태의 boarded 수 (서버가 기록한 마지막 공개 상태 기준) */
+const projectorCount = (s: ReturnType<typeof setup>) =>
+  s.server.views.at(-1)?.participants.filter((p) => p.boarded).length ?? 0;
+
+describe('프로젝터 입장 수는 확인된 포털 입장만 센다 (NEW → VERIFIED/LOBBY → PORTAL_ENTERED)', () => {
+  it('이름 확인 후 0, 포털 입장 후 1, 연타·재접속 후에도 1', async () => {
+    const s = setup();
+    const c = s.controller();
+    await toLobby(c);
+    expect(c.getState().kind).toBe('lobby');
+    expect(projectorCount(s)).toBe(0); // 본인 확인만으로는 세지 않는다
+    await Promise.all([c.enter(PORTAL_X), c.enter(PORTAL_X)]);
+    expect(c.getState().kind).toBe('entered');
+    expect(projectorCount(s)).toBe(1);
+    await c.enter(PORTAL_X);
+    const reopened = s.controller();
+    await toLobby(reopened); // 새로 고침 후 이름 재입력: 기존 입장 상태 복원, 새 기록 없음
+    expect(reopened.getState().kind).toBe('entered');
+    expect(projectorCount(s)).toBe(1);
+    expect(s.server.events.filter((e) => e.type === 'BOARD')).toHaveLength(1);
+  });
+  it('입장 전 새로 고침하면 로비로 돌아올 뿐 입장되지 않는다', async () => {
+    const s = setup();
+    await toLobby(s.controller());
+    const reopened = s.controller();
+    await toLobby(reopened);
+    expect(reopened.getState().kind).toBe('lobby');
+    expect(s.server.events).toHaveLength(0);
+    expect(s.calls.some((b) => b.action === 'enter')).toBe(false);
+  });
+});
+
 describe('이름 확인 → 로비', () => {
   it('이름 확인은 로비 입장일 뿐, 포털 입장(BOARD)을 기록하지 않는다', async () => {
     const s = setup();
