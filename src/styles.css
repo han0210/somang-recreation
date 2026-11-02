@@ -399,7 +399,11 @@ html:has(.join), body:has(.join) { margin: 0; height: 100%; overflow: hidden; ov
 .rotate-guide { background: rgba(14, 10, 30, 0.88); }
 .px-frame { border-style: solid; border-width: 12px; border-image: var(--px-dark) 50 fill / 12px stretch; image-rendering: pixelated; background: transparent; border-radius: 0; }
 .hud-chip.px-frame { padding: 0 4px; }
-.lobby-hud { justify-content: flex-start; right: auto; }
+/* 휴대폰 HUD: 닉네임(왼쪽)+입장 수(오른쪽)를 화면 우상단에 고정. 뷰포트(.join fixed) 기준이라
+   캐릭터 이동·카메라와 무관하며, safe-area 를 존중하고 좁은 화면에서도 줄바꿈·잘림 없이 유지한다. */
+.lobby-hud { left: auto; right: max(10px, env(safe-area-inset-right)); justify-content: flex-end; align-items: flex-start;
+  flex-wrap: nowrap; max-width: calc(100% - 20px); }
+.lobby-hud .hud-chip { white-space: nowrap; flex: 0 0 auto; }
 .lobby-guide { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); padding: 0 6px; font-size: 13px; white-space: nowrap; pointer-events: none; }
 .lobby-guide b { color: #ffd060; }
 @media (max-width: 600px) { .lobby-guide { display: none; } }
