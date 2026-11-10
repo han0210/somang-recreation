@@ -12,6 +12,7 @@
  * - 타이머는 정보 표시용: 운영자가 시작했을 때만 줄고, 0이면 「시간 종료」만 보인다.
  * - 미션 브리핑과 완료 연출(기억의 문 열림 → 단계 사이 로비)도 여기서 그린다.
  */
+import { stageHeading } from '../game/stageNames';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { PublicParticipant, PublicView } from '../game/publicView';
 import { timerView } from '../game/timer';
@@ -84,7 +85,7 @@ function Stage2Hud({ view }: { view: PublicView }) {
         <span className="s2-title-sub">{GAME_SUBTITLE}</span>
       </div>
       <div className="s2-frame" style={{ ...box(h.stage), ...nineSlice(STAGE2_ASSETS.hudStage, 0.76) }} aria-hidden />
-      <div className="s2-hud-text s2-stage" style={box(h.stage)}>STAGE {view.stage!.id} · {view.stage!.title}</div>
+      <div className="s2-hud-text s2-stage" style={box(h.stage)}>{stageHeading(view.stage!.id, view.stage!.title)}</div>
       <div className="s2-frame" style={{ ...box(h.progress), ...nineSlice(STAGE2_ASSETS.hudProgress, 0.75) }} aria-hidden />
       <div className="s2-progress-text" style={{ left: px(1232), top: px(34), height: px(28) }}>문제 {n} / {total}</div>
       <div className="s2-progress-bar" style={box(h.progressBar)} role="progressbar" aria-valuenow={n} aria-valuemin={0} aria-valuemax={total}>
@@ -312,7 +313,7 @@ function Stage2Briefing({ view }: { view: PublicView }) {
       <LibraryBackdrop />
       <Shelves />
       <div className="s2-briefing">
-        <div className="xw-brief-stage">STAGE {view.stage!.id} — {view.stage!.title}</div>
+        <div className="xw-brief-stage">{stageHeading(view.stage!.id, view.stage!.title)}</div>
         <div className="xw-brief-head">{b?.headline ?? view.stage!.title}</div>
         {(b?.lines ?? []).map((l, i) => <p key={i}>{l}</p>)}
         <div className="xw-brief-wait">운영자가 「게임 시작」을 누르면 시작합니다</div>
@@ -355,7 +356,7 @@ export function LibraryClearOverlay() {
       <Shelves />
       <div className="xw-clear-text s2-clear-text">
         <div className="xw-clear-head">기억의 문이 열렸습니다!</div>
-        <div className="xw-clear-sub">기억의 도서관 완료 · 다음 스테이지 입구로 이동합니다</div>
+        <div className="xw-clear-sub">SPEED QUIZ 완료 · 다음 스테이지 입구로 이동합니다</div>
       </div>
       {train && <img className="xw-clear-train" src={train} alt="" />}
     </div>

@@ -28,6 +28,11 @@ export interface RemoteApi {
   /** QR로 연결된 휴대폰 (운영자 RLS 권한) */
   loadDevices(sessionId: string): Promise<{ participantId: string; createdAt: string }[]>;
   subscribeDevices(sessionId: string, onChange: () => void): () => void;
+  /**
+   * 공개 상태(public_states) 변경 알림 (선택). 휴대폰 입장처럼 운영자가 보내지 않은 이벤트를
+   * game_events 실시간 알림을 놓쳐도 따라잡기 위한 보조 신호 (2026-11-10 현장 확인: 입장이 운영자 화면에 안 뜸).
+   */
+  subscribePublicState?(sessionId: string, onChange: () => void): () => void;
 }
 
 export interface SyncStatus {
@@ -50,6 +55,8 @@ interface Options {
   newId?: () => string;
   retries?: number;
   retryDelayMs?: number;
+  /** 실시간 알림을 놓쳤을 때를 대비한 주기적 따라잡기 간격 (0이면 끔). 기본 8초 */
+  pollMs?: number;
 }
 
 export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: RemoteApi, opts: Options = {}): RemoteHostStore {
@@ -80,6 +87,33 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
     setStatus({ lastSeq: engine.state.lastSeq });
   };
   const reload = async () => rebuild(await api.loadEvents(sessionId));
+  /**
+   * 따라잡기: 서버 로그를 읽어 지금보다 앞선 경우에만 반영 (늦게 도착한 응답이 화면을 되돌리지 않게).
+   * 여러 신호가 겹쳐도 한 번에 하나만 읽고, 읽는 중에 또 신호가 오면 끝난 뒤 한 번 더 읽는다.
+   */
+  let catching: Promise<void> | null = null;
+  let catchAgain = false;
+  const catchUp = (): Promise<void> => {
+    if (catching) { catchAgain = true; return catching; }
+    catching = (async () => {
+      try {
+        do {
+          catchAgain = false;
+          const events = await api.loadEvents(sessionId);
+          const last = events.reduce((m, e) => Math.max(m, e.seq), 0);
+          if (last > engine.state.lastSeq) rebuild(events);
+        } while (catchAgain);
+      } catch {
+        // 보조 경로: 실패해도 다음 신호·주기에서 다시 시도
+      } finally {
+        catching = null;
+      }
+    })();
+    return catching;
+  };
+  let unsubscribePublic: (() => void) | null = null;
+  let pollTimer: ReturnType<typeof setInterval> | null = null;
+  const pollMs = opts.pollMs ?? 8000;
   const reloadDevices = async () => {
     try {
       const rows = await api.loadDevices(sessionId);
@@ -140,6 +174,10 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
       unsubscribeDevices?.();
       unsubscribeDevices = api.subscribeDevices(sessionId, () => void reloadDevices());
       void reloadDevices();
+      unsubscribePublic?.();
+      unsubscribePublic = api.subscribePublicState?.(sessionId, () => void catchUp()) ?? null;
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = pollMs > 0 ? setInterval(() => void catchUp(), pollMs) : null;
       unsubscribe?.();
       unsubscribe = api.subscribeEvents(
         sessionId,
@@ -159,6 +197,10 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
       unsubscribe = null;
       unsubscribeDevices?.();
       unsubscribeDevices = null;
+      unsubscribePublic?.();
+      unsubscribePublic = null;
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = null;
       // 화면 구독자(listeners)는 각자 해제하므로 여기서 지우지 않는다 (재시작 후에도 화면 갱신 유지)
     },
     getView: () => view,

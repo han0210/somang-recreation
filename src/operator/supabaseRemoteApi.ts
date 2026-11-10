@@ -72,6 +72,14 @@ export function createSupabaseRemoteApi(client: SupabaseClient): RemoteApi {
       return ((data ?? []) as { participant_id: string; created_at: string }[])
         .map((r) => ({ participantId: r.participant_id, createdAt: r.created_at }));
     },
+    subscribePublicState(sessionId, onChange) {
+      // 공개 화면과 같은 테이블 구독 (anon도 읽을 수 있는 public_states): 휴대폰 입장 등 다른 경로의 변경 신호
+      const channel = client
+        .channel(`ops-public:${sessionId}:${crypto.randomUUID()}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'public_states', filter: `session_id=eq.${sessionId}` }, () => onChange())
+        .subscribe();
+      return () => { void client.removeChannel(channel); };
+    },
     subscribeDevices(sessionId, onChange) {
       const channel = client
         .channel(`devices:${sessionId}:${crypto.randomUUID()}`)

@@ -7,3 +7,4 @@ export { GAME_CONTEXT as DEMO_CONTENT } from '../data';
 export { officialContent, validateOfficialRoster } from '../data/officialRoster';
 export { checkActiveStage1, checkPuzzleDefinition, STAGE1_ACTIVE_DEFINITION, STAGE1_EXPECTED, withStage1Crossword } from '../game/stage1Crossword';
 export { checkStage2Bank, STAGE2_ACTIVE_BANK, withStage2Bank } from '../game/stage2';
+export { buildStage3Script, withStage3Escape } from '../game/stage3Script';

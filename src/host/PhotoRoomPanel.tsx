@@ -1,5 +1,5 @@
 /**
- * 운영자 STAGE 3 · ROOM 1 「가려진 하계수양회 단체사진」 조작 패널.
+ * 운영자 FINAL STAGE · ROOM 1 「가려진 하계수양회 단체사진」 조작 패널.
  *
  * 참가자들이 말로 추리한 이름을 운영자가 가면에 넣어 제출한다 (ESCAPE_SUBMIT_ANSWER).
  * 판정·이름 중복 차단·비밀번호 잠금은 서버 엔진이 한다 — 이 화면의 버튼 비활성화는 편의일 뿐이다.
@@ -39,7 +39,7 @@ export function PhotoRoomPanel({ room, state, ctx, send }: Props) {
   return (
     <section className="xw-op pr-op">
       <div className="xw-op-progress">
-        STAGE 3 · ROOM 1 {room.title} · 확인 <b>{usedNames.length} / {masks.length}</b>
+        FINAL STAGE · ROOM 1 {room.title} · 확인 <b>{usedNames.length} / {masks.length}</b>
         {doorOpen ? ' · 문 열림 (Room 1 완료)' : unlocked ? ' · 비밀번호 입력 가능' : ''}
       </div>
 

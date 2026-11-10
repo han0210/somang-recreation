@@ -5,6 +5,7 @@
  *   → 긴 한글 문장 줄바꿈과 가독성은 DOM이 유리하고, 움직임은 Phaser가 유리해서 역할을 나눴다.
  * 16:9 고정 박스 안에서 컨테이너 쿼리 단위(cqw)로 크기를 잡아 어떤 해상도에서도 비율이 유지된다.
  */
+import { APPROVED_STAGE_TITLES, stageHeading } from '../game/stageNames';
 import Phaser from 'phaser';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { drawBoss } from '../art/sprites';
@@ -28,6 +29,7 @@ import { PhotoRoomScreen } from './PhotoRoomScreen';
 import { SeasonsRoomScreen } from './SeasonsRoomBoard';
 import { FinalRoomBoard } from './FinalRoomBoard';
 import { EndingPlazaOverlay } from './EndingPlazaOverlay';
+import { Stage3StepScreen } from './Stage3StepScreen';
 import { usePhotoPhase } from '../shared/photoPhase';
 import { endingScene, transitScene } from '../lobby/geometry';
 
@@ -117,6 +119,8 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
   const plazaBanner = plaza?.invitation ?? null;
   const plazaScene = useMemo(() => (plaza ? endingScene(plazaBanner) : null), [!!plaza, plazaBanner?.title, plazaBanner?.message, plazaBanner?.call]); // eslint-disable-line react-hooks/exhaustive-deps
   const photo = usePhotoPhase(plaza?.photo);
+  // Stage 3 방·광장이 아닌 단계 (이동·장애물·해결): 공용 단계 화면 (버스 퀴즈 화면 대신)
+  const s3Step = view.phase === 'playing' && !transit && !!view.escape && !photoRoom && !seasons && !finalRoom && !plaza;
   const libraryClear = useLibraryClear(view);
   const clearing = useStageClear(view) ?? (libraryClear ? 'library' as const : null);
 
@@ -134,14 +138,15 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
           {seasons && <SeasonsRoomScreen room={seasons} />}
           {finalRoom && <FinalRoomBoard room={finalRoom} />}
           {plazaScene && <EndingPlazaOverlay phase={photo} />}
+          {s3Step && <Stage3StepScreen view={view} />}
           {clearing === 'library' && <LibraryClearOverlay />}
-          {clearing && clearing !== 'library' && <StageClearOverlay title="기도의 숲" board={clearing === 'no-board' ? null : clearing} />}
-          {view.phase !== 'lobby' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !clearing && <Hud view={view} />}
+          {clearing && clearing !== 'library' && <StageClearOverlay title={APPROVED_STAGE_TITLES[1]!} board={clearing === 'no-board' ? null : clearing} />}
+          {view.phase !== 'lobby' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && <Hud view={view} />}
           {view.phase === 'lobby' && <LobbyHud view={view} qrVisible={qrVisible} />}
           {transit && !clearing && <LobbyHud view={view} qrVisible={qrVisible} transit={transit} />}
-          {travel && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !clearing && <TravelBanner info={travel} />}
-          {view.phase === 'playing' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !clearing && arrived && <QuestionPanel view={view} />}
-          {view.phase === 'playing' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !clearing && (view.boss ? <BossPanel boss={view.boss} /> : <TopPanel view={view} />)}
+          {travel && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && <TravelBanner info={travel} />}
+          {view.phase === 'playing' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && arrived && <QuestionPanel view={view} />}
+          {view.phase === 'playing' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && (view.boss ? <BossPanel boss={view.boss} /> : <TopPanel view={view} />)}
           {view.phase === 'finished' && <FinalRanking view={view} />}
           {closeup && <CloseupCard card={closeup} />}
         </div>
@@ -156,7 +161,7 @@ function Hud({ view }: { view: PublicView }) {
     <div className="hud">
       <span className="hud-pill">
         {view.phase === 'lobby' && '출발 대기 중'}
-        {view.phase === 'playing' && view.stage && `STAGE ${view.stage.id} · ${view.stage.title}`}
+        {view.phase === 'playing' && view.stage && stageHeading(view.stage.id, view.stage.title)}
         {view.phase === 'finished' && '도착! 최종 결과'}
       </span>
       <span className="hud-pill">

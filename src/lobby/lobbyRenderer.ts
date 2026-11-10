@@ -11,6 +11,7 @@
  * 단, avatar.idleSprite(승인된 한 장짜리 64 × 64 Idle PNG, 지금은 로컬 로비 테스트 데이터만)가 있으면
  * 같은 2배·같은 발 기준선으로 그 PNG를 그린다. 못 불러오면 기존 캐릭터로 대신한다.
  */
+import { stageLabel } from '../game/stageNames';
 import type { AvatarSpec } from '../game/types';
 import { FONT } from '../shared/fonts';
 import { createWalkerSheet, WALKER_FRAMES, WALKER_H, WALKER_W } from './art/chibiWalker';
@@ -59,7 +60,7 @@ export interface LobbyFrame {
 /** 입구 간판 글자: 처음 로비는 「입장하기」, 단계 사이 로비는 다음 스테이지 이름 */
 export function portalSignText(scene: LobbyScene): { sign: string; banner: string | null } {
   if (scene.kind === 'initial' || !scene.destination) return { sign: '입장하기', banner: null };
-  return { sign: scene.destination.title, banner: `STAGE ${scene.destination.stageId} 입구` };
+  return { sign: scene.destination.title, banner: `${stageLabel(scene.destination.stageId)} 입구` };
 }
 
 /**

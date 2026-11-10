@@ -26,7 +26,7 @@ export function FinalRoomBoard({ room, onAction, busy }: Props) {
   return (
     <div className={`sr-screen fr-screen${act ? ' operable' : ''}`}>
       <header className="sr-top">
-        <span className="sr-tag">STAGE 3 · ROOM 3</span>
+        <span className="sr-tag">FINAL STAGE · ROOM 3</span>
         <span className="sr-title">{room.title}</span>
         <span className="sr-inv">{room.locks.map((l) => l.open && <span key={l.id} className="sr-chip">{l.title} 해제</span>)}</span>
       </header>

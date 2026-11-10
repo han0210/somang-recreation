@@ -22,17 +22,23 @@
  *                                                   → private/stage2-questions.json(객관식·주관식, 운영자 판정 안내 포함)을 검사한 뒤
  *                                                     Stage 2 문제를 그 순서 그대로 바꾼 템플릿 (--stage2 <경로>로 다른 파일 지정)
  *
+ * Stage 3 사라진 종착역(방탈출 ROOM 1~3 + 엔딩 광장, 2026-11-10):
+ *   npm run content:template -- --official --stage1 --stage2 --stage3
+ *                                                   → private/stage3-story.json + stage3-room1·2·3.json으로 대본을 조립·검사한 뒤
+ *                                                     Stage 3를 방탈출로 바꾼 템플릿 (Stage 3 데모 퀴즈 문제는 빠짐)
+ *
  * 생성된 SQL은 Supabase 대시보드 → SQL Editor에서 실행한다. 비밀 키나 DB 비밀번호가 필요 없다.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { buildSeedSql, checkActiveStage1, checkStage2Bank, STAGE2_ACTIVE_BANK, withStage2Bank, checkPuzzleDefinition, DEMO_CONTENT, STAGE1_ACTIVE_DEFINITION, STAGE1_EXPECTED, officialContent, validateGameContent, validateOfficialRoster, withStage1Crossword } from './.gen/content-tool.js';
+import { buildSeedSql, checkActiveStage1, checkStage2Bank, STAGE2_ACTIVE_BANK, withStage2Bank, checkPuzzleDefinition, DEMO_CONTENT, STAGE1_ACTIVE_DEFINITION, STAGE1_EXPECTED, officialContent, validateGameContent, validateOfficialRoster, withStage1Crossword, buildStage3Script, withStage3Escape } from './.gen/content-tool.js';
 
 const PRIVATE_DIR = resolve('private');
 const args = process.argv.slice(2);
 const official = args.includes('--official');
 const allowOtherStage1 = args.includes('--allow-other-stage1');
+const stage3 = args.includes('--stage3');
 const stage1At = args.indexOf('--stage1');
 // --stage1 뒤에 경로가 없으면(다음 인자가 없거나 --옵션) 승인된 21개 판을 쓴다
 const stage1HasPath = stage1At >= 0 && args[stage1At + 1] !== undefined && !args[stage1At + 1].startsWith('--');
@@ -40,7 +46,7 @@ const stage1Path = stage1At < 0 ? null : stage1HasPath ? args[stage1At + 1] : ST
 const stage2At = args.indexOf('--stage2');
 const stage2HasPath = stage2At >= 0 && args[stage2At + 1] !== undefined && !args[stage2At + 1].startsWith('--');
 const stage2Path = stage2At < 0 ? null : stage2HasPath ? args[stage2At + 1] : STAGE2_ACTIVE_BANK;
-const [command, source, titleArg] = args.filter((a, i) => a !== '--official' && a !== '--allow-other-stage1'
+const [command, source, titleArg] = args.filter((a, i) => a !== '--official' && a !== '--allow-other-stage1' && a !== '--stage3'
   && !(stage1At >= 0 && (i === stage1At || (stage1HasPath && i === stage1At + 1)))
   && !(stage2At >= 0 && (i === stage2At || (stage2HasPath && i === stage2At + 1))));
 
@@ -50,7 +56,7 @@ function ensurePrivateDir() {
 
 if (command === 'template') {
   ensurePrivateDir();
-  const out = join(PRIVATE_DIR, `${official ? 'content-official' : 'content'}${stage1Path ? '-stage1' : ''}${stage2Path ? '-stage2' : ''}.json`);
+  const out = join(PRIVATE_DIR, `${official ? 'content-official' : 'content'}${stage1Path ? '-stage1' : ''}${stage2Path ? '-stage2' : ''}${stage3 ? '-stage3' : ''}.json`);
   if (existsSync(out)) {
     console.error(`이미 있습니다: ${out} (덮어쓰지 않습니다)`);
     process.exit(1);
@@ -86,6 +92,22 @@ if (command === 'template') {
     content = withStage2Bank(content, bank);
     const shortCount = bank.filter((q) => q.format === 'short').length;
     console.log(`Stage 2 문제 은행: ${stage2Path} (${bank.length}개: 객관식 ${bank.length - shortCount} · 주관식 ${shortCount})`);
+  }
+  if (stage3) {
+    const files = ['stage3-story', 'stage3-room1', 'stage3-room2', 'stage3-room3'].map((n) => join(PRIVATE_DIR, `${n}.json`));
+    const missing = files.filter((f) => !existsSync(f));
+    if (missing.length) {
+      console.error(`Stage 3 설정 파일이 없습니다 (대체 대본을 만들지 않습니다): ${missing.join(', ')}`);
+      process.exit(1);
+    }
+    const [story, room1, room2, room3] = files.map((f) => JSON.parse(readFileSync(f, 'utf8')));
+    try {
+      content = withStage3Escape(content, buildStage3Script(story, { room1, room2, room3 }), story.subtitle);
+    } catch (e) {
+      console.error(String(e instanceof Error ? e.message : e));
+      process.exit(1);
+    }
+    console.log(`Stage 3 대본: ${story.title} (${story.steps.length}단계 · ROOM ${room1.id}·${room2.id}·${room3.id})`);
   }
   writeFileSync(out, `${JSON.stringify(content, null, 2)}\n`);
   console.log(official

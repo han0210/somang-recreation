@@ -7,6 +7,7 @@
  * 개별 입장 처리·취소 버튼은 두지 않는다 (2026-11-06 미승인). 접속 끊김 표시는 지원하지 않는다 (위치 정보는 공개 화면에만 잠깐 있음).
  * 버튼 비활성화는 편의일 뿐, 규칙은 엔진·서버(game-command 운영자 권한)가 다시 검사한다.
  */
+import { stageHeading, stageLabel } from '../game/stageNames';
 import { useState } from 'react';
 import type { PublicTransit, PublicView } from '../game/publicView';
 import type { GameCommand } from '../game/types';
@@ -35,12 +36,12 @@ export function TransitPanel({ view, transit, send }: Props) {
     if (busy) return;
     setBusy(true);
     setConfirm(false);
-    try { await send({ type: 'START_STAGE', stageId: transit.toStageId }, `STAGE ${transit.toStageId} 브리핑 시작`); } finally { setBusy(false); }
+    try { await send({ type: 'START_STAGE', stageId: transit.toStageId }, `${stageLabel(transit.toStageId)} 브리핑 시작`); } finally { setBusy(false); }
   };
   return (
     <section className="xw-op transit-op">
       <div className="xw-op-progress">
-        <b>단계 사이 로비</b> · STAGE {transit.fromStageId} 완료 → 다음: <b>STAGE {transit.toStageId} {transit.toTitle}</b>
+        <b>단계 사이 로비</b> · {stageLabel(transit.fromStageId)} 완료 → 다음: <b>{stageHeading(transit.toStageId, transit.toTitle)}</b>
         {' '}· 입구 입장 <b>{entered.length} / {entered.length + waiting.length}</b>
       </div>
       <div className="transit-lists">
@@ -56,7 +57,7 @@ export function TransitPanel({ view, transit, send }: Props) {
           </>
         ) : (
           <button className="primary" disabled={busy} onClick={() => (waiting.length > 0 ? setConfirm(true) : void start())}>
-            ▶ STAGE {transit.toStageId} 브리핑 시작
+            ▶ {stageLabel(transit.toStageId)} 브리핑 시작
           </button>
         )}
         <span className="hint">브리핑이 나온 뒤 「게임 시작」으로 미션을 시작합니다. 참가자 입장은 각자 휴대폰으로만 합니다.</span>

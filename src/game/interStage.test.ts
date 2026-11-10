@@ -162,11 +162,11 @@ describe.skipIf(!HAS_DEF)('Stage 2 → 3 단계 사이 로비와 마지막 스�
     clearStage2(e, c);
     return { c, e };
   }
-  it('Stage 2 완료(마지막 문제 공개 후 다음) → 단계 사이 로비, 입구 이름은 승인된 「사라진 종착역」', () => {
+  it('Stage 2 완료(마지막 문제 공개 후 다음) → 단계 사이 로비, 입구 이름은 승인된 「ESCAPE ROOM」 (2026-11-10 최종 이름)', () => {
     const { c, e } = atStage2Transit();
     expect([e.state.stagePhase, e.state.transitTo, e.state.stageId]).toEqual(['transit', 3, 2]);
     expect(e.state.clearedStageIds).toEqual([1, 2]);
-    expect(toPublicView(e.state, c).transit).toEqual({ fromStageId: 2, toStageId: 3, toTitle: '사라진 종착역' });
+    expect(toPublicView(e.state, c).transit).toEqual({ fromStageId: 2, toStageId: 3, toTitle: 'ESCAPE ROOM' });
     ok(e, { type: 'ENTER_STAGE', participantId: 's01' });
     ok(e, { type: 'START_STAGE', stageId: 3 });
     expect([e.state.stageId, e.state.stagePhase]).toEqual([3, 'playing']); // 데모 Stage 3는 브리핑 없음 (기존 콘텐츠 그대로)
@@ -218,5 +218,13 @@ describe('다음 스테이지가 없는 완료 / 로비 밖의 개별 입장', (
     ok(e, { type: 'FINISH_GAME' });
     v = toPublicView(e.state, c);
     expect(participantLocation(v, 'b01')).toBe('finished');
+  });
+});
+
+describe('최종 스테이지 이름 (2026-11-10 승인)', () => {
+  it('STAGE 1 — CROSSWORD · STAGE 2 — SPEED QUIZ · FINAL STAGE — ESCAPE ROOM, 내부 ID는 1·2·3 그대로', async () => {
+    const { stageHeading, stageLabel } = await import('./stageNames');
+    expect([1, 2, 3].map((id) => stageHeading(id))).toEqual(['STAGE 1 — CROSSWORD', 'STAGE 2 — SPEED QUIZ', 'FINAL STAGE — ESCAPE ROOM']);
+    expect(stageLabel(3)).toBe('FINAL STAGE');
   });
 });

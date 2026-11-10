@@ -162,7 +162,9 @@ export function toPublicView(state: GameState, ctx: GameContext): PublicView {
   const question = state.stagePhase === 'briefing' ? null : currentQuestion(state, ctx);
   const revealed = isAnswerRevealed(state);
   // 스테이지는 현재 문제가 아니라 상태 기준 (select 스테이지는 문제 선택 전에도 스테이지가 있다)
-  const stage = state.stageId !== null ? ctx.stages.find((s) => s.id === state.stageId) ?? null : null;
+  const metaStage = state.stageId !== null ? ctx.stages.find((s) => s.id === state.stageId) ?? null : null;
+  // 화면에 보이는 제목은 승인된 최종 이름 (서버에 등록된 예전 콘텐츠 제목 대신)
+  const stage = metaStage && { ...metaStage, title: approvedStageTitle(metaStage.id, metaStage.title) };
   const inStage = state.stageId !== null ? stageQuestions(ctx, state.stageId) : [];
   const activeGrants = state.grants.filter((g) => !g.revoked);
   const correctNow = new Set(activeGrants.filter((g) => g.questionId === question?.id).map((g) => g.participantId));

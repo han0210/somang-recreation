@@ -13,7 +13,7 @@ export const DEFAULT_CONFIG: GameConfig = {
 };
 
 export const STAGES: StageMeta[] = [
-  { id: 1, title: '기도의 숲', subtitle: '기도 부탁 영혼 이름 맞히기' },
-  { id: 2, title: '기억의 도서관', subtitle: '청년회 추억 퀴즈' },
-  { id: 3, title: '최후의 성', subtitle: '퀴즈 보스전' },
+  { id: 1, title: 'CROSSWORD', subtitle: '기도 부탁 영혼 이름 맞히기' },
+  { id: 2, title: 'SPEED QUIZ', subtitle: '청년회 추억 퀴즈' },
+  { id: 3, title: 'ESCAPE ROOM', subtitle: '퀴즈 보스전' },
 ];

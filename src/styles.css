@@ -924,3 +924,23 @@ html:has(.join), body:has(.join) { margin: 0; height: 100%; overflow: hidden; ov
 .ending-preview { width: 100vw; height: 100vh; background: #050b18; }
 .ending-preview .projector { width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
 .lobby-pad.is-frozen { opacity: 0.4; }
+
+/* ───── STAGE 3 이동·장애물·해결 단계 공용 화면 (Stage3StepScreen) — 임시 CSS ───── */
+.s3-track { position: absolute; left: 0; right: 0; top: calc(var(--px) * 300); height: calc(var(--px) * 60); border-bottom: calc(var(--px) * 4) solid #6b4a2a;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(var(--px) * 30), #3d2716 calc(var(--px) * 30) calc(var(--px) * 36)) bottom / 100% calc(var(--px) * 6) no-repeat; }
+.s3-train { position: absolute; bottom: calc(var(--px) * 6); left: calc(var(--px) * 380); display: flex; gap: calc(var(--px) * 4); }
+.s3-train span { width: calc(var(--px) * 64); height: calc(var(--px) * 40); background: #2a1708; border: calc(var(--px) * 3) solid var(--sr-gold); box-shadow: inset 0 calc(var(--px) * 8) 0 #ffe9a8; }
+.s3-train span:first-child { width: calc(var(--px) * 80); background: #4a2c14; }
+.s3-train.moving { animation: s3-run 4s linear infinite; }
+.s3-train.arrived { left: calc(var(--px) * 700); }
+@keyframes s3-run { 0% { transform: translateX(calc(var(--px) * -500)); } 100% { transform: translateX(calc(var(--px) * 700)); } }
+.s3-card { position: absolute; left: 50%; top: calc(var(--px) * 90); transform: translateX(-50%); width: calc(var(--px) * 640); padding: calc(var(--px) * 16) calc(var(--px) * 24); text-align: center;
+  background: var(--sr-parch); color: #3b2a18; border: calc(var(--px) * 4) solid #8a6a3a; box-shadow: 0 0 0 calc(var(--px) * 2) #000; box-sizing: border-box; }
+.s3-card h2 { margin: 0 0 calc(var(--px) * 8); font-size: calc(var(--px) * 26); color: #6b3f12; }
+.s3-card p { margin: 0; font-size: calc(var(--px) * 16); line-height: 1.6; }
+.s3-card .s3-obstacle { margin-bottom: calc(var(--px) * 8); color: #b0401e; font-size: calc(var(--px) * 14); }
+.s3-progress { position: absolute; left: 50%; bottom: calc(var(--px) * 40); transform: translateX(-50%); display: flex; gap: calc(var(--px) * 8); margin: 0; padding: 0; list-style: none; }
+.s3-progress li { width: calc(var(--px) * 18); height: calc(var(--px) * 18); background: #3d2716; border: calc(var(--px) * 2) solid #8a6a3a; }
+.s3-progress li.done { background: var(--sr-gold); }
+.s3-progress li.now { background: #ffe9a8; box-shadow: 0 0 calc(var(--px) * 8) #ffe066; }
+@media (prefers-reduced-motion: reduce) { .s3-train.moving { animation: none; } }

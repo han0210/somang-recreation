@@ -42,7 +42,7 @@ describe('Stage 2 진입·브리핑', () => {
     const c = content();
     const e = atStage2(c);
     const v = toPublicView(e.state, c);
-    expect(v.stage).toMatchObject({ id: 2, title: '기억의 도서관' });
+    expect(v.stage).toMatchObject({ id: 2, title: 'SPEED QUIZ' }); // 예전 콘텐츠 제목이어도 화면에는 승인된 최종 이름
     expect(v.stagePhase).toBe('briefing');
     expect(v.stage?.briefing).toEqual({ headline: '잠겨버린 기억의 문', lines: ['구원열차가 거대한 도서관의 닫힌 문 앞에 멈췄습니다.', '소망부의 추억이 담긴 퀴즈를 풀어 기억의 문을 열어주세요!'] });
     for (const cmd of [{ type: 'GRANT_EXP', participantId: 'b01' }, { type: 'NEXT_QUESTION' }] as GameCommand[]) expect(e.dispatch(cmd).ok).toBe(false);

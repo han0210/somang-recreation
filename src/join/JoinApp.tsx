@@ -4,6 +4,7 @@
  * 판단은 모두 서버(participant-join)가 하고, 이 화면은 joinController의 상태를 그린다.
  * 운영자 조작·정답 데이터는 없다 (공개 상태 PublicView만 구독).
  */
+import { stageLabel } from '../game/stageNames';
 import { type FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { type ParticipantLocation, participantLocation, type PublicView } from '../game/publicView';
 import { endingScene, INITIAL_SCENE, transitScene } from '../lobby/geometry';
@@ -238,7 +239,7 @@ function ParticipantScreen({ state, view, received, connect, playerRef, enteredA
           <PhoneLobby participant={participant} view={received ? view : null} connect={connect} mode="watch"
             playerRef={playerRef} enteringSince={sinceHere} scene={scene} />
           {transit
-            ? <WaitingPanel delayMs={sinceHere ? ENTER_FX_MS : 0} title={`${participant.name} 님, STAGE ${transit.toStageId} 입장 완료!`}
+            ? <WaitingPanel delayMs={sinceHere ? ENTER_FX_MS : 0} title={`${participant.name} 님, ${stageLabel(transit.toStageId)} 입장 완료!`}
                 text="다음 미션을 기다리는 중이에요. 운영자가 미션을 시작하면 앞 화면에 브리핑이 나와요." />
             : <EnteredPanel name={participant.name} started={false} delayMs={sinceHere ? ENTER_FX_MS : 0} />}
         </>
@@ -247,7 +248,7 @@ function ParticipantScreen({ state, view, received, connect, playerRef, enteredA
       return (
         <Panel wide>
           <div className="confirm-col">
-            <p className="join-name">{view.stage ? `STAGE ${view.stage.id} 진행 중이에요` : '모험이 진행 중이에요'}</p>
+            <p className="join-name">{view.stage ? `${stageLabel(view.stage.id)} 진행 중이에요` : '모험이 진행 중이에요'}</p>
             <p className="join-muted">지금 참가하면 이 스테이지부터 함께해요.</p>
             <button className="join-primary" disabled={busy} onClick={() => void controller.enter(null, 'stage')}>{busy ? '참가 중…' : '지금 참가하기'}</button>
             {state.message && <p className="join-message">{state.message}</p>}
@@ -304,7 +305,7 @@ function TransitHud({ view, name, transit }: { view: PublicView; name: string; t
     <>
       <div className="lobby-hud">
         <span className="hud-chip px-frame">{name}</span>
-        <span className="hud-chip px-frame">STAGE {transit.toStageId} 입장 {entered}/{total}</span>
+        <span className="hud-chip px-frame">{stageLabel(transit.toStageId)} 입장 {entered}/{total}</span>
       </div>
       <div className="lobby-guide px-frame">오른쪽 <b>{transit.toTitle}</b> 입구로 걸어가 <b>입장하기</b>를 눌러 주세요</div>
     </>

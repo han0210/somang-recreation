@@ -6,6 +6,7 @@
  * 마지막 낱말을 처리하면 숲길이 열리고 모두 단계 사이 로비로 이동한다(엔진이 한 번만 기록, 다음 스테이지는 운영자가 시작). 그래서 마지막은 2단계로 확인한다.
  * 버튼 비활성화는 편의일 뿐, 규칙(득점 제외·중복·권한)은 엔진·서버가 다시 검사한다.
  */
+import { stageHeading } from '../game/stageNames';
 import { useState } from 'react';
 import { isIneligible } from '../game/engine';
 import type { PublicView } from '../game/publicView';
@@ -36,7 +37,7 @@ export function CrosswordPanel({ view, state, ctx, send, respondent, setResponde
     return (
       <section className="xw-op">
         <div className="xw-op-briefing">
-          <b>STAGE {view.stage?.id} — {view.stage?.title}</b> 미션 브리핑이 공개 화면에 표시되고 있습니다.
+          <b>{view.stage && stageHeading(view.stage.id, view.stage.title)}</b> 미션 브리핑이 공개 화면에 표시되고 있습니다.
           <button className="primary" disabled={busy} onClick={() => run({ type: 'BEGIN_STAGE' }, '게임 시작!')}>▶ 게임 시작</button>
         </div>
       </section>

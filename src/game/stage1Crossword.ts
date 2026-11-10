@@ -152,7 +152,7 @@ export function buildStage1(def: PuzzleDefinition, participants: readonly Partic
   });
   const stage: StageMeta = {
     id: STAGE1_ID,
-    title: '기도의 숲',
+    title: 'CROSSWORD',
     subtitle: '함께 푸는 기도의 십자말',
     mode: 'crossword',
     board: { rows: def.board.height, cols: def.board.width },

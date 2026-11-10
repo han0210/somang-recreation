@@ -4,6 +4,7 @@
  * 버튼 비활성화는 편의일 뿐이며, 잘못된 명령이 들어와도 엔진이 거부한다.
  * 저장소는 로컬(즉시 처리) 또는 서버(Edge Function 왕복) 모드일 수 있어 결과를 await한다.
  */
+import { stageHeading, stageLabel } from '../game/stageNames';
 import { GAME_TITLE } from '../shared/branding';
 import { useState, useSyncExternalStore } from 'react';
 import { currentQuestion, isAnswerRevealed, isIneligible, nextStageId, validateCommand } from '../game/engine';
@@ -17,6 +18,7 @@ import { TransitPanel } from './TransitPanel';
 import { PhotoRoomPanel } from './PhotoRoomPanel';
 import { SeasonsRoomPanel } from './SeasonsRoomPanel';
 import { EndingPanel, FinalRoomPanel } from './FinalRoomPanel';
+import { Stage3Panel } from './Stage3Panel';
 
 interface Props {
   store: OperatorStore;
@@ -81,8 +83,8 @@ export function HostPanel({ store, ctx, compact }: Props) {
           <strong><span lang="en">{GAME_TITLE}</span> · 진행자 화면</strong>
           <span className="host-phase">
             {view.phase === 'lobby' && '로비 (입장 대기)'}
-            {view.phase === 'playing' && !transit && `STAGE ${view.stage?.id} ${view.stage?.title} · ${view.questionIndex + 1}/${view.totalQuestions}`}
-            {transit && `단계 사이 로비 · STAGE ${transit.fromStageId} 완료 → STAGE ${transit.toStageId} ${transit.toTitle}`}
+            {view.phase === 'playing' && !transit && view.stage && `${stageHeading(view.stage.id, view.stage.title)} · ${view.questionIndex + 1}/${view.totalQuestions}`}
+            {transit && `단계 사이 로비 · ${stageLabel(transit.fromStageId)} 완료 → ${stageHeading(transit.toStageId, transit.toTitle)}`}
             {view.phase === 'finished' && '게임 종료'}
           </span>
         </div>
@@ -128,7 +130,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
                 <button className="danger" onClick={() => { setConfirmManualDepart(false); void send({ type: 'START_STAGE', stageId: upcomingStage }); }}>정말 수동 시작 (Stage 1 미완료, 단계 사이 로비 없음)</button>
                 <button onClick={() => setConfirmManualDepart(false)}>취소</button>
               </>
-            ) : <button onClick={() => setConfirmManualDepart(true)}>복구: STAGE {upcomingStage} 수동 시작</button>)}
+            ) : <button onClick={() => setConfirmManualDepart(true)}>복구: {stageLabel(upcomingStage)} 수동 시작</button>)}
           </>
         )}
         {transit && (
@@ -136,7 +138,10 @@ export function HostPanel({ store, ctx, compact }: Props) {
             {qrShown ? '공개 화면 QR 숨기기' : '공개 화면 QR 보이기'}
           </button>
         )}
-        {view.phase === 'playing' && !transit && !crossword && !library && (
+        {view.phase === 'playing' && !transit && !!view.escape && (
+          <span className="hint">Stage 3 방탈출 — 아래 Stage 3 패널로 진행합니다 (점수 없음, 최종 순위 발표는 엔딩 광장에서).</span>
+        )}
+        {view.phase === 'playing' && !transit && !crossword && !library && !view.escape && (
           <>
             <button onClick={() => send({ type: 'REVEAL_HINT' })} disabled={!q || q.hintsRevealed >= q.maxHints}>
               힌트 공개 ({q?.hintsRevealed ?? 0}/{q?.maxHints ?? 0})
@@ -147,7 +152,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
             {canNext ? (
               <button className="primary" onClick={() => send({ type: 'NEXT_QUESTION' })}>다음 문제 ▶ (버스 출발)</button>
             ) : upcomingStage !== null ? (
-              <button className="primary" onClick={() => send({ type: 'START_STAGE', stageId: upcomingStage })}>STAGE {upcomingStage} 시작 ▶</button>
+              <button className="primary" onClick={() => send({ type: 'START_STAGE', stageId: upcomingStage })}>{stageLabel(upcomingStage)} 시작 ▶</button>
             ) : (
               <button className="primary" onClick={() => send({ type: 'FINISH_GAME' })}>🏁 게임 종료 · 순위 발표</button>
             )}
@@ -164,6 +169,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
 
       {transit && <TransitPanel view={view} transit={transit} send={async (cmd, ok) => { await send(cmd, ok); }} />}
 
+      {view.phase === 'playing' && !transit && view.escape && <Stage3Panel view={view} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
       {finalRoom && finalView && <FinalRoomPanel room={finalRoom} view={finalView} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
       {plaza && <EndingPanel view={view} send={async (cmd, ok) => { await send(cmd, ok); }} />}
       {seasonsRoom && seasonsView && <SeasonsRoomPanel room={seasonsRoom} view={seasonsView} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}

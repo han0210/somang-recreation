@@ -31,7 +31,7 @@ export function SeasonsRoomBoard({ room, onAction, busy }: Props) {
   return (
     <div className={`sr-screen view-${room.view}${act ? ' operable' : ''}`}>
       <header className="sr-top">
-        <span className="sr-tag">STAGE 3 · ROOM 2</span>
+        <span className="sr-tag">FINAL STAGE · ROOM 2</span>
         <span className="sr-title">{room.title}</span>
         <span className="sr-inv">
           {room.keyTaken && !room.boxOpened && <span className="sr-chip"><KeyIcon size={10} /> 열쇠</span>}

@@ -27,13 +27,14 @@ function transitView() {
 }
 
 describe('단계 사이 로비 화면 판정', () => {
-  it('입구 간판: 처음 로비는 「입장하기」, 단계 사이 로비는 다음 스테이지 이름 + 「STAGE n 입구」', () => {
+  it('입구 간판: 처음 로비는 「입장하기」, 단계 사이 로비는 다음 스테이지 이름 + 「STAGE n 입구」(마지막은 FINAL STAGE)', () => {
     expect(portalSignText(INITIAL_SCENE)).toEqual({ sign: '입장하기', banner: null });
-    expect(portalSignText(transitScene(3, '사라진 종착역'))).toEqual({ sign: '사라진 종착역', banner: 'STAGE 3 입구' });
+    expect(portalSignText(transitScene(3, 'ESCAPE ROOM'))).toEqual({ sign: 'ESCAPE ROOM', banner: 'FINAL STAGE 입구' });
+    expect(portalSignText(transitScene(2, 'SPEED QUIZ'))).toEqual({ sign: 'SPEED QUIZ', banner: 'STAGE 2 입구' });
   });
   it('프로젝터 입장 연출: 새로 입구로 들어간 사람만 (처음 로비 입장 기록은 단계 사이 로비에서 연출하지 않음)', () => {
     const { c, e } = transitView();
-    const scene = transitScene(3, '사라진 종착역');
+    const scene = transitScene(3, 'ESCAPE ROOM');
     const v0 = toPublicView(e.state, c);
     const prev = new Set(v0.participants.filter(enteredIn(scene)).map((p) => p.id));
     expect(prev.size).toBe(0); // 모두 boarded지만 아직 입구 입장은 없음
@@ -49,7 +50,7 @@ describe('단계 사이 로비 화면 판정', () => {
     const { c, e } = transitView();
     e.dispatch({ type: 'ENTER_STAGE', participantId: 's01' });
     const v = toPublicView(e.state, c);
-    const scene = transitScene(3, '사라진 종착역');
+    const scene = transitScene(3, 'ESCAPE ROOM');
     const shown = v.participants.filter((p) => p.boarded && stillInScene(scene, p)).map((p) => p.id);
     expect(shown).toEqual(['b01', 'b02']);
     expect(stillInScene(INITIAL_SCENE, { boarded: true })).toBe(false);

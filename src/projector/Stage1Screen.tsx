@@ -13,6 +13,7 @@
  * - 점수는 서버가 기록한 값만 표시한다. 정답 연출(+점수 배지·방금 해결 칸)은 표시일 뿐 점수에 영향이 없다.
  * - 미션 브리핑과 완료 연출(완성된 판 → 숲길 개방 → 단계 사이 로비)도 여기서 그린다.
  */
+import { stageHeading } from '../game/stageNames';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { PublicCrossword, PublicParticipant, PublicView } from '../game/publicView';
 import { isSafeIdleSpritePath } from '../lobby/assets/idleSprites';
@@ -59,7 +60,7 @@ function Stage1Header({ view, xw, assets }: { view: PublicView; xw: PublicCrossw
         <span className="s1-brand-title" lang="en">{GAME_TITLE}</span>
         <span className="s1-brand-sub">{view.stage!.title} · {view.stage!.subtitle ?? '함께 푸는 기도의 십자말'}</span>
       </div>
-      <div className="s1-stage-title" style={box(L.stageTitle)}>STAGE {view.stage!.id} · {view.stage!.title}</div>
+      <div className="s1-stage-title" style={box(L.stageTitle)}>{stageHeading(view.stage!.id, view.stage!.title)}</div>
       <div className={`s1-progress ${assets.progressPanel ? '' : 'plain'}`} style={{ ...box(L.progress), ...imageFill(assets.progressPanel) }}>
         <span className="s1-progress-text">완성 {xw.solved} / {xw.total}</span>
       </div>
@@ -247,7 +248,7 @@ function Stage1Briefing({ view, assets }: { view: PublicView; assets: Stage1Asse
     <div className="xw-screen s1v3">
       <ForestBackdrop assets={assets} />
       <div className={`s1-briefing ${assets.questionPanel ? '' : 'plain'}`}>
-        <div className="xw-brief-stage">STAGE {view.stage!.id} — {view.stage!.title}</div>
+        <div className="xw-brief-stage">{stageHeading(view.stage!.id, view.stage!.title)}</div>
         <div className="xw-brief-head">{b?.headline ?? view.stage!.title}</div>
         {(b?.lines ?? []).map((l, i) => <p key={i}>{l}</p>)}
         <div className="xw-brief-wait">운영자가 「게임 시작」을 누르면 시작합니다</div>

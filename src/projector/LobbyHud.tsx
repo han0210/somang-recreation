@@ -6,6 +6,7 @@
  * 지도 아이콘·휴대폰 그림·인원 아이콘은 납품 에셋에 없어 글자만 표시한다.
  * transit(2026-11-06): 단계 사이 로비에서는 같은 틀로 「STAGE n 입장」 인원, 오른쪽 입구 안내, 지도 위치를 바꿔 보여 준다.
  */
+import { APPROVED_STAGE_TITLES, stageLabel } from '../game/stageNames';
 import type { CSSProperties } from 'react';
 import type { PublicTransit, PublicView } from '../game/publicView';
 import { HUD_TOP, K, QR_PANEL } from '../lobby/assets/lobbyArt';
@@ -19,9 +20,9 @@ const qrPanelStyle: CSSProperties = { top: px(QR_PANEL.y), width: px(QR_PANEL.w)
 
 const STOPS = [
   { name: '소망역', sub: '(로비)' },
-  { name: '기도의 숲', sub: '(STAGE 1)' },
-  { name: '기억의 도서관', sub: '(STAGE 2)' },
-  { name: '사라진 종착역', sub: '(STAGE 3)' },
+  { name: APPROVED_STAGE_TITLES[1]!, sub: `(${stageLabel(1)})` },
+  { name: APPROVED_STAGE_TITLES[2]!, sub: `(${stageLabel(2)})` },
+  { name: APPROVED_STAGE_TITLES[3]!, sub: `(${stageLabel(3)})` },
 ] as const;
 
 export function LobbyHud({ view, qrVisible, transit = null }: { view: PublicView; qrVisible: boolean; transit?: PublicTransit | null }) {
@@ -41,7 +42,7 @@ export function LobbyHud({ view, qrVisible, transit = null }: { view: PublicView
       </div>
 
       <div className="lh-panel lh-count" style={{ ...src(f.small), top: px(HUD_TOP) }}>
-        <div className="lh-count-label">{transit ? `STAGE ${transit.toStageId} 입장` : '입장 인원'}</div>
+        <div className="lh-count-label">{transit ? `${stageLabel(transit.toStageId)} 입장` : '입장 인원'}</div>
         <div className="lh-count-num"><b>{entered}</b> / {total}</div>
       </div>
 
@@ -61,7 +62,7 @@ export function LobbyHud({ view, qrVisible, transit = null }: { view: PublicView
       <div className="lh-panel lh-guide" style={src(f.dark)}>
         {transit ? (
           <ol>
-            <li><b>STAGE {transit.fromStageId} 완료!</b></li>
+            <li><b>{stageLabel(transit.fromStageId)} 완료!</b></li>
             <li>휴대폰으로 캐릭터를 움직여</li>
             <li>오른쪽 <b>{transit.toTitle}</b> 입구로 입장하세요!</li>
           </ol>

@@ -89,7 +89,7 @@ let n = 0;
 const ids = () => `cmd-${++n}`;
 
 async function started(server = fakeServer()) {
-  const store = createRemoteHostStore(ctx, SESSION, server.api, { newId: ids, retryDelayMs: 0 });
+  const store = createRemoteHostStore(ctx, SESSION, server.api, { newId: ids, retryDelayMs: 0, pollMs: 0 });
   await store.start();
   return { store, server };
 }
@@ -166,7 +166,7 @@ describe('createRemoteHostStore', () => {
       const off = subscribe(id, onEvent, onStatus);
       return () => { active.delete(n); off(); };
     };
-    const store = createRemoteHostStore(ctx, SESSION, server.api, { newId: ids, retryDelayMs: 0 });
+    const store = createRemoteHostStore(ctx, SESSION, server.api, { newId: ids, retryDelayMs: 0, pollMs: 0 });
     const first = store.start();
     store.close();
     const second = store.start();
@@ -227,5 +227,47 @@ describe('createRemoteHostStore', () => {
     store.setQrVisible(true);
     expect(server.qr).toEqual([false, true]);
     expect(server.events).toHaveLength(before);
+  });
+});
+
+describe('실시간 알림을 놓친 휴대폰 입장 따라잡기 (2026-11-10 현장: 입장이 운영자 화면에 안 뜸)', () => {
+  it('공개 상태 변경 신호가 오면 서버 로그를 다시 읽어 입장을 반영한다', async () => {
+    const server = fakeServer();
+    let publicSignal: (() => void) | null = null;
+    server.api.subscribePublicState = (_id, onChange) => { publicSignal = onChange; return () => { publicSignal = null; }; };
+    const store = createRemoteHostStore(ctx, SESSION, server.api, { newId: ids, retryDelayMs: 0, pollMs: 0 });
+    await store.start();
+    await server.silentlyAppend({ type: 'BOARD', participantId: 'p2' }); // participant-join이 기록, game_events 알림 유실
+    expect(store.getView().participants.find((p) => p.id === 'p2')!.boarded).toBe(false);
+    publicSignal!();
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(store.getView().participants.find((p) => p.id === 'p2')!.boarded).toBe(true);
+    store.close();
+    expect(publicSignal).toBeNull();
+  });
+  it('신호가 없어도 주기적으로 따라잡는다 (pollMs)', async () => {
+    const server = fakeServer();
+    const store = createRemoteHostStore(ctx, SESSION, server.api, { newId: ids, retryDelayMs: 0, pollMs: 20 });
+    await store.start();
+    await server.silentlyAppend({ type: 'BOARD', participantId: 'p2' });
+    await new Promise((r) => setTimeout(r, 80));
+    expect(store.getView().participants.find((p) => p.id === 'p2')!.boarded).toBe(true);
+    store.close();
+  });
+  it('따라잡기는 앞선 로그만 반영한다 (늦게 온 옛 응답으로 되돌리지 않음)', async () => {
+    const server = fakeServer();
+    let publicSignal: (() => void) | null = null;
+    server.api.subscribePublicState = (_id, onChange) => { publicSignal = onChange; return () => undefined; };
+    const realLoad = server.api.loadEvents;
+    const store = createRemoteHostStore(ctx, SESSION, server.api, { newId: ids, retryDelayMs: 0, pollMs: 0 });
+    await store.start();
+    server.api.loadEvents = async () => []; // 옛 응답 흉내
+    await store.dispatch({ type: 'BOARD', participantId: 'p1' });
+    publicSignal!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(store.getView().participants.find((p) => p.id === 'p1')!.boarded).toBe(true);
+    server.api.loadEvents = realLoad;
+    store.close();
   });
 });

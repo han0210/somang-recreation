@@ -7,6 +7,7 @@
  * (엔진 NEXT_QUESTION clears, 한 번만 기록). 타이머는 정보 표시용이라 점수·진행에 영향이 없다 (D4).
  * 버튼 비활성화는 편의일 뿐, 규칙은 엔진·서버(game-command 운영자 권한)가 다시 검사한다.
  */
+import { stageHeading, stageLabel } from '../game/stageNames';
 import { useEffect, useState } from 'react';
 import { currentQuestion, isAnswerRevealed, nextStageId, stageQuestions, validateCommand } from '../game/engine';
 import type { PublicView } from '../game/publicView';
@@ -42,7 +43,7 @@ export function LibraryPanel({ view, state, ctx, send }: Props) {
     return (
       <section className="xw-op">
         <div className="xw-op-briefing">
-          <b>STAGE {view.stage?.id} — {view.stage?.title}</b> 미션 브리핑이 공개 화면에 표시되고 있습니다.
+          <b>{view.stage && stageHeading(view.stage.id, view.stage.title)}</b> 미션 브리핑이 공개 화면에 표시되고 있습니다.
           <button className="primary" disabled={busy} onClick={() => run({ type: 'BEGIN_STAGE' }, '게임 시작!')}>▶ 게임 시작</button>
         </div>
       </section>
@@ -63,7 +64,7 @@ export function LibraryPanel({ view, state, ctx, send }: Props) {
   return (
     <section className="xw-op lib-op">
       <div className="xw-op-progress">
-        STAGE {view.stage?.id} {view.stage?.title} · 문제 <b>{index + 1} / {list.length}</b>
+        {view.stage && stageHeading(view.stage.id, view.stage.title)} · 문제 <b>{index + 1} / {list.length}</b>
         {question && ` · ${isShortAnswer(question) ? '주관식' : question.kind === 'image' ? '이미지 문제 (객관식)' : '객관식'} · 정답 +${view.question?.points ?? 0}점`}
         {question?.operatorGuide?.topic && ` · ${question.operatorGuide.topic}`}
       </div>
@@ -104,7 +105,7 @@ export function LibraryPanel({ view, state, ctx, send }: Props) {
         {isLast && canNext && (confirmFinish ? (
           <>
             <button className="primary" disabled={busy} onClick={() => { setConfirmFinish(false); void run({ type: 'NEXT_QUESTION' }, '기억의 문이 열렸습니다'); }}>
-              정말 완료 · {upcoming !== null ? `단계 사이 로비로 (STAGE ${upcoming} 입구)` : '스테이지 완료'}
+              정말 완료 · {upcoming !== null ? `단계 사이 로비로 (${stageLabel(upcoming)} 입구)` : '스테이지 완료'}
             </button>
             <button onClick={() => setConfirmFinish(false)}>취소</button>
           </>
@@ -119,7 +120,7 @@ export function LibraryPanel({ view, state, ctx, send }: Props) {
               <button className="danger" onClick={() => { setConfirmManual(false); void run({ type: 'START_STAGE', stageId: upcoming }); }}>정말 수동 시작 (Stage {view.stage?.id} 미완료, 단계 사이 로비 없음)</button>
               <button onClick={() => setConfirmManual(false)}>취소</button>
             </>
-          ) : <button onClick={() => setConfirmManual(true)}>복구: STAGE {upcoming} 수동 시작</button>}
+          ) : <button onClick={() => setConfirmManual(true)}>복구: {stageLabel(upcoming)} 수동 시작</button>}
         </div>
       )}
     </section>

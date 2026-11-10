@@ -1,5 +1,5 @@
 /**
- * 운영자 STAGE 3 · ROOM 3 「마지막 약속」 패널 + 엔딩 광장 패널.
+ * 운영자 FINAL STAGE · ROOM 3 「마지막 약속」 패널 + 엔딩 광장 패널.
  *
  * - ROOM 3: 공개 화면과 같은 그림(FinalRoomBoard)을 클릭해 조작 → ESCAPE_MECH. 판정은 서버 엔진.
  *   풀리면 초대장이 공개되고, 운영자가 「엔딩 광장으로」(ESCAPE_ADVANCE → 엔딩 단계)를 눌러야 광장으로 간다 (자동 이동 없음).
@@ -37,7 +37,7 @@ export function FinalRoomPanel({ room, view, state, ctx, send }: { room: FinalRo
   return (
     <section className="xw-op sr-op">
       <div className="xw-op-progress">
-        STAGE 3 · ROOM 3 {room.title} · {view.solved ? <b>완료 · 초대장 공개 중</b> : view.tilesActive ? <b>3-C 기억의 조각</b> : <b>3-A·3-B 봉인</b>}
+        FINAL STAGE · ROOM 3 {room.title} · {view.solved ? <b>완료 · 초대장 공개 중</b> : view.tilesActive ? <b>3-C 기억의 조각</b> : <b>3-A·3-B 봉인</b>}
       </div>
       {report.errors.length > 0 && <div className="lib-op-guide pr-op-pending"><b>설정 오류</b><ul>{report.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
       <div className="sr-op-stage"><FinalRoomBoard room={view} onAction={act} busy={busy} /></div>

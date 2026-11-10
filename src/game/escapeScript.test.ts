@@ -36,13 +36,14 @@ describe('대본 검증기', () => {
     s.puzzles[0]!.evidenceIds.push('e-map');
     expect(errorsOf(s).join()).toMatch(/이후 챕터/);
   });
-  it('챕터2는 챕터1 단서를, 챕터3은 챕터1·2 단서를 써야 한다', () => {
+  it('챕터2가 챕터1 단서를, 챕터3이 챕터1·2 단서를 안 쓰면 경고 (2026-11-10: 사용자 설계 ROOM 1~3 때문에 오류 → 경고)', () => {
     const s = clone();
     s.puzzles[1]!.evidenceIds = ['e-photo'];
-    expect(errorsOf(s).join()).toMatch(/챕터 2.*챕터 1/);
+    expect(errorsOf(s).join()).not.toMatch(/챕터 2.*챕터 1/);
+    expect(validateEscapeScript(s).warnings.join()).toMatch(/챕터 2.*챕터 1/);
     const t = clone();
     t.puzzles[3]!.evidenceIds = ['e-map', 'e-clock'];
-    expect(errorsOf(t).join()).toMatch(/챕터 3.*챕터 2/);
+    expect(validateEscapeScript(t).warnings.join()).toMatch(/챕터 3.*챕터 2/);
   });
   it('정답·풀이 경로가 없거나 주요 퍼즐 힌트가 3개 미만이면 거부', () => {
     const s = clone();

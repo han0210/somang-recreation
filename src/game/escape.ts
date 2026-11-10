@@ -126,10 +126,12 @@ export function validateEscapeScript(script: EscapeScript): ScriptReport {
       .flatMap((p) => p.evidenceIds)
       .map((eid) => chapterOrder.get(evidenceById.get(eid)?.chapterId ?? '')),
   );
-  if (!usedOrders(2).has(1)) errors.push('챕터 2 퍼즐이 챕터 1 단서를 하나도 사용하지 않습니다');
+  // 2026-11-10: 사용자가 직접 설계·승인한 ROOM 1~3은 이전 챕터 "단서"를 쓰지 않는다 (ROOM 3은 ROOM 2 비밀번호를 번호로 재사용).
+  // 최신 사용자 결정이 FR-044 문서 규칙보다 우선하므로(CLAUDE.md §3) 거부 대신 경고로 남긴다.
+  if (!usedOrders(2).has(1)) warnings.push('챕터 2 퍼즐이 챕터 1 단서를 하나도 사용하지 않습니다');
   const ch3 = usedOrders(3);
-  if (!ch3.has(1)) errors.push('챕터 3 퍼즐이 챕터 1 단서를 사용하지 않습니다');
-  if (!ch3.has(2)) errors.push('챕터 3 퍼즐이 챕터 2 단서를 사용하지 않습니다');
+  if (!ch3.has(1)) warnings.push('챕터 3 퍼즐이 챕터 1 단서를 사용하지 않습니다');
+  if (!ch3.has(2)) warnings.push('챕터 3 퍼즐이 챕터 2 단서를 사용하지 않습니다');
 
   // 6) 흐름 순서
   errors.push(...validateFlow(script));

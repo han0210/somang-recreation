@@ -14,6 +14,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { PublicPhotoRoom } from '../game/photoRoom';
 import type { PublicView } from '../game/publicView';
+import { usePhotoSrc } from '../shared/localPhotos';
 
 /** 문 열림 연출 시간 */
 export const DOOR_FX_MS = 3200;
@@ -26,7 +27,7 @@ export function PhotoRoomScreen({ view }: { view: PublicView }) {
   return (
     <div className="pr-screen">
       <header className="pr-top">
-        <span className="pr-tag">STAGE 3 · ROOM 1</span>
+        <span className="pr-tag">FINAL STAGE · ROOM 1</span>
         <span className="pr-title">{room.title}</span>
         <span className="pr-count">확인 <b>{solvedCount}</b> / {room.masks.length}</span>
       </header>
@@ -50,12 +51,14 @@ export function PhotoRoomScreen({ view }: { view: PublicView }) {
 }
 
 function PhotoPanel({ room }: { room: PublicPhotoRoom }) {
+  // local:키(이 컴퓨터 브라우저에 불러온 사진) 또는 주소 (2026-11-10: 외부 업로드 없이 로컬 전달)
+  const photoSrc = usePhotoSrc(room.photoUrl);
   const ratio = room.photoSize ? `${room.photoSize.w} / ${room.photoSize.h}` : '3 / 2';
   return (
     <section className="pr-photo-frame">
       <div className="pr-photo" style={{ aspectRatio: ratio } as CSSProperties}>
-        {room.photoUrl
-          ? <img src={room.photoUrl} alt="하계수양회 단체사진 (가면으로 가려진 다섯 명)" draggable={false} />
+        {photoSrc
+          ? <img src={photoSrc} alt="하계수양회 단체사진 (가면으로 가려진 다섯 명)" draggable={false} />
           : <div className="pr-photo-missing">사진 준비 중<br /><small>(가면이 입혀진 단체사진 등록 필요)</small></div>}
         {/* 가면 번호는 사진에 입혀져 있으므로, 확인된 가면에만 이름표를 단다 */}
         {room.masks.filter((m) => m.rect && m.solved).map((m) => (

@@ -1,5 +1,5 @@
 /**
- * 운영자 STAGE 3 · ROOM 2 「사계절의 봉인」 조작 패널.
+ * 운영자 FINAL STAGE · ROOM 2 「사계절의 봉인」 조작 패널.
  *
  * 공개 화면과 같은 장치 그림(SeasonsRoomBoard)을 클릭해서 조작한다 — 클릭은 ESCAPE_MECH 명령으로 서버에 보내고,
  * 판정(사진·문양 일치, 메달 방향, 비밀번호)과 진행 순서 검사는 서버 엔진이 한다.
@@ -42,7 +42,7 @@ export function SeasonsRoomPanel({ room, view, state, ctx, send }: Props) {
 
   return (
     <section className="xw-op sr-op">
-      <div className="xw-op-progress">STAGE 3 · ROOM 2 {room.title} · 지금: <b>{stage}</b></div>
+      <div className="xw-op-progress">FINAL STAGE · ROOM 2 {room.title} · 지금: <b>{stage}</b></div>
       {(report.pending.length > 0 || report.errors.length > 0) && (
         <div className="lib-op-guide pr-op-pending">
           <b>설정 확인 필요 (최종 아님)</b>
@@ -78,7 +78,7 @@ export function SeasonsRoomPanel({ room, view, state, ctx, send }: Props) {
  * 이 컴퓨터 브라우저에 사진 불러오기 (서버로 보내지 않음). 필요한 파일 이름: p1.jpg … (공개용 사본)
  * 같은 브라우저에서 연 공개 화면 창이 바로 이 사진을 보여 준다.
  */
-function LocalPhotoLoader({ keys }: { keys: string[] }) {
+export function LocalPhotoLoader({ keys }: { keys: string[] }) {
   const [loaded, setLoaded] = useState<string[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

@@ -618,7 +618,7 @@ Design status: ✅ approved direction (puzzle content refined during implementat
 - The validator rejects:
   - unknown references or duplicate IDs
   - evidence that a puzzle needs but that is only obtainable in a later chapter
-  - a Chapter 2 that uses no Chapter 1 evidence, or a Chapter 3 that lacks Chapter 1 or Chapter 2 evidence
+  - ~~a Chapter 2 that uses no Chapter 1 evidence, or a Chapter 3 that lacks Chapter 1 or Chapter 2 evidence~~ → warning only since 2026-11-10 (the user-designed ROOM 1–3 do not reuse earlier-chapter evidence; ROOM 3 reuses the ROOM 2 password as a code)
   - a puzzle without an accepted answer or a solution path, and a major puzzle with fewer than three hints
   - a flow that breaks the travel → obstacle → investigation → (resolution) order or does not end with the ending step
 - It warns when chapter clue counts or reasoning steps fall outside the design targets.
