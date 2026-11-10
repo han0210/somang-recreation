@@ -110,6 +110,11 @@ export function photoRoomScoring(room: Pick<PhotoRoom, 'scoring'>): PhotoRoomSco
   return s;
 }
 
+/** 이 브라우저에만 저장된 로컬 사진 키(local:…)인지 (src/shared/localPhotos.ts 규칙과 같음. 엔진은 React 모듈을 불러오지 않으려고 따로 둔다) */
+function isLocalPhotoRef(ref: string | null | undefined): boolean {
+  return typeof ref === 'string' && /^local:[a-z0-9][a-z0-9_-]{0,40}$/i.test(ref);
+}
+
 /** 방 힌트 = 공유 단서(clues) 순서대로 1~n번. 운영자가 공개해야 보인다 */
 export const roomHintId = (room: Pick<PhotoRoom, 'id'>, no: number) => `${room.id}-hint-${no}`;
 
@@ -375,6 +380,12 @@ export interface PublicPhotoRoom {
   hints: { no: number; revealed: boolean; text: string | null; paidBy: string | null; cost: number | null }[];
   /** 공개된 숫자 (가면 번호 순, 미확정은 null) — 정답 순서가 아니다 */
   digits: (number | null)[];
+  /**
+   * 맞힌 가면 자리에만 원본 얼굴을 보여 주기 위한 원본 사진 주소 (2026-11-10).
+   * 이 브라우저에만 있는 로컬 사진 키(local:)일 때만, 가면을 하나 이상 맞혔고 문이 열리기 전에만 싣는다.
+   * 외부 주소면 null (주소만 알면 안 맞힌 얼굴까지 보이므로 문이 열릴 때까지 보내지 않는다).
+   */
+  facePhotoUrl: string | null;
   passwordUnlocked: boolean;
   finalClue: string | null; // 5개 모두 확정 후에만
   passwordHints: string[]; // 공개된 힌트만
@@ -410,6 +421,7 @@ export function toPublicPhotoRoom(room: PhotoRoom, es: EscapeState): PublicPhoto
       return { no: i + 1, revealed: !!rec, text: rec ? c.text : null, paidBy: rec?.by ?? null, cost: rec?.cost ?? null };
     }),
     digits: masks.map((m) => m.digit),
+    facePhotoUrl: !open && masks.some((m) => m.solved) && isLocalPhotoRef(room.revealedPhotoUrl) ? room.revealedPhotoUrl! : null,
     passwordUnlocked: unlocked,
     finalClue: unlocked ? room.password.finalClue : null,
     passwordHints: unlocked ? room.password.hints.slice(0, hintLevel) : [],

@@ -14,6 +14,12 @@ import { stage3LocalPhotoKeys } from '../host/Stage3Panel';
 import { PhotoRoomScreen } from '../projector/PhotoRoomScreen';
 import { type Room1PreviewStep, room1PreviewView } from './room1PreviewState';
 
+/**
+ * 가상 설정의 사진 주소를 로컬 키로 바꾼 미리보기용 방. 실제 운영과 같은 로컬 사진 경로(맞힌 얼굴 공개 포함)를 시험할 수 있다.
+ * 사진 파일은 없으므로 기본은 「사진 준비 중」. 가짜 그림(room1-test-masked.jpg·room1-test-original.jpg)을 불러오면 표시된다.
+ */
+const TEST_PREVIEW_ROOM: PhotoRoom = { ...TEST_ROOM, maskedPhotoUrl: 'local:room1-test-masked', revealedPhotoUrl: 'local:room1-test-original' };
+
 const STEPS: { label: string; step: Room1PreviewStep }[] = [
   { label: '처음', step: { kind: 'start' } },
   { label: '가면 오답', step: { kind: 'wrongMask' } },
@@ -30,7 +36,7 @@ const SIZES = [
 ];
 
 export function Room1Preview() {
-  const [room, setRoom] = useState<PhotoRoom>(TEST_ROOM);
+  const [room, setRoom] = useState<PhotoRoom>(TEST_PREVIEW_ROOM);
   const [source, setSource] = useState<'test' | 'private'>('test');
   const [stepIndex, setStepIndex] = useState(0);
   const [size, setSize] = useState(0);

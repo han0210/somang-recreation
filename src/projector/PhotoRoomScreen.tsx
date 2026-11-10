@@ -30,6 +30,16 @@ import { faceMaskBox, PASSWORD_SLOTS, ROOM1_ASSETS, ROOM1_FACE_MASKS } from './s
 export const DOOR_FX_MS = 3200;
 
 const pct = (v: number) => `${v * 100}%`;
+/** 얼굴 공개 타원은 가면 상자보다 사방 REVEAL_PAD(상자 비율)만큼 크게 — 사진에 구운 픽셀 가면 타원 가장자리까지 덮는다 */
+const REVEAL_PAD = 0.03;
+/** 공개 타원(.pr-face-reveal) 안에 원본 사진 전체를 놓는 위치: 사진 좌표 → 타원 좌표 (사진 전체 = 1×1) */
+export function revealImageStyle(box: { left: number; top: number; width: number; height: number }): CSSProperties {
+  const k = 1 + 2 * REVEAL_PAD;
+  return {
+    left: pct((-box.left / box.width + REVEAL_PAD) / k), top: pct((-box.top / box.height + REVEAL_PAD) / k),
+    width: pct(1 / box.width / k), height: pct(1 / box.height / k),
+  };
+}
 const assetVars = {
   '--pr-wall': `url(${ROOM1_ASSETS.wall})`,
   '--pr-frame': `url(${ROOM1_ASSETS.photoFrame})`,
@@ -75,6 +85,10 @@ function PhotoPanel({ room }: { room: PublicPhotoRoom }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const showPhoto = !!photoSrc && failedSrc !== photoSrc;
   const ratio = room.photoSize ? `${room.photoSize.w} / ${room.photoSize.h}` : '3 / 2';
+  // 맞힌 가면 자리에만 원본 얼굴 (로컬 원본 사진이 있을 때). 못 불러오면 가면을 그대로 둔다
+  const faceSrc = usePhotoSrc(room.facePhotoUrl);
+  const [failedFace, setFailedFace] = useState<string | null>(null);
+  const showFace = !!faceSrc && failedFace !== faceSrc;
   return (
     <section className="pr-photo-frame">
       <img className="pr-deco pr-ivy-hang" src={ROOM1_ASSETS.ivyHang} alt="" />
@@ -88,8 +102,15 @@ function PhotoPanel({ room }: { room: PublicPhotoRoom }) {
             return (
               <div key={m.no} className={`pr-face${m.solved ? ' solved' : ''}${room.doorOpen ? ' revealed' : ''}`}
                 style={{ left: pct(box.left), top: pct(box.top), width: pct(box.width), height: pct(box.height) }}>
-                {!room.doorOpen && <img className="pr-face-mask" src={ROOM1_FACE_MASKS[(m.no - 1) % ROOM1_FACE_MASKS.length]} alt="" draggable={false} />}
-                {!room.doorOpen && <span className="pr-face-no">{m.no}</span>}
+                {!room.doorOpen && m.solved && showFace && (
+                  // 원본 사진 전체를 가면 상자 기준으로 놓고 타원으로 잘라 그 얼굴만 보이게 한다 (구운 가면 타원과 같은 자리·크기)
+                  <span className="pr-face-reveal">
+                    <img src={faceSrc!} alt="" draggable={false} onError={() => setFailedFace(faceSrc)}
+                      style={revealImageStyle(box)} />
+                  </span>
+                )}
+                {!room.doorOpen && !(m.solved && showFace) && <img className="pr-face-mask" src={ROOM1_FACE_MASKS[(m.no - 1) % ROOM1_FACE_MASKS.length]} alt="" draggable={false} />}
+                {!room.doorOpen && !(m.solved && showFace) && <span className="pr-face-no">{m.no}</span>}
                 {m.solved && <span className="pr-face-name">{m.name}</span>}
               </div>
             );
