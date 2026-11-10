@@ -117,7 +117,11 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
   const reloadDevices = async () => {
     try {
       const rows = await api.loadDevices(sessionId);
-      devices = Object.fromEntries(rows.map((r) => [r.participantId, r.createdAt]));
+      const next: Record<string, string> = Object.fromEntries(rows.map((r) => [r.participantId, r.createdAt]));
+      // 그대로면 같은 객체 유지: 주기 확인마다 화면이 다시 그려지지 않게 (useSyncExternalStore 비교)
+      const same = Object.keys(next).length === Object.keys(devices).length && Object.entries(next).every(([k, v]) => devices[k] === v);
+      if (same) return;
+      devices = next;
       emit();
     } catch {
       // 휴대폰 목록은 보조 정보: 실패해도 게임 진행에는 영향 없음
@@ -177,7 +181,8 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
       unsubscribePublic?.();
       unsubscribePublic = api.subscribePublicState?.(sessionId, () => void catchUp()) ?? null;
       if (pollTimer) clearInterval(pollTimer);
-      pollTimer = pollMs > 0 ? setInterval(() => void catchUp(), pollMs) : null;
+      // 주기 확인: 게임 기록 + 휴대폰 목록 (participant_devices Realtime 알림을 놓쳐도 로비 연결이 보이게)
+      pollTimer = pollMs > 0 ? setInterval(() => { void catchUp(); void reloadDevices(); }, pollMs) : null;
       unsubscribe?.();
       unsubscribe = api.subscribeEvents(
         sessionId,
@@ -187,6 +192,7 @@ export function createRemoteHostStore(ctx: GameContext, sessionId: string, api: 
           else {
             setStatus({ connection: 'live' });
             void reload(); // 재연결·초기화 후 놓친 변경 복구
+            void reloadDevices();
           }
         },
       );

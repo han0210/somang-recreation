@@ -73,6 +73,11 @@ function fakeServer() {
       await handleGameCommand({ userId: 'op', isOperator: true, payload: { sessionId: SESSION, command: { type: 'BOARD', participantId, commandId: crypto.randomUUID() } }, now: 1 }, repo);
       deviceListeners.forEach((fn) => fn());
     },
+    /** QR 본인 확인만 한 상태 (participant-join confirm): 휴대폰 연결 · 로비, 포털 입장(BOARD) 전 */
+    confirmPhone: (participantId: string, notify = true) => {
+      devices.add(participantId);
+      if (notify) deviceListeners.forEach((fn) => fn());
+    },
     failNext: (n: number) => { failNext = n; },
     status: (s: 'live' | 'reconnecting' | 'reset') => statusFn?.(s),
     /** 다른 운영자 탭이 직접 기록한 것처럼 이벤트를 넣는다 (Realtime 알림 없이) */
@@ -269,5 +274,40 @@ describe('실시간 알림을 놓친 휴대폰 입장 따라잡기 (2026-11-10 �
     expect(store.getView().participants.find((p) => p.id === 'p1')!.boarded).toBe(true);
     server.api.loadEvents = realLoad;
     store.close();
+  });
+  it('QR 본인 확인만 한 참가자는 연결됨(로비) · 입장 전으로 구분된다 (운영자 미입장 표시 버그)', async () => {
+    const { store, server } = await started();
+    server.confirmPhone('p1');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(Object.keys(store.getDevices())).toEqual(['p1']);
+    expect(store.getState().boarded.p1).toBeFalsy(); // 게임 기록(BOARD)은 없다
+    expect(store.getSyncStatus().lastSeq).toBe(0);
+  });
+  it('휴대폰 연결 Realtime 알림을 놓쳐도 주기적으로 다시 읽어 반영한다', async () => {
+    const server = fakeServer();
+    const store = createRemoteHostStore(ctx, SESSION, server.api, { newId: ids, retryDelayMs: 0, pollMs: 20 });
+    await store.start();
+    server.confirmPhone('p3', false); // 알림 없음
+    await new Promise((r) => setTimeout(r, 80));
+    expect(Object.keys(store.getDevices())).toEqual(['p3']);
+    store.close();
+  });
+  it('휴대폰 목록이 그대로면 같은 객체를 돌려준다 (주기 확인 때 불필요한 화면 갱신 없음)', async () => {
+    const { store, server } = await started();
+    server.confirmPhone('p1');
+    await new Promise((r) => setTimeout(r, 0));
+    const before = store.getDevices();
+    server.confirmPhone('p1'); // 같은 목록으로 다시 알림
+    await new Promise((r) => setTimeout(r, 0));
+    expect(store.getDevices()).toBe(before);
+  });
+  it('재연결되면 휴대폰 목록도 다시 읽는다 (같은 참가자·상태 유지)', async () => {
+    const { store, server } = await started();
+    server.confirmPhone('p2', false);
+    server.status('reconnecting');
+    server.status('live');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(Object.keys(store.getDevices())).toEqual(['p2']);
+    expect(store.getState().boarded.p2).toBeFalsy();
   });
 });

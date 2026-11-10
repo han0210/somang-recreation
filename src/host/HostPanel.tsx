@@ -19,6 +19,7 @@ import { PhotoRoomPanel } from './PhotoRoomPanel';
 import { SeasonsRoomPanel } from './SeasonsRoomPanel';
 import { EndingPanel, FinalRoomPanel } from './FinalRoomPanel';
 import { Stage3Panel } from './Stage3Panel';
+import { participantStatus, PARTICIPANT_STATUS_LABEL, summarizeParticipants } from './participantStatus';
 
 interface Props {
   store: OperatorStore;
@@ -26,9 +27,15 @@ interface Props {
   compact?: boolean; // 데모 한 화면 모드
 }
 
+/** 로컬 모드(휴대폰 목록 없음)용 고정 getter: 항상 같은 값이라 다시 그리지 않는다 */
+const noDevices = (): undefined => undefined;
+
 export function HostPanel({ store, ctx, compact }: Props) {
   const view = useSyncExternalStore(store.subscribe, store.getView);
+  // 휴대폰 연결 목록(서버 모드): 바뀌면 카드 상태를 다시 그린다. 로컬 모드는 undefined
+  const devices = useSyncExternalStore(store.subscribe, store.getDevices ?? noDevices);
   const state = store.getState();
+  const summary = summarizeParticipants(ctx.participants.map((p) => p.id), state.boarded, devices);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const question = currentQuestion(state, ctx);
@@ -184,11 +191,17 @@ export function HostPanel({ store, ctx, compact }: Props) {
         </section>
       )}
 
+      <div className="host-roster-summary" aria-live="polite">
+        참가자 {summary.total}명 · 포털 입장 {summary.entered}
+        {summary.connected !== null && <> · 휴대폰 연결 {summary.connected} (로비 대기 {summary.lobby})</>}
+      </div>
       <section className="host-grid">
-        {view.participants.map((p) => (
+        {view.participants.map((p) => {
+          const status = participantStatus({ boarded: p.boarded, connected: devices ? p.id in devices : undefined });
+          return (
           <button
             key={p.id}
-            className={`pcard ${p.boarded ? 'boarded' : ''} ${p.correctThisQuestion ? 'correct' : ''} ${crossword && respondent === p.id ? 'respondent' : ''} ${crossword && question && isIneligible(question, p.id) ? 'ineligible' : ''}`}
+            className={`pcard ${p.boarded ? 'boarded' : ''} ${status === 'lobby' ? 'in-lobby' : ''} ${p.correctThisQuestion ? 'correct' : ''} ${crossword && respondent === p.id ? 'respondent' : ''} ${crossword && question && isIneligible(question, p.id) ? 'ineligible' : ''}`}
             onClick={() => onParticipantClick(p.id, p.boarded)}
             disabled={view.phase === 'finished'}
             title={crossword ? (question && isIneligible(question, p.id) ? '이 낱말의 연관 회원 (득점 불가, 구두 힌트 가능)' : '클릭하면 정답자로 선택') : view.phase === 'playing' ? '클릭하면 점수 지급' : '클릭하면 입장 처리/입장 취소'}
@@ -196,12 +209,13 @@ export function HostPanel({ store, ctx, compact }: Props) {
             <PixelAvatar spec={p.avatar} width="28px" />
             <span className="pcard-name">{p.name}</span>
             <span className="pcard-meta">
-              {p.boarded ? `${p.points}점${p.rank !== null && p.points > 0 ? ` · ${p.rank}위` : ''}` : '미입장'}
+              {p.boarded ? `${p.points}점${p.rank !== null && p.points > 0 ? ` · ${p.rank}위` : ''}` : PARTICIPANT_STATUS_LABEL[status]}
               {transit && p.boarded && (p.enteredNext ? ' · 입구 입장' : ' · 로비')}
               {p.correctThisQuestion && ' ✓'}
             </span>
           </button>
-        ))}
+          );
+        })}
       </section>
 
       <section className="host-log">

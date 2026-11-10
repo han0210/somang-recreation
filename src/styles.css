@@ -140,6 +140,8 @@ button { font: inherit; cursor: pointer; }
 .host .pcard { display: grid; grid-template-columns: 28px 1fr; grid-template-rows: auto auto; column-gap: 6px; text-align: left; padding: 4px 6px; opacity: 0.5; }
 .host .pcard .pixel-avatar { grid-row: span 2; }
 .host .pcard.boarded { opacity: 1; }
+.host .pcard.in-lobby { opacity: 0.85; border-style: dashed; } /* 휴대폰 연결 · 포털 입장 전 */
+.host-roster-summary { margin: 4px 12px 0; font-size: 13px; color: #cfd6e6; }
 .host .pcard.correct { border-color: var(--gold); background: #3d3416; }
 .pcard-name { font-weight: 700; }
 .pcard-meta { font-size: 12px; opacity: 0.8; }
