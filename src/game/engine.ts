@@ -315,7 +315,8 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
     case 'ESCAPE_SUBMIT_ANSWER':
     case 'ESCAPE_REVEAL_SOLUTION':
     case 'ESCAPE_MECH':
-    case 'ESCAPE_PHOTO': {
+    case 'ESCAPE_PHOTO':
+    case 'ESCAPE_RANKING': {
       if (!playing || !inEscape || !ctx.escape || !state.escape) return fail('Stage 3 진행 중이 아닙니다.');
       const { commandId: _cid, ...escapeCmd } = cmd;
       return validateEscapeCommand(state.escape, escapeCmd as EscapeCommand, ctx.escape);
@@ -461,6 +462,7 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
     case 'ESCAPE_REVEAL_SOLUTION':
     case 'ESCAPE_MECH':
     case 'ESCAPE_PHOTO':
+    case 'ESCAPE_RANKING':
       if (state.escape) next.escape = applyEscapeEvent(state.escape, event);
       break;
   }

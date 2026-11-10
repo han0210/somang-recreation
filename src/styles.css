@@ -923,6 +923,36 @@ html:has(.join), body:has(.join) { margin: 0; height: 100%; overflow: hidden; ov
 @keyframes end-flash { from { opacity: 0.9; } to { opacity: 0; } }
 .end-tag { position: absolute; bottom: calc(var(--px) * 12); left: 50%; transform: translateX(-50%); padding: calc(var(--px) * 3) calc(var(--px) * 14); background: rgba(26, 16, 10, 0.85); border: calc(var(--px) * 2) solid var(--sr-gold, #d9a441); color: #ffe9a8; font-size: calc(var(--px) * 14); }
 .end-photo .end-tag { --sr-gold: #d9a441; }
+/* 엔딩 광장 위 최종 순위 오버레이 (운영자 ON/OFF). 960×540 논리 픽셀 기준, 광장 장식이 가장자리에 보이도록 가운데 패널만 */
+.frk-backdrop { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(6, 4, 18, 0.38); animation: frk-in 260ms steps(4) 1; }
+@keyframes frk-in { from { opacity: 0; } to { opacity: 1; } }
+.frk-panel { position: relative; width: calc(var(--px) * 600); max-height: calc(var(--px) * 470); overflow: hidden; display: flex; flex-direction: column; gap: calc(var(--px) * 10);
+  padding: calc(var(--px) * 16) calc(var(--px) * 22); background: rgba(24, 14, 34, 0.97); color: #f6ecd4;
+  border: calc(var(--px) * 4) solid #d9a441; box-shadow: 0 0 0 calc(var(--px) * 3) #1a0d04, calc(var(--px) * 6) calc(var(--px) * 6) 0 calc(var(--px) * 3) rgba(0, 0, 0, 0.55);
+  image-rendering: pixelated; }
+.frk-panel::before, .frk-panel::after { content: ''; position: absolute; top: calc(var(--px) * 6); width: calc(var(--px) * 8); height: calc(var(--px) * 8); background: #c0392b; box-shadow: calc(var(--px) * 8) 0 0 #2e8b57; }
+.frk-panel::before { left: calc(var(--px) * 6); }
+.frk-panel::after { right: calc(var(--px) * 14); }
+.frk-head { text-align: center; }
+.frk-title { margin: 0; font-size: calc(var(--px) * 30); letter-spacing: calc(var(--px) * 3); color: #ffd36b; text-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 #1a0d04; }
+.frk-sub { font-size: calc(var(--px) * 14); color: #e8d7b0; }
+.frk-podium { display: flex; justify-content: center; align-items: flex-end; flex-wrap: wrap; gap: calc(var(--px) * 12); }
+.frk-podium-item { display: flex; flex-direction: column; align-items: center; min-width: calc(var(--px) * 96); max-width: calc(var(--px) * 130); padding: calc(var(--px) * 6) calc(var(--px) * 8);
+  border: calc(var(--px) * 3) solid currentColor; background: rgba(0, 0, 0, 0.35); }
+.frk-gold { color: #ffd36b; padding-bottom: calc(var(--px) * 16); }
+.frk-silver { color: #d6dde8; }
+.frk-bronze { color: #d58b4d; }
+.frk-rank { font-size: calc(var(--px) * 18); }
+.frk-gold .frk-rank { font-size: calc(var(--px) * 24); }
+.frk-name { margin-top: calc(var(--px) * 4); font-size: calc(var(--px) * 15); color: #fff; text-align: center; overflow-wrap: anywhere; }
+.frk-points { font-size: calc(var(--px) * 12); color: #e8d7b0; }
+.frk-rest { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--px) * 3) calc(var(--px) * 14); font-size: calc(var(--px) * 13); overflow: hidden; }
+.frk-rest li { display: flex; gap: calc(var(--px) * 6); align-items: baseline; border-bottom: calc(var(--px) * 1) solid rgba(217, 164, 65, 0.35); min-width: 0; }
+.frk-rest b { color: #ffd36b; min-width: calc(var(--px) * 18); text-align: right; }
+.frk-rest-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frk-empty { text-align: center; font-size: calc(var(--px) * 14); }
+.frk-toggle { display: inline-flex; }
+.frk-toggle button { min-width: 56px; }
 .ending-preview { width: 100vw; height: 100vh; background: #050b18; }
 .ending-preview .projector { width: min(100vw, calc(100vh * 16 / 9)); height: min(100vh, calc(100vw * 9 / 16)); }
 .lobby-pad.is-frozen { opacity: 0.4; }

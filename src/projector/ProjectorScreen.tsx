@@ -19,7 +19,8 @@ import { DEFAULT_THEME_BY_STAGE, type ThemeKey } from '../art/themes';
 import type { PublicParticipant } from '../game/publicView';
 import type { StageId } from '../game/types';
 import { BusScene, GAME_H, GAME_W, type SceneApi, type TravelInfo } from './BusScene';
-import { prizeGroups } from '../game/ranking';
+import { rankingLayout } from './finalRankingLayout';
+import { FinalRankingOverlay } from './FinalRankingOverlay';
 import { LobbyHud } from './LobbyHud';
 import { type LobbyFeed, ProjectorLobby } from './ProjectorLobby';
 import { Stage1Screen, StageClearOverlay, useStageClear } from './Stage1Screen';
@@ -138,6 +139,8 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
           {seasons && <SeasonsRoomScreen room={seasons} />}
           {finalRoom && <FinalRoomBoard room={finalRoom} />}
           {plazaScene && <EndingPlazaOverlay phase={photo} />}
+          {/* 최종 순위: 엔딩 광장 위에 겹쳐 표시 (운영자 ON/OFF). 광장 장면은 뒤에서 그대로 */}
+          {plazaScene && plaza?.rankingVisible && <FinalRankingOverlay ranking={view.ranking} />}
           {s3Step && <Stage3StepScreen view={view} />}
           {clearing === 'library' && <LibraryClearOverlay />}
           {clearing && clearing !== 'library' && <StageClearOverlay title={APPROVED_STAGE_TITLES[1]!} board={clearing === 'no-board' ? null : clearing} />}
@@ -262,14 +265,7 @@ function BossPanel({ boss }: { boss: { hp: number; maxHp: number } }) {
 function FinalRanking({ view }: { view: PublicView }) {
   // 1등을 가운데에 두고 나머지를 왼쪽·오른쪽 번갈아 배치 (공동 순위도 자연스럽게 배치)
   // 시상 묶음(1·2·3위, 0점 제외, 동점은 같은 순위)과 같은 기준
-  const groups = prizeGroups(view.ranking);
-  const podium: PublicView['ranking'] = [];
-  [...groups[1], ...groups[2], ...groups[3]].forEach((p, i) => {
-    if (i % 2 === 1) podium.unshift(p);
-    else podium.push(p);
-  });
-  const onPodium = new Set(podium.map((p) => p.id));
-  const rest = view.ranking.filter((p) => !onPodium.has(p.id));
+  const { podium, rest } = rankingLayout(view.ranking);
   return (
     <div className="panel final">
       <h1 className="title">최종 순위</h1>

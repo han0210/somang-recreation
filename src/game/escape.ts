@@ -398,6 +398,13 @@ export function validateEscapeCommand(es: EscapeState, cmd: EscapeCommand, scrip
       }
       return fail('잘못된 사진 조작입니다.');
     }
+    case 'ESCAPE_RANKING': {
+      // 엔딩 광장에서만. 같은 상태로 다시 보내면 거부 (기록이 쌓이지 않게, 화면은 이미 그 상태)
+      if (step.kind !== 'ending') return fail('엔딩 광장에서만 최종 순위를 표시할 수 있습니다.');
+      if (typeof cmd.visible !== 'boolean') return fail('잘못된 순위 표시 요청입니다.');
+      if (!!es.rankingVisible === cmd.visible) return fail(cmd.visible ? '이미 최종 순위를 표시하고 있습니다.' : '최종 순위가 이미 숨겨져 있습니다.');
+      return { ok: true, body: { type: cmd.type, visible: cmd.visible } };
+    }
     case 'ESCAPE_MECH': {
       const finalRoom = (script.finalRooms ?? []).find((r) => r.id === cmd.roomId);
       if (finalRoom) {
@@ -448,6 +455,8 @@ export function applyEscapeEvent(es: EscapeState, event: EscapeEventBody & { seq
         solvedPuzzleIds: addUnique(es.solvedPuzzleIds, [event.puzzleId]),
         revealedSolutionIds: addUnique(es.revealedSolutionIds, [event.puzzleId]),
       };
+    case 'ESCAPE_RANKING':
+      return { ...es, rankingVisible: event.visible };
     case 'ESCAPE_PHOTO':
       return { ...es, photo: event.action === 'start' ? { startedAt: event.at ?? 0, countdownMs: event.countdownMs ?? DEFAULT_PHOTO_COUNTDOWN_MS } : null };
     case 'ESCAPE_MECH':
@@ -483,7 +492,12 @@ export interface PublicEscapeView {
   /** 지금 챕터의 마지막 방 (조사·해결 단계에서만). 열리지 않은 번호·정답 조각·최종 숫자(풀기 전) 없음 */
   finalRoom: PublicFinalRoom | null;
   /** 엔딩 광장 (엔딩 단계에서만): 초대장 현수막과 단체 사진 상태 */
-  plaza: { invitation: PublicFinalRoom['invitation']; photo: { startedAt: number; countdownMs: number } | null } | null;
+  plaza: {
+    invitation: PublicFinalRoom['invitation'];
+    photo: { startedAt: number; countdownMs: number } | null;
+    /** 최종 순위 오버레이 표시 여부 (순위 자료는 공개 상태의 ranking을 그대로 쓴다) */
+    rankingVisible: boolean;
+  } | null;
 }
 
 /**
@@ -548,6 +562,7 @@ export function toPublicEscape(es: EscapeState, script: EscapeScript): PublicEsc
         // 초대장은 마지막 방을 푼 경우에만 (엔딩은 모든 챕터 해결 후에만 오므로 보통 항상 있음)
         invitation: (script.finalRooms ?? []).map((r) => toPublicFinalRoom(r, es).invitation).find((x) => x) ?? null,
         photo: es.photo ?? null,
+        rankingVisible: !!es.rankingVisible,
       }
       : null,
   };

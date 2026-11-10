@@ -109,6 +109,11 @@ export interface EscapeState {
   mech?: Record<string, SeasonsState | FinalRoomState>; // 장치 방 상태 (첫 조작 전에는 없음 = 설정의 처음 상태)
   /** 엔딩 광장 단체 사진: 카운트다운 시작 시각(서버 기록 시각). 카운트다운이 끝나면 운영자가 재개할 때까지 멈춤. null/없음 = 자유 이동 */
   photo?: { startedAt: number; countdownMs: number } | null;
+  /**
+   * 엔딩 광장 최종 순위 오버레이 표시 (운영자 ON/OFF, 2026-11-10). 없음/false = 숨김.
+   * 표시만 바뀐다: 장면·캐릭터 위치·이동·단체 사진 상태는 그대로.
+   */
+  rankingVisible?: boolean;
 }
 
 /** Stage 3 운영자 명령 */
@@ -121,7 +126,8 @@ export type EscapeCommand =
   | { type: 'ESCAPE_SUBMIT_ANSWER'; puzzleId: string; answer: string }
   | { type: 'ESCAPE_REVEAL_SOLUTION'; puzzleId: string }
   | { type: 'ESCAPE_MECH'; roomId: string; action: SeasonsAction | FinalAction } // 장치 방 조작 (운영자 클릭)
-  | { type: 'ESCAPE_PHOTO'; action: 'start' | 'resume' }; // 엔딩 광장 단체 사진 (운영자)
+  | { type: 'ESCAPE_PHOTO'; action: 'start' | 'resume' } // 엔딩 광장 단체 사진 (운영자)
+  | { type: 'ESCAPE_RANKING'; visible: boolean }; // 엔딩 광장 최종 순위 오버레이 ON/OFF (운영자)
 
 /** 검증 시점에 계산해 이벤트에 고정하는 값이 있는 Stage 3 이벤트 */
 export type EscapeEventBody =

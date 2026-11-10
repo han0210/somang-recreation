@@ -4,7 +4,8 @@
  * - ROOM 3: 공개 화면과 같은 그림(FinalRoomBoard)을 클릭해 조작 → ESCAPE_MECH. 판정은 서버 엔진.
  *   풀리면 초대장이 공개되고, 운영자가 「엔딩 광장으로」(ESCAPE_ADVANCE → 엔딩 단계)를 눌러야 광장으로 간다 (자동 이동 없음).
  * - 엔딩 광장: 참가자는 휴대폰으로 움직이고, 운영자는 관찰자(캐릭터 없음).
- *   단체 사진 카운트다운 시작 / 재개(ESCAPE_PHOTO), 그리고 운영자가 원할 때만 「최종 순위 발표」(FINISH_GAME, 2단계 확인).
+ *   단체 사진 카운트다운 시작 / 재개(ESCAPE_PHOTO), 그리고 「최종 순위 표시」 ON/OFF(ESCAPE_RANKING):
+ *   순위는 엔딩 광장 위에 겹쳐 보일 뿐 장면이 바뀌지 않는다 (2026-11-10, 예전 FINISH_GAME 화면 전환 대체).
  */
 import { useState } from 'react';
 import { type FinalAction, type FinalRoom, finalPuzzleIds, type PublicFinalRoom, validateFinalRoom } from '../game/finalRoom';
@@ -66,7 +67,6 @@ export function EndingPanel({ view, send }: { view: PublicView; send: Send }) {
   const plaza = view.escape?.plaza ?? null;
   const phase = usePhotoPhase(plaza?.photo);
   const [busy, setBusy] = useState(false);
-  const [confirmFinish, setConfirmFinish] = useState(false);
   if (!plaza) return null;
   const run = async (cmd: GameCommand, ok?: string) => { setBusy(true); try { await send(cmd, ok); } finally { setBusy(false); } };
   const boarded = view.participants.filter((p) => p.boarded).length;
@@ -84,13 +84,14 @@ export function EndingPanel({ view, send }: { view: PublicView; send: Send }) {
         <span className="hint">캐릭터 자리는 옮기지 않습니다. 0이 되면 그 자리에서 멈춥니다.</span>
       </div>
       <div className="xw-op-actions">
-        {confirmFinish ? (
-          <>
-            <button className="danger" disabled={busy} onClick={() => { setConfirmFinish(false); void run({ type: 'FINISH_GAME' }, '최종 순위 발표'); }}>정말 최종 순위 발표 (엔딩 광장 종료)</button>
-            <button onClick={() => setConfirmFinish(false)}>취소</button>
-          </>
-        ) : <button disabled={busy} onClick={() => setConfirmFinish(true)}>🏁 최종 순위 발표 ▶</button>}
-        <span className="hint">순위 발표·시상은 기존 방식 그대로입니다 (자동 진행 없음).</span>
+        <span>최종 순위 표시</span>
+        <div className="frk-toggle" role="group" aria-label="최종 순위 표시">
+          <button className={!plaza.rankingVisible ? 'primary' : ''} aria-pressed={!plaza.rankingVisible} disabled={busy || !plaza.rankingVisible}
+            onClick={() => void run({ type: 'ESCAPE_RANKING', visible: false }, '최종 순위 숨김')}>OFF</button>
+          <button className={plaza.rankingVisible ? 'primary' : ''} aria-pressed={plaza.rankingVisible} disabled={busy || plaza.rankingVisible}
+            onClick={() => void run({ type: 'ESCAPE_RANKING', visible: true }, '최종 순위 표시')}>ON</button>
+        </div>
+        <span className="hint">{plaza.rankingVisible ? '프로젝터: 엔딩 광장 위에 최종 순위 표시 중' : '프로젝터: 엔딩 광장만 보임'} · 장면·캐릭터 자리·단체 사진은 그대로입니다.</span>
       </div>
     </section>
   );

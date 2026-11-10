@@ -1,5 +1,6 @@
 /**
- * 크리스마스 엔딩 광장 시각 검수 전용 (#/ending?mode=empty|populated|group).
+ * 크리스마스 엔딩 광장 시각 검수 전용 (#/ending?mode=empty|populated|group|ranking).
+ * ranking: 최종 순위 오버레이 배치 확인용 — 점수는 검수용 예시 값(실제 게임 자료 아님)이고 화면에 그렇게 표시한다.
  * 저장·동기화·게임 상태를 바꾸지 않고 실제 ProjectorLobby 렌더러만 사용한다.
  */
 import { useMemo } from 'react';
@@ -8,6 +9,8 @@ import { lobbyTestCast } from '../data/lobbyTestCast';
 import type { PublicView } from '../game/publicView';
 import { endingScene } from '../lobby/geometry';
 import { EndingPlazaOverlay } from '../projector/EndingPlazaOverlay';
+import { FinalRankingOverlay } from '../projector/FinalRankingOverlay';
+import { rankParticipants } from '../game/ranking';
 import { ProjectorLobby, type LobbyFeed } from '../projector/ProjectorLobby';
 
 const INVITATION = {
@@ -16,9 +19,9 @@ const INVITATION = {
   call: '21일, 우리 모두 꼭 함께해요!',
 };
 
-function modeFromHash(): 'empty' | 'populated' | 'group' {
+function modeFromHash(): 'empty' | 'populated' | 'group' | 'ranking' {
   const mode = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('mode');
-  return mode === 'empty' || mode === 'group' ? mode : 'populated';
+  return mode === 'empty' || mode === 'group' || mode === 'ranking' ? mode : 'populated';
 }
 
 export function EndingPreview() {
@@ -42,12 +45,22 @@ export function EndingPreview() {
     })),
   }), [cast, mode]);
   const scene = useMemo(() => endingScene(INVITATION), []);
+  // 검수용 예시 점수 (공동 순위가 보이도록 일부 같은 점수). 실제 순위 계산 함수로 순위만 매긴다
+  const sampleRanking = useMemo(() => rankParticipants(cast.map((p, i) => ({
+    ...p, boarded: true, correctThisQuestion: false, group: null, points: [300, 300, 250, 200, 200, 150][i] ?? Math.max(0, 140 - i * 10),
+  }))), [cast]);
 
   return (
     <div className="projector-frame ending-preview">
       <div className="projector">
         <ProjectorLobby view={view} feed={feed} scene={scene} frozen={mode === 'group'} />
         {mode === 'group' && <div className="overlay"><EndingPlazaOverlay phase={{ kind: 'frozen' }} /></div>}
+        {mode === 'ranking' && (
+          <div className="overlay">
+            <FinalRankingOverlay ranking={sampleRanking} />
+            <div className="end-tag" style={{ top: 'calc(var(--px) * 6)', bottom: 'auto' }}>검수용 예시 점수</div>
+          </div>
+        )}
       </div>
     </div>
   );
