@@ -24,4 +24,9 @@ describe('ROOM 1 디자인 미리보기 상태 (서버 무관)', () => {
     expect(view.escape!.photoRoom!.hints.filter((h) => h.revealed).map((h) => h.no)).toEqual([1, 3]);
     expect(view.ranking[0]!.points).toBeGreaterThan(0);
   });
+  it('순위판 TOP 5가 처음부터 5줄 (미리보기 참가자 5명 이상 점수)', () => {
+    const { view, errors } = room1PreviewView(TEST_ROOM, { kind: 'start' });
+    expect(errors).toEqual([]);
+    expect(view.ranking.length).toBeGreaterThanOrEqual(5);
+  });
 });

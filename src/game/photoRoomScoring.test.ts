@@ -163,7 +163,7 @@ describe('비밀번호 팝업 (공개 화면)', () => {
     expect(out).not.toContain('pr-pw-popup');
     expect(out).toContain('pr-hintboard');
     expect(out).toContain('pr-rank');
-    expect(out).toContain('pr-digits');
+    expect(out).toContain('pr-cards');
     expect(out).toContain('공개 0 / 5');
     expect(out).not.toContain('보기 이름');
   });
@@ -171,7 +171,7 @@ describe('비밀번호 팝업 (공개 화면)', () => {
     const e = engineAt(allMasks);
     const out = html(e);
     expect(out).toContain('pr-pw-popup');
-    for (const d of TEST_ROOM.masks.map((m) => m.digit)) expect(out).toContain(`pr-digit-value">${d}<`);
+    for (const d of TEST_ROOM.masks.map((m) => m.digit)) expect(out).toContain(`pr-card-digit">${d}<`);
   });
   it('순위판은 이름을 가려서 보여 준다', () => {
     const e = engineAt();
