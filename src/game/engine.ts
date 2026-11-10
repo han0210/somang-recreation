@@ -495,12 +495,29 @@ function toCommand(event: GameEvent): GameCommand {
  * 과거 기록을 그대로 쓴다. 그 외 필드(문제 ID, 목적지, 스테이지, 공개 단서)는 재계산 결과와 같아야 한다.
  */
 const RECORDED_FIELDS = new Set(['amount', 'durationMs', 'correct']);
+
+/**
+ * 키 순서와 무관한 JSON 문자열 (객체 키를 정렬, 배열 순서는 그대로).
+ * 이벤트는 Postgres jsonb로 저장되는데 jsonb는 객체 키 순서를 바꿔 돌려준다(키 길이 → 바이트 순).
+ * 그냥 JSON.stringify로 비교하면 ESCAPE_MECH의 장치 상태(next)처럼 객체인 계산 필드가 "다르다"고 판정되어
+ * 재생에서 버려진다 → 서버 순번이 뒤처져 다음 명령마다 CONFLICT (2026-11-10 실서버 ROOM 2-A 장애).
+ */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_k, v: unknown) => {
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const o = v as Record<string, unknown>;
+      return Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
+    }
+    return v;
+  });
+}
+
 function sameDerivedBody(recomputed: GameEventBody, recorded: GameEventBody): boolean {
   const a = recomputed as Record<string, unknown>;
   const b = recorded as Record<string, unknown>;
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  // 배열 값(공개 단서 목록 등)도 비교하도록 JSON 문자열로 비교
-  return [...keys].every((k) => RECORDED_FIELDS.has(k) || JSON.stringify(a[k]) === JSON.stringify(b[k]));
+  // 배열·객체 값(공개 단서 목록, 장치 상태 등)도 내용으로 비교 (키 순서 무시)
+  return [...keys].every((k) => RECORDED_FIELDS.has(k) || canonicalJson(a[k]) === canonicalJson(b[k]));
 }
 
 /**
