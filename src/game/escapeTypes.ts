@@ -114,6 +114,11 @@ export interface EscapeState {
    * 표시만 바뀐다: 장면·캐릭터 위치·이동·단체 사진 상태는 그대로.
    */
   rankingVisible?: boolean;
+  /**
+   * 방 힌트(유료) 공개 기록 (2026-11-10, ROOM 1): 힌트 ID(`${roomId}-hint-${n}`) → 요청한 참가자·차감한 EXP·기록 순번.
+   * 공개된 힌트는 계속 보이고, 다시 공개하거나 다시 차감하지 않는다. 없음 = 공개된 힌트 없음.
+   */
+  roomHints?: Record<string, { by: string; cost: number; seq: number }>;
 }
 
 /** Stage 3 운영자 명령 */
@@ -123,16 +128,19 @@ export type EscapeCommand =
   | { type: 'ESCAPE_REVEAL_EVIDENCE'; evidenceId: string }
   | { type: 'ESCAPE_SELECT_PUZZLE'; puzzleId: string }
   | { type: 'ESCAPE_REVEAL_HINT'; puzzleId: string; level: number }
-  | { type: 'ESCAPE_SUBMIT_ANSWER'; puzzleId: string; answer: string }
+  /** participantId: 정답자로 기록할 참가자 (점수가 있는 퍼즐만, 생략 가능 — 생략하면 점수 없음) */
+  | { type: 'ESCAPE_SUBMIT_ANSWER'; puzzleId: string; answer: string; participantId?: string }
   | { type: 'ESCAPE_REVEAL_SOLUTION'; puzzleId: string }
   | { type: 'ESCAPE_MECH'; roomId: string; action: SeasonsAction | FinalAction } // 장치 방 조작 (운영자 클릭)
   | { type: 'ESCAPE_PHOTO'; action: 'start' | 'resume' } // 엔딩 광장 단체 사진 (운영자)
-  | { type: 'ESCAPE_RANKING'; visible: boolean }; // 엔딩 광장 최종 순위 오버레이 ON/OFF (운영자)
+  | { type: 'ESCAPE_RANKING'; visible: boolean } // 엔딩 광장 최종 순위 오버레이 ON/OFF (운영자)
+  | { type: 'ESCAPE_ROOM_HINT'; roomId: string; hintNo: number; participantId: string }; // 방 힌트 공개 + 요청자 EXP 차감 (운영자)
 
 /** 검증 시점에 계산해 이벤트에 고정하는 값이 있는 Stage 3 이벤트 */
 export type EscapeEventBody =
-  | Exclude<EscapeCommand, { type: 'ESCAPE_INVESTIGATE' | 'ESCAPE_SUBMIT_ANSWER' | 'ESCAPE_MECH' | 'ESCAPE_PHOTO' }>
+  | Exclude<EscapeCommand, { type: 'ESCAPE_INVESTIGATE' | 'ESCAPE_SUBMIT_ANSWER' | 'ESCAPE_MECH' | 'ESCAPE_PHOTO' | 'ESCAPE_ROOM_HINT' }>
+  | { type: 'ESCAPE_ROOM_HINT'; roomId: string; hintNo: number; participantId: string; cost: number } // cost: 검증 때 정한 차감 EXP
   | { type: 'ESCAPE_PHOTO'; action: 'start' | 'resume'; countdownMs?: number } // start: 검증 때 정한 카운트다운 길이
   | { type: 'ESCAPE_INVESTIGATE'; objectId: string; evidenceIds: string[] } // 새로 공개되는 단서
-  | { type: 'ESCAPE_SUBMIT_ANSWER'; puzzleId: string; answer: string; correct: boolean } // 제출 시점의 판정
+  | { type: 'ESCAPE_SUBMIT_ANSWER'; puzzleId: string; answer: string; correct: boolean; participantId?: string; amount?: number } // 제출 시점의 판정, 정답자·지급 EXP
   | { type: 'ESCAPE_MECH'; roomId: string; action: SeasonsAction | FinalAction; next: SeasonsState | FinalRoomState; solves: string[] }; // 조작 후 장치 상태·새로 풀린 퍼즐

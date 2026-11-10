@@ -123,14 +123,14 @@ describe('가면 확인 → 숫자 공개', () => {
     expect(r.masks.map((m) => [m.no, m.solved, m.name, m.digit])).toEqual([1, 2, 3, 4, 5].map((n) => [n, false, null, null]));
     expect(r.digits).toEqual([null, null, null, null, null]);
     expect(r).toMatchObject({ passwordUnlocked: false, finalClue: null, doorOpen: false, password: null, photoUrl: '/test/masked.png' });
-    expect(r.names.every((n) => !n.used)).toBe(true);
+    expect(r).not.toHaveProperty('names');
   });
-  it('맞히면 그 가면의 이름·숫자가 공개되고 보기 이름은 사용됨 표시', () => {
+  it('맞히면 그 가면의 이름·숫자만 공개되고 후보 이름 목록은 공개되지 않는다', () => {
     const e = engineAt([submit(mask(3), '테스트 다')]); // 띄어쓰기 무시
     const r = room(e);
     expect(r.masks[2]).toMatchObject({ solved: true, name: '테스트다', digit: 2 });
     expect(r.digits).toEqual([null, null, 2, null, null]);
-    expect(r.names.find((n) => n.name === '테스트다')!.used).toBe(true);
+    expect(r).not.toHaveProperty('names');
   });
   it('틀린 이름은 오답으로 기록될 뿐 정답·숫자를 드러내지 않는다', () => {
     const e = engineAt([submit(mask(1), '테스트나')]);
@@ -224,6 +224,7 @@ describe('보안·재접속', () => {
     const json = JSON.stringify(toPublicView(e.state, ctxPhotoRoom));
     expect(json).not.toContain('original-secret');
     expect(json).not.toContain('26816');
+    expect(json).not.toContain('"names"');
     const masks = room(e).masks;
     expect(masks.filter((m) => m.name !== null).map((m) => m.name)).toEqual(['테스트가']);
     // 단서 규칙·가면 사실(facts)·정답 필드가 새지 않음

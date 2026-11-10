@@ -12,6 +12,7 @@ import { ArtPreview } from './dev/ArtPreview';
 import { ChibiPreview } from './dev/ChibiPreview';
 import { DesignDemo } from './dev/DesignDemo';
 import { EndingPreview } from './dev/EndingPreview';
+import { Room1Preview } from './dev/Room1Preview';
 import { DesignV2 } from './design2/DesignV2';
 import { TrainDemo } from './design3/TrainDemo';
 import { HostPanel } from './host/HostPanel';
@@ -53,6 +54,7 @@ function Menu() {
       <a href="#/design">디자인 데모 (배경·효과 비교)</a>
       <a href="#/demo">한 화면 데모 (프로젝터 + 진행자)</a>
       <a href="#/ending?mode=populated">크리스마스 엔딩 광장 검수</a>
+      <a href="#/room1">STAGE 3 ROOM 1 디자인 미리보기 (서버 무관)</a>
       <a href="./operator/">운영자 화면 /operator (노트북)</a>
       <a href="./display/">공개 화면 /display (프로젝터)</a>
     </div>
@@ -66,6 +68,7 @@ export function App() {
   if (route === 'demo') return <DemoPage />;
   if (route === 'design') return <DesignDemo />;
   if (route.startsWith('ending')) return <EndingPreview />;
+  if (route.startsWith('room1')) return <Room1Preview />;
   if (route === 'chibi') return <ChibiPreview />;
   if (route === 'design2') return <DesignV2 />;
   if (route === 'train') return <TrainDemo />;

@@ -12,7 +12,7 @@ import type {
   PuzzleType, EscapeStepKind,
 } from './escapeTypes';
 import {
-  buildPhotoRoomPuzzles, isPhotoRoomFinal, photoRoomCommandError, type PhotoRoom, type PublicPhotoRoom, toPublicPhotoRoom, validatePhotoRoom,
+  buildPhotoRoomPuzzles, isPhotoRoomFinal, photoRoomCommandError, type PhotoRoom, type PublicPhotoRoom, toPublicPhotoRoom, validatePhotoRoom, photoRoomScoring, roomHintId,
 } from './photoRoom';
 import {
   type SeasonsAction, buildSeasonsPuzzles, isSeasonsRoomFinal, type PublicSeasonsRoom, reduceSeasons, type SeasonsRoom, seasonsStateOf,
@@ -281,6 +281,18 @@ export function withPhotoRoom(script: EscapeScript, room: PhotoRoom): EscapeScri
 const roomOfPuzzle = (script: EscapeScript, puzzleId: string) =>
   (script.photoRooms ?? []).find((r) => buildPhotoRoomPuzzles(r).some((p) => p.id === puzzleId)) ?? null;
 
+/**
+ * 정답자에게 줄 EXP (FINAL STAGE 개인 EXP, 2026-11-10). 사진 방의 가면·비밀번호 퍼즐만 점수가 있고, 그 외는 null.
+ */
+export function escapeAnswerReward(script: EscapeScript, puzzleId: string): number | null {
+  const room = roomOfPuzzle(script, puzzleId);
+  if (!room) return null;
+  const s = photoRoomScoring(room);
+  if (puzzleId === `${room.id}-password`) return s.password;
+  if (room.masks.some((m) => `${room.id}-mask-${m.no}` === puzzleId)) return s.maskCorrect;
+  return null;
+}
+
 // ───────────────────────── 진행 규칙 ─────────────────────────
 
 export function createEscapeState(): EscapeState {
@@ -398,6 +410,16 @@ export function validateEscapeCommand(es: EscapeState, cmd: EscapeCommand, scrip
       }
       return fail('잘못된 사진 조작입니다.');
     }
+    case 'ESCAPE_ROOM_HINT': {
+      // 방 힌트 공개 (요청자 EXP 차감은 엔진이 참가자·EXP를 확인한 뒤 함께 기록 — 한 이벤트라 일부만 적용되는 일이 없다)
+      const room = (script.photoRooms ?? []).find((r) => r.id === cmd.roomId);
+      if (!room) return fail('없는 방입니다.');
+      if (!investigating(room.chapterId)) return fail('지금 조사 중인 방이 아닙니다.');
+      if (!Number.isInteger(cmd.hintNo) || cmd.hintNo < 1 || cmd.hintNo > room.clues.length) return fail('없는 힌트 번호입니다.');
+      if (es.roomHints?.[roomHintId(room, cmd.hintNo)]) return fail('이미 공개된 힌트입니다. 다시 차감하지 않습니다.');
+      if (typeof cmd.participantId !== 'string' || !cmd.participantId) return fail('힌트를 요청한 참가자를 선택해 주세요.');
+      return { ok: true, body: { type: cmd.type, roomId: room.id, hintNo: cmd.hintNo, participantId: cmd.participantId, cost: photoRoomScoring(room).hint } };
+    }
     case 'ESCAPE_RANKING': {
       // 엔딩 광장에서만. 같은 상태로 다시 보내면 거부 (기록이 쌓이지 않게, 화면은 이미 그 상태)
       if (step.kind !== 'ending') return fail('엔딩 광장에서만 최종 순위를 표시할 수 있습니다.');
@@ -457,6 +479,8 @@ export function applyEscapeEvent(es: EscapeState, event: EscapeEventBody & { seq
       };
     case 'ESCAPE_RANKING':
       return { ...es, rankingVisible: event.visible };
+    case 'ESCAPE_ROOM_HINT':
+      return { ...es, roomHints: { ...(es.roomHints ?? {}), [`${event.roomId}-hint-${event.hintNo}`]: { by: event.participantId, cost: event.cost, seq: event.seq } } };
     case 'ESCAPE_PHOTO':
       return { ...es, photo: event.action === 'start' ? { startedAt: event.at ?? 0, countdownMs: event.countdownMs ?? DEFAULT_PHOTO_COUNTDOWN_MS } : null };
     case 'ESCAPE_MECH':

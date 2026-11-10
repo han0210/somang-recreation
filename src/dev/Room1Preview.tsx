@@ -1,0 +1,83 @@
+/**
+ * STAGE 3 ROOM 1 「가려진 하계수양회 단체사진」 디자인 미리보기 (#/room1). 서버·세션·실시간 동기화와 무관.
+ *
+ * - 노트북 개발 서버(npm run dev)에서만: private/stage3-room1.json(실제 설정)을 읽는다. 없거나 배포 빌드면 가상 설정(테스트)으로.
+ *   (배포 빌드에는 이 페이지가 들어가지 않는다 — vite.config의 production 입력에 index.html 없음)
+ * - 화면은 운영 공개 화면과 같은 PhotoRoomScreen을 그대로 쓴다 → CSS·컴포넌트를 고치면 바로 반영(HMR).
+ * - 사진은 이 주소(localhost)의 브라우저 저장소에 한 번 불러와야 보인다 (실서버 주소와 저장소가 따로).
+ */
+import { useEffect, useMemo, useState } from 'react';
+import type { PhotoRoom } from '../game/photoRoom';
+import { TEST_ROOM } from '../game/photoRoomFixtures';
+import { LocalPhotoLoader } from '../host/SeasonsRoomPanel';
+import { stage3LocalPhotoKeys } from '../host/Stage3Panel';
+import { PhotoRoomScreen } from '../projector/PhotoRoomScreen';
+import { type Room1PreviewStep, room1PreviewView } from './room1PreviewState';
+
+const STEPS: { label: string; step: Room1PreviewStep }[] = [
+  { label: '처음', step: { kind: 'start' } },
+  { label: '가면 오답', step: { kind: 'wrongMask' } },
+  ...[1, 2, 3, 4].map((n) => ({ label: `가면 ${n}개`, step: { kind: 'masks', solved: n } as Room1PreviewStep })),
+  { label: '가면 5개 (비밀번호 단계)', step: { kind: 'masks', solved: 5 } },
+  { label: '비밀번호 오답', step: { kind: 'wrongPassword' } },
+  { label: '문 열림', step: { kind: 'open' } },
+];
+const SIZES = [
+  { label: '창 크기', w: 0, h: 0 },
+  { label: '1920×1080', w: 1920, h: 1080 },
+  { label: '1366×768', w: 1366, h: 768 },
+  { label: '1280×720', w: 1280, h: 720 },
+];
+
+export function Room1Preview() {
+  const [room, setRoom] = useState<PhotoRoom>(TEST_ROOM);
+  const [source, setSource] = useState<'test' | 'private'>('test');
+  const [stepIndex, setStepIndex] = useState(0);
+  const [size, setSize] = useState(0);
+  const [panel, setPanel] = useState(true);
+  const [nonce, setNonce] = useState(0); // 같은 단계를 다시 눌러 연출(문 열림 등)을 다시 보기
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    fetch('/private/stage3-room1.json')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((json: PhotoRoom) => { setRoom(json); setSource('private'); })
+      .catch(() => { /* 없으면 가상 설정 유지 */ });
+  }, []);
+
+  // now는 단계를 고를 때마다 새로 (연출 시작 시각), 같은 단계 다시 누르면 nonce로 다시 만든다
+  const { view, ctx, errors } = useMemo(() => room1PreviewView(room, STEPS[stepIndex]!.step, Date.now()), [room, stepIndex, nonce]);
+  const keys = useMemo(() => stage3LocalPhotoKeys(ctx), [ctx]);
+  const s = SIZES[size]!;
+  const frameStyle = s.w ? { width: s.w, height: s.h } : undefined;
+
+  return (
+    <div className="r1p">
+      {panel && (
+        <div className="r1p-bar">
+          <strong>ROOM 1 미리보기</strong>
+          <span className={`r1p-src ${source}`}>{source === 'private' ? '실제 설정 (private, 이 노트북만)' : '가상 설정 (테스트)'}</span>
+          <span className="r1p-group">
+            {STEPS.map((x, i) => (
+              <button key={x.label} className={i === stepIndex ? 'primary' : ''} onClick={() => { setStepIndex(i); setNonce((n) => n + 1); }}>{x.label}</button>
+            ))}
+          </span>
+          <span className="r1p-group">
+            {SIZES.map((x, i) => <button key={x.label} className={i === size ? 'primary' : ''} onClick={() => setSize(i)}>{x.label}</button>)}
+          </span>
+          <button onClick={() => setPanel(false)}>도구 숨기기</button>
+          {errors.length > 0 && <span className="r1p-err">일부 단계를 만들 수 없음: {errors[0]}</span>}
+          <details className="r1p-photos"><summary>사진 불러오기 ({keys.join(', ')})</summary><LocalPhotoLoader keys={keys} /></details>
+        </div>
+      )}
+      {!panel && <button className="r1p-show" onClick={() => setPanel(true)}>도구</button>}
+      <div className="r1p-stage">
+        <div className={`projector-frame ${s.w ? 'r1p-fixed' : ''}`} style={frameStyle}>
+          <div className="projector">
+            <div className="overlay"><PhotoRoomScreen view={view} /></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

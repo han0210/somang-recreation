@@ -86,7 +86,32 @@ export interface PhotoRoom {
   clues: PhotoClue[];
   landmarks?: { name: string; note: string; status: FactStatus }[]; // 가려지지 않은 기준 인물 (운영자 참고)
   password: PhotoRoomPassword;
+  /**
+   * 개인 EXP (2026-11-10 요구: FINAL STAGE도 정답 지급·힌트 차감). 없으면 PROVISIONAL_PHOTO_ROOM_SCORING.
+   * 값은 아직 확정 승인 전 — 설정 파일(private/stage3-room1.json의 scoring)에서만 바꾼다.
+   */
+  scoring?: Partial<PhotoRoomScoring>;
 }
+
+export interface PhotoRoomScoring {
+  maskCorrect: number; // 가면 1개 정답자에게 지급
+  hint: number; // 힌트 1개 공개 시 요청자에게서 차감 (양수로 적는다)
+  password: number; // 비밀번호(문 열기) 정답자에게 지급
+}
+
+/** 잠정 점수 (2026-11-10 논의값, 최종 승인 전). 다른 곳에 숫자를 직접 쓰지 말고 photoRoomScoring()을 쓴다 */
+export const PROVISIONAL_PHOTO_ROOM_SCORING: PhotoRoomScoring = { maskCorrect: 50, hint: 25, password: 100 };
+
+export function photoRoomScoring(room: Pick<PhotoRoom, 'scoring'>): PhotoRoomScoring {
+  const s = { ...PROVISIONAL_PHOTO_ROOM_SCORING, ...(room.scoring ?? {}) };
+  for (const k of ['maskCorrect', 'hint', 'password'] as const) {
+    if (!Number.isInteger(s[k]) || s[k] < 0) throw new Error(`사진 방 점수 설정이 올바르지 않습니다: ${k}`);
+  }
+  return s;
+}
+
+/** 방 힌트 = 공유 단서(clues) 순서대로 1~n번. 운영자가 공개해야 보인다 */
+export const roomHintId = (room: Pick<PhotoRoom, 'id'>, no: number) => `${room.id}-hint-${no}`;
 
 export const DEFAULT_MASK_HINT = '공유 단서 중 이 가면의 줄·옆 사람·들고 있는 물건과 맞는 단서를 찾아보세요.';
 
@@ -343,8 +368,11 @@ export interface PublicPhotoRoom {
   photoUrl: string | null; // 문이 열리기 전에는 가면이 입혀진 사진만
   photoSize: { w: number; h: number } | null;
   masks: { no: number; rect: PhotoRect | null; solved: boolean; name: string | null; digit: number | null }[];
-  names: { name: string; used: boolean }[];
-  clues: { id: string; text: string }[];
+  /**
+   * 힌트 1~n번 (공유 단서를 운영자가 하나씩 공개, 2026-11-10). 공개 전에는 문구가 없다 (text null).
+   * paidBy: 요청한 참가자 ID (EXP 차감된 사람), cost: 차감한 EXP
+   */
+  hints: { no: number; revealed: boolean; text: string | null; paidBy: string | null; cost: number | null }[];
   /** 공개된 숫자 (가면 번호 순, 미확정은 null) — 정답 순서가 아니다 */
   digits: (number | null)[];
   passwordUnlocked: boolean;
@@ -358,7 +386,7 @@ export interface PublicPhotoRoom {
 
 /**
  * 공개 화면용 상태. 제외: 풀리지 않은 가면의 이름·숫자, 비밀번호(열리기 전), 원본 사진(열리기 전), 미공개 힌트.
- * 보기 이름 5개는 원래 모두에게 공개되는 선택지라 포함한다 (어느 가면인지는 포함하지 않음).
+ * 이름 후보, 미확인 정답, 단서 규칙, 공개되지 않은 힌트 문구는 공개 화면 상태에 포함하지 않는다.
  */
 export function toPublicPhotoRoom(room: PhotoRoom, es: EscapeState): PublicPhotoRoom {
   const solved = (id: string) => es.solvedPuzzleIds.includes(id);
@@ -366,7 +394,6 @@ export function toPublicPhotoRoom(room: PhotoRoom, es: EscapeState): PublicPhoto
     const ok = solved(maskPuzzleId(room, m.no));
     return { no: m.no, rect: m.rect, solved: ok, name: ok ? m.answer : null, digit: ok ? m.digit : null };
   });
-  const used = usedNames(room, es);
   const pwId = passwordPuzzleId(room);
   const unlocked = masks.every((m) => m.solved);
   const open = solved(pwId);
@@ -378,8 +405,10 @@ export function toPublicPhotoRoom(room: PhotoRoom, es: EscapeState): PublicPhoto
     photoUrl: open && room.revealedPhotoUrl ? room.revealedPhotoUrl : room.maskedPhotoUrl,
     photoSize: room.photoSize,
     masks,
-    names: room.names.map((n) => ({ name: n, used: used.some((u) => sameName(u, n)) })),
-    clues: room.clues.map((c) => ({ id: c.id, text: c.text })),
+    hints: room.clues.map((c, i) => {
+      const rec = es.roomHints?.[roomHintId(room, i + 1)];
+      return { no: i + 1, revealed: !!rec, text: rec ? c.text : null, paidBy: rec?.by ?? null, cost: rec?.cost ?? null };
+    }),
     digits: masks.map((m) => m.digit),
     passwordUnlocked: unlocked,
     finalClue: unlocked ? room.password.finalClue : null,

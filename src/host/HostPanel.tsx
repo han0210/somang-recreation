@@ -223,7 +223,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
         {recentGrants.length === 0 && <div className="hint">아직 지급 기록이 없습니다.</div>}
         {recentGrants.map((g) => (
           <div key={g.id} className={`log-row ${g.revoked ? 'revoked' : ''}`}>
-            <span>#{g.id} {nameOf(g.participantId)} +{g.amount}점 ({g.questionId})</span>
+            <span>#{g.id} {nameOf(g.participantId)} {g.amount >= 0 ? '+' : ''}{g.amount}점 ({g.questionId})</span>
             {!g.revoked ? (
               <button onClick={() => send({ type: 'REVOKE_GRANT', grantId: g.id }, `${nameOf(g.participantId)} 지급 취소`)}>취소</button>
             ) : <span className="hint">취소됨</span>}

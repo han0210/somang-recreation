@@ -18,7 +18,7 @@
  *   SOLVE_CLUE(정답 처리 +점수 또는 점수 없이 공개). 마지막 낱말을 푸는 SOLVE_CLUE 이벤트 하나에
  *   완료가 함께 기록되고 모두 단계 사이 로비(transit)로 이동하므로 완료·전환은 정확히 한 번만 일어난다 (다음 스테이지는 운영자 START_STAGE).
  */
-import { applyEscapeEvent, createEscapeState, validateEscapeCommand } from './escape';
+import { applyEscapeEvent, createEscapeState, escapeAnswerReward, validateEscapeCommand } from './escape';
 import type { EscapeCommand } from './escapeTypes';
 import { maxNameHints } from './mask';
 import { isLibraryStage } from './stage2';
@@ -316,10 +316,29 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
     case 'ESCAPE_REVEAL_SOLUTION':
     case 'ESCAPE_MECH':
     case 'ESCAPE_PHOTO':
-    case 'ESCAPE_RANKING': {
+    case 'ESCAPE_RANKING':
+    case 'ESCAPE_ROOM_HINT': {
       if (!playing || !inEscape || !ctx.escape || !state.escape) return fail('Stage 3 진행 중이 아닙니다.');
       const { commandId: _cid, ...escapeCmd } = cmd;
-      return validateEscapeCommand(state.escape, escapeCmd as EscapeCommand, ctx.escape);
+      const r = validateEscapeCommand(state.escape, escapeCmd as EscapeCommand, ctx.escape);
+      if (!r.ok) return r;
+      // FINAL STAGE 개인 EXP (2026-11-10): 참가자·잔여 EXP 확인은 엔진에서 (EXP는 0 미만이 될 수 없다 — 기존 규칙)
+      if (r.body.type === 'ESCAPE_ROOM_HINT') {
+        const who = r.body.participantId;
+        if (!exists(who)) return fail('등록되지 않은 참가자입니다.');
+        if (!state.boarded[who]) return fail('입장하지 않은 참가자입니다.');
+        if ((state.exp[who] ?? 0) < r.body.cost) return fail(`EXP가 부족합니다 (필요 ${r.body.cost}, 현재 ${state.exp[who] ?? 0}). EXP는 0 미만이 될 수 없습니다.`);
+        return r;
+      }
+      if (r.body.type === 'ESCAPE_SUBMIT_ANSWER' && cmd.type === 'ESCAPE_SUBMIT_ANSWER' && cmd.participantId !== undefined) {
+        const who = cmd.participantId;
+        const reward = escapeAnswerReward(ctx.escape, r.body.puzzleId);
+        if (reward === null) return fail('이 퍼즐은 개인 점수가 없습니다. 정답자 없이 제출해 주세요.');
+        if (typeof who !== 'string' || !exists(who)) return fail('등록되지 않은 참가자입니다.');
+        if (!state.boarded[who]) return fail('입장하지 않은 참가자입니다.');
+        return { ok: true, body: { ...r.body, participantId: who, amount: r.body.correct ? reward : 0 } };
+      }
+      return r;
     }
   }
 }
@@ -463,7 +482,17 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
     case 'ESCAPE_MECH':
     case 'ESCAPE_PHOTO':
     case 'ESCAPE_RANKING':
+    case 'ESCAPE_ROOM_HINT':
       if (state.escape) next.escape = applyEscapeEvent(state.escape, event);
+      // FINAL STAGE 개인 EXP: 정답 지급(+)·힌트 차감(−)을 같은 이벤트 안에서 지급 기록으로 남긴다 (취소·Undo는 기존 REVOKE_GRANT)
+      if (event.type === 'ESCAPE_ROOM_HINT' && event.cost > 0) {
+        next.grants = [...state.grants, { id: event.seq, questionId: `${event.roomId}-hint-${event.hintNo}`, participantId: event.participantId, amount: -event.cost, revoked: false }];
+        addExp(event.participantId, -event.cost);
+      }
+      if (event.type === 'ESCAPE_SUBMIT_ANSWER' && event.participantId && event.amount) {
+        next.grants = [...state.grants, { id: event.seq, questionId: event.puzzleId, participantId: event.participantId, amount: event.amount, revoked: false }];
+        addExp(event.participantId, event.amount);
+      }
       break;
   }
   return next;
@@ -486,7 +515,8 @@ function toCommand(event: GameEvent): GameCommand {
     case 'START_TIMER': return { type: 'START_TIMER' };
     case 'ENTER_STAGE': return { type: 'ENTER_STAGE', participantId: event.participantId };
     case 'ESCAPE_INVESTIGATE': return { type: 'ESCAPE_INVESTIGATE', objectId: event.objectId };
-    case 'ESCAPE_SUBMIT_ANSWER': return { type: 'ESCAPE_SUBMIT_ANSWER', puzzleId: event.puzzleId, answer: event.answer };
+    case 'ESCAPE_SUBMIT_ANSWER': return { type: 'ESCAPE_SUBMIT_ANSWER', puzzleId: event.puzzleId, answer: event.answer, ...(event.participantId !== undefined ? { participantId: event.participantId } : {}) };
+    case 'ESCAPE_ROOM_HINT': return { type: 'ESCAPE_ROOM_HINT', roomId: event.roomId, hintNo: event.hintNo, participantId: event.participantId };
     case 'ESCAPE_MECH': return { type: 'ESCAPE_MECH', roomId: event.roomId, action: event.action };
     default: return bodyOf(event) as GameCommandBody;
   }
@@ -496,7 +526,7 @@ function toCommand(event: GameEvent): GameCommand {
  * 기록된 값이 기준인 필드: 지급 금액·타이머 시간·Stage 3 정답 판정은 설정이나 대본이 바뀌어도
  * 과거 기록을 그대로 쓴다. 그 외 필드(문제 ID, 목적지, 스테이지, 공개 단서)는 재계산 결과와 같아야 한다.
  */
-const RECORDED_FIELDS = new Set(['amount', 'durationMs', 'correct']);
+const RECORDED_FIELDS = new Set(['amount', 'durationMs', 'correct', 'cost']); // cost: 방 힌트 차감 EXP (설정이 바뀌어도 과거 기록 유지)
 
 /**
  * 키 순서와 무관한 JSON 문자열 (객체 키를 정렬, 배열 순서는 그대로).

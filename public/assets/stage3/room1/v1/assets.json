@@ -1,0 +1,93 @@
+{
+ "note": "ROOM 1 런타임 에셋 크기(px)와 비밀번호 칸 좌표(패널 기준 비율). extract-room1-runtime-assets.py가 생성",
+ "sizes": {
+  "room1-wall-v1.png": [
+   864,
+   372
+  ],
+  "room1-photo-frame-v1.png": [
+   617,
+   375
+  ],
+  "room1-parchment-v1.png": [
+   617,
+   396
+  ],
+  "room1-crest-v1.png": [
+   130,
+   40
+  ],
+  "room1-card-v1.png": [
+   149,
+   205
+  ],
+  "room1-password-panel-v1.png": [
+   726,
+   206
+  ],
+  "room1-lantern-v1.png": [
+   185,
+   190
+  ],
+  "room1-ivy-hang-v1.png": [
+   176,
+   187
+  ],
+  "room1-ivy-vine-v1.png": [
+   394,
+   133
+  ],
+  "room1-face-mask-1-v1.png": [
+   380,
+   512
+  ],
+  "room1-face-mask-2-v1.png": [
+   375,
+   512
+  ],
+  "room1-face-mask-3-v1.png": [
+   383,
+   512
+  ],
+  "room1-face-mask-4-v1.png": [
+   375,
+   511
+  ],
+  "room1-face-mask-5-v1.png": [
+   380,
+   512
+  ]
+ },
+ "passwordSlots": [
+  {
+   "x": 0.1901,
+   "w": 0.0909,
+   "y": 0.3252,
+   "h": 0.3932
+  },
+  {
+   "x": 0.3085,
+   "w": 0.0895,
+   "y": 0.3252,
+   "h": 0.3932
+  },
+  {
+   "x": 0.4256,
+   "w": 0.0895,
+   "y": 0.3252,
+   "h": 0.3932
+  },
+  {
+   "x": 0.5427,
+   "w": 0.0895,
+   "y": 0.3252,
+   "h": 0.3932
+  },
+  {
+   "x": 0.6598,
+   "w": 0.0895,
+   "y": 0.3252,
+   "h": 0.3932
+  }
+ ]
+}

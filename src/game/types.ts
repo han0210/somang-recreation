@@ -248,7 +248,7 @@ type DerivedEventBody =
   | { type: 'START_TIMER'; durationMs: number }
   | { type: 'RESET_TIMER'; durationMs: number }
   | { type: 'ENTER_STAGE'; participantId: ParticipantId; stageId: StageId } // stageId: 입장한 목적지 (검증 시 고정)
-  | Extract<EscapeEventBody, { type: 'ESCAPE_INVESTIGATE' | 'ESCAPE_SUBMIT_ANSWER' | 'ESCAPE_MECH' | 'ESCAPE_PHOTO' }>;
+  | Extract<EscapeEventBody, { type: 'ESCAPE_INVESTIGATE' | 'ESCAPE_SUBMIT_ANSWER' | 'ESCAPE_MECH' | 'ESCAPE_PHOTO' | 'ESCAPE_ROOM_HINT' }>;
 
 /** 검증을 통과해 로그에 기록되는 이벤트 본문 */
 export type GameEventBody =
