@@ -204,20 +204,19 @@ A special animation plays when a participant gains a level.
 
 ## 5. Train and Stage Progression
 
-### FR-016 — Operator-Controlled Departure
+### FR-016 — Operator-Controlled Stage Start
 
-**Status:** ✅ Confirmed
+**Status:** ✅ Confirmed (revised 2026-11-06: inter-stage lobby, FR-050)
 
-The train departs only after an explicit operator command. The train travels from left to right with the locomotive facing right.
+The next stage starts only from an explicit operator command (「STAGE n 브리핑 시작」 = `START_STAGE`, then 게임 시작 = `BEGIN_STAGE`). The train travels from left to right with the locomotive facing right; it remains part of the world (initial boarding, lobby and completion artwork) but no longer carries participants into the next stage.
 
-✅ D1 (2026-10-29): the train appears in the lobby and boarding sequence, between stages, and in the finale; no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain. Departure is triggered by the operator's stage-start command, not by Next Question within a stage.
+✅ D1 (2026-10-29): no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain. Earlier wording that the train "departs" between stages, or departs automatically after completion, is superseded by FR-050.
 
 **Acceptance Criteria**
 
-- EXP awards do not trigger departure.
-- Repeated advance commands do not skip questions.
-- The train shows a travel animation between stages.
-- The next stage starts after arrival.
+- EXP awards never start a stage.
+- Repeated advance commands do not skip questions or repeat a transition.
+- Stage completion moves everyone to the inter-stage lobby (FR-050); the next stage starts only from the operator's command.
 - No train movement occurs between questions of the same stage.
 
 ### FR-017 — Stage Transitions
@@ -314,7 +313,7 @@ Name-guessing questions hide part of the approved name and reveal it progressive
 
 **Status:** ✅ Required
 
-A participant reconnecting must retain their character and progression.
+A participant reconnecting must retain their character and progression, and recovers the location that matches the current shared phase (initial lobby, inter-stage lobby or waiting, or the current stage). A participant who already entered the next stage is not returned to the lobby (2026-11-06).
 
 ### FR-024 — Persistent State
 
@@ -383,7 +382,7 @@ Method: code inspection, unit tests (`npm test`), and earlier browser screenshot
 | FR-020 Live question entry | Not implemented | |
 | FR-021 Ranking | Implemented (local) | Shared ranking; unit-tested |
 | FR-022 Award ceremony | Not implemented | A prototype final-ranking screen exists |
-| FR-023 Reconnection | Not implemented | |
+| FR-023 Reconnection | Implemented | Name re-entry with the stored device token; location derived from the public state (2026-11-06) |
 | FR-024 Persistent state | Partial | Event log in the operator browser's `localStorage` only |
 | FR-025 Operator recovery | Partial | Reset and Undo only |
 | FR-026 Read-only projector | Partial | Projector has no controls; routes have no access control |
@@ -665,3 +664,21 @@ Design status: ✅ approved direction (puzzle content refined during implementat
 - `/display`: train travel, obstacle, investigation scene with objects (investigated vs unexplored), evidence inventory, puzzle interface, attempt result, chapter transition, final arrival with all participant characters.
 - `/operator`: Stage 3 controls (`UI_UX.md` Section 14).
 - No answers, validation data, hints not yet revealed, or future chapter data reach `/display`.
+
+### FR-050 — Inter-Stage Lobby
+
+**Status:** ✅ Confirmed (2026-11-06)
+**Implementation:** Implemented locally (engine, server, phone, projector, operator); not deployed
+
+Stage completed → completion animation → automatic group transfer to the inter-stage lobby → individual movement → right-side next-stage entrance → individual waiting → operator-controlled briefing → operator-controlled gameplay start. Rules: `RULES.md` Section 9 (Stage transitions) and Section 4 (late arrival).
+
+**Acceptance Criteria**
+
+- Completing Stage 1 or Stage 2 records the completion once and puts everyone in the inter-stage lobby (`stagePhase: 'transit'`); no exit interaction is required.
+- Each participant moves only their own character and enters the right-side entrance individually (`ENTER_STAGE`, own device only, once, proximity checked by the server). Entry never starts the next stage.
+- Only the operator starts the next stage; participants still in the lobby are brought in and keep score eligibility.
+- Questions, scoring, and timers are unavailable in the lobby; Undo and score corrections remain.
+- The projector shows the shared lobby until the operator starts the briefing and never follows the first entrant; refresh shows the same state without replaying entry animations.
+- Late participants join at the current shared phase; reconnecting participants keep identity, score, and location.
+- No inter-stage lobby after the final stage.
+- Operators have no stage-entry or entry-cancellation control.

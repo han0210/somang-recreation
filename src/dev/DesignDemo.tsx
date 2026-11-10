@@ -67,7 +67,7 @@ export function DesignDemo() {
     for (let i = 0; i < count; i++) {
       const p = pick();
       if (!p) return;
-      const toNext = 100 - (p.exp % 100);
+      const toNext = 100 - (p.points % 100);
       const delta = levelUp ? toNext : toNext > 50 ? 50 : 25;
       store.dispatch({ type: 'ADJUST_EXP', participantId: p.id, delta });
     }

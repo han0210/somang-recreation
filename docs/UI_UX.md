@@ -163,7 +163,7 @@ Do not display operator-only controls.
 
 ### Screen D-02 — Travel
 
-✅ D1 (2026-10-29): shown between stages and in the finale only, never between questions of a stage.
+✅ D1 (2026-10-29): never between questions of a stage. Revised 2026-11-06: between stages the projector shows the inter-stage lobby (Section 15), not a train-travel transition into the next stage; train artwork remains in the lobby and completion screens.
 
 Display:
 
@@ -409,3 +409,28 @@ Always visible during chapters: chapter title and difficulty label, evidence inv
 
 - Readability and interactions come before decoration. Effects are P1.
 - Evidence text must be readable from the back of the room. Large evidence opens as a close-up on the display.
+
+## 15. Inter-Stage Lobby Screens (✅ approved 2026-11-06)
+
+Flow: completion animation (about 6.5 s, existing) → inter-stage lobby → individual entry → waiting → operator starts the briefing → 게임 시작.
+
+### 15.1 Projector (`/display`)
+
+- After the completion animation: a provisional background (temporary reuse of the station lobby artwork; final background pending) with the portal moved to the right; the portal sign shows the next stage's approved name and a 「STAGE n 입구」 banner. Fixed camera (960 × 540 drawn at 2×), 1920 × 1080 and 1366 × 768.
+- HUD (same approved frames as the initial lobby): title, 「STAGE n 입장 x / y」 (entered / participants), bubble 「오른쪽 입구로 걸어가서 입장해요!」, guide 「STAGE n 완료! … 오른쪽 (이름) 입구로 입장하세요!」, journey map highlighting the completed stage, and the QR panel (operator can hide it).
+- Characters still in the lobby are shown with names; an entering character plays the existing portal entry animation and disappears. Refreshing the page shows the same state without replaying entries.
+- The screen never follows the first entrant. It changes only when the operator starts the next briefing.
+
+### 15.2 Mobile (`/join/`, landscape)
+
+- Inter-stage lobby: the same ◀ ▶ hold controls and contextual 입장하기 (enabled near the right entrance), chips with the name and 「STAGE n 입장 x / y」, guide 「오른쪽 (이름) 입구로 걸어가 입장하기를 눌러 주세요」.
+- After entering: 「(이름) 님, STAGE n 입장 완료! 다음 미션을 기다리는 중이에요…」.
+- When the operator starts: 「모험이 진행 중이에요! 앞 화면을 봐 주세요.」
+- First connection during a stage in progress: 「STAGE n 진행 중이에요 · 지금 참가하기」.
+
+### 15.3 Operator (`/operator`)
+
+- Header: 「단계 사이 로비 · STAGE a 완료 → STAGE b (이름)」.
+- Status panel: entered names, names still in the lobby, number of roster members not yet joined (no connection status: positions exist only on the projector).
+- 「▶ STAGE n 브리핑 시작」; if anyone is still in the lobby, a second confirmation 「정말 시작 · 로비의 k명도 함께 이동」. Then the existing 게임 시작.
+- No stage-entry or entry-cancellation buttons. Participant cards show 「입구 입장」 or 「로비」; clicking a joined participant's card does nothing in the lobby (no awards). Clicking a not-yet-joined card keeps the existing boarding correction (the person becomes a participant in the lobby, not entered).

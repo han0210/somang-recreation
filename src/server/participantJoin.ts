@@ -17,9 +17,9 @@
  */
 import { createGameEngine } from '../game/engine';
 import { toPublicView } from '../game/publicView';
-import type { AvatarSpec, GameContext, GameEvent, Participant } from '../game/types';
+import type { AvatarSpec, GameCommand, GameContext, GameEvent, Participant } from '../game/types';
 import type { AppendInput } from './commandService';
-import { nearPortal, PORTAL_ENTER_RANGE } from '../lobby/geometry';
+import { nearPortal, PORTAL_ENTER_RANGE, TRANSIT_PORTAL_X } from '../lobby/geometry';
 
 export interface DeviceRow {
   sessionId: string;
@@ -48,6 +48,9 @@ export interface JoinCandidate {
 
 type JoinCode = 'BAD_REQUEST' | 'NOT_FOUND' | 'AMBIGUOUS' | 'ALREADY_CLAIMED' | 'TOKEN_INVALID' | 'REJECTED' | 'CONFLICT';
 
+/** 입장한 곳: 처음 로비 포털 / 단계 사이 로비 입구 / 진행 중인 스테이지에 바로 참가 */
+export type JoinScene = 'initial' | 'transit' | 'stage';
+
 export interface JoinParticipant {
   id: string;
   name: string;
@@ -57,7 +60,7 @@ export interface JoinParticipant {
 export type JoinBody =
   | { ok: true; candidates: JoinCandidate[] }
   | { ok: true; deviceToken: string; participant: JoinParticipant; entered: boolean }
-  | { ok: true; participant: JoinParticipant; entered: true; alreadyEntered: boolean }
+  | { ok: true; participant: JoinParticipant; entered: true; alreadyEntered: boolean; scene?: JoinScene }
   | { ok: false; code: JoinCode; error: string };
 
 export interface JoinResponse {
@@ -159,7 +162,12 @@ export async function handleParticipantJoin(req: JoinRequestContext, repo: JoinR
 const CLAIMED_MESSAGE = '이미 다른 휴대폰으로 연결된 이름이에요. 본인이 맞다면 운영자에게 알려 주세요.';
 
 /**
- * 포털 입장: 기기 토큰 → 참가자 → 엔진 BOARD.
+ * 입장: 기기 토큰 → 참가자 → 지금 공유 진행 단계에 맞는 엔진 명령 하나 (2026-11-06 단계 사이 로비).
+ * - 처음 로비(게임 시작 전): 가운데 포털 근처에서 BOARD (기존 그대로)
+ * - 단계 사이 로비(transit): 오른쪽 입구 근처에서 ENTER_STAGE (그 사람의 위치만, 처음 접속한 사람은 이때 참가자가 됨)
+ * - 스테이지 진행 중(브리핑 포함) 처음 접속한 사람: 지금 스테이지에 바로 참가 (BOARD, 위치 확인 없음.
+ *   이미 끝난 스테이지로 보내지 않는다)
+ * 이 함수가 기록할 수 있는 것은 본인 확인된 기기의 참가자 BOARD/ENTER_STAGE뿐이다 (공유 진행은 바꾸지 못함).
  * 이미 입장했으면 기록 없이 성공(멱등). 동시에 여러 요청이 와도 이벤트 순번(seq) 충돌로 하나만 기록되고,
  * 나머지는 다시 읽어 "이미 입장"으로 끝난다. 운영자가 입장을 취소(UNBOARD)하면 다시 입장할 수 있다.
  */
@@ -168,21 +176,37 @@ async function enter(p: Record<string, unknown>, sessionId: string, content: Gam
   const device = await repo.findDeviceByHash(sessionId, await hashToken(p.deviceToken));
   const participant = device && content.participants.find((x) => x.id === device.participantId);
   if (!device || !participant) return fail(401, 'TOKEN_INVALID', '이름을 다시 입력해 주세요.');
-  if (typeof p.x !== 'number' || !Number.isFinite(p.x) || !nearPortal(p.x, PORTAL_ENTER_RANGE)) {
-    return fail(422, 'REJECTED', '포털 가까이 가서 입장해 주세요.');
-  }
-  const ok = (alreadyEntered: boolean): JoinResponse =>
-    ({ status: 200, body: { ok: true, participant: publicParticipant(participant), entered: true, alreadyEntered } });
+  const x = typeof p.x === 'number' && Number.isFinite(p.x) ? p.x : null;
+  const ok = (alreadyEntered: boolean, scene: JoinScene): JoinResponse =>
+    ({ status: 200, body: { ok: true, participant: publicParticipant(participant), entered: true, alreadyEntered, scene } });
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const engine = createGameEngine(content, await repo.loadEvents(sessionId));
-    if (engine.state.boarded[participant.id]) return ok(true);
-    const result = engine.dispatch({ type: 'BOARD', participantId: participant.id }, now);
-    if (!result.ok) return fail(422, 'REJECTED', result.error); // 예: 게임 종료 후
-    if (result.duplicate) return ok(true);
+    const s = engine.state;
+    let cmd: GameCommand;
+    let scene: JoinScene;
+    if (s.phase === 'finished') return fail(422, 'REJECTED', '게임이 종료되었습니다.');
+    if (s.phase === 'lobby') {
+      if (x === null || !nearPortal(x, PORTAL_ENTER_RANGE)) return fail(422, 'REJECTED', '포털 가까이 가서 입장해 주세요.');
+      if (s.boarded[participant.id]) return ok(true, 'initial');
+      cmd = { type: 'BOARD', participantId: participant.id };
+      scene = 'initial';
+    } else if (s.stagePhase === 'transit') {
+      if (x === null || !nearPortal(x, PORTAL_ENTER_RANGE, TRANSIT_PORTAL_X)) return fail(422, 'REJECTED', '오른쪽 입구 가까이 가서 입장해 주세요.');
+      if (s.transitEntered[participant.id]) return ok(true, 'transit');
+      cmd = { type: 'ENTER_STAGE', participantId: participant.id };
+      scene = 'transit';
+    } else {
+      if (s.boarded[participant.id]) return ok(true, 'stage');
+      cmd = { type: 'BOARD', participantId: participant.id }; // 진행 중 처음 접속: 지금 스테이지에 참가
+      scene = 'stage';
+    }
+    const result = engine.dispatch(cmd, now);
+    if (!result.ok) return fail(422, 'REJECTED', result.error);
+    if (result.duplicate) return ok(true, scene);
     const stored = await repo.appendEvent({ sessionId, event: result.event, actor: null, view: toPublicView(engine.state, content) });
-    if (stored === 'ok') return ok(false);
-    // 충돌: 다른 명령(또는 같은 사람의 중복 요청)이 먼저 기록됨 → 다시 읽고 판단
+    if (stored === 'ok') return ok(false, scene);
+    // 충돌: 다른 명령(또는 같은 사람의 중복 요청)이 먼저 기록됨 → 다시 읽고 판단 (그 사이 단계가 바뀌었을 수도 있다)
   }
   return fail(409, 'CONFLICT', '잠시 후 다시 시도해 주세요.');
 }

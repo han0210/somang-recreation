@@ -75,7 +75,7 @@ The game combines personal progression with a shared journey, encouraging fellow
 
 The train must never advance automatically after an EXP award.
 
-✅ **Resolved by decision D1 (2026-10-29):** The train appears in the lobby and boarding sequence, between stages, and in the finale; no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain. In Stages 1 and 2 the steps above apply without train arrival or departure (steps 1, 12, 13); questions change in place, and the stage-specific flows in Section 6 apply. The operator-triggered departure now happens between stages. Answers in Stages 1 and 2 come from prepared content that the operator confirms or reveals (step 5).
+✅ **Resolved by decision D1 (2026-10-29):** The train appears in the lobby and boarding sequence, between stages, and in the finale; no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain. In Stages 1 and 2 the steps above apply without train arrival or departure (steps 1, 12, 13); questions change in place, and the stage-specific flows in Section 6 apply. Moving between stages follows the inter-stage lobby (Section 5A, 2026-11-06); there is no train departure into the next stage. Answers in Stages 1 and 2 come from prepared content that the operator confirms or reveals (step 5).
 
 ## 5. Train and Progression
 
@@ -87,7 +87,7 @@ The train must never advance automatically after an EXP award.
 - Participants are distributed across passenger carriages.
 - The game uses horizontal scrolling.
 - The train stops during quiz interactions.
-- The operator controls departure and stage progression.
+- The operator controls stage progression: the next stage starts only from the operator's briefing start and 게임 시작 (Section 5A). Participants move between stages themselves through the inter-stage lobby; the train does not carry them into the next stage.
 - ✅ D1 (2026-10-29): the train appears in the lobby and boarding sequence, between stages, and in the finale; no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain.
 
 ### 🟡 Proposed
@@ -102,6 +102,22 @@ The train must never advance automatically after an EXP award.
 See `TRAIN_REVIEW.md` for the layout and camera comparison.
 
 The final carriage count and camera layout require a 20-participant readability test.
+
+## 5A. Stage Transitions — Inter-Stage Lobby (✅ approved 2026-11-06)
+
+Supersedes earlier transition wording (automatic train departure after completion, operator-commanded departure, direct automatic entry into the next stage). The initial lobby, QR entry, and central 입장하기 portal before Stage 1 are unchanged.
+
+Flow: stage completed → completion animation (about 6.5 s, existing) → automatic group transfer to the inter-stage lobby → each participant walks their own character right → right-side next-stage entrance → individual waiting → operator starts the briefing → operator clicks 게임 시작.
+
+- Inter-stage lobbies exist between Stage 1 → 2 and Stage 2 → 3 only. After Stage 3 the approved finale (rankings, prize drawing) follows.
+- The entrance is on the right and shows the next stage's approved name (기억의 도서관, 사라진 종착역). The background is provisional: the station lobby artwork is temporarily reused; the final background (approved stage artwork or Codex assets) is pending and replaceable without changing gameplay.
+- Stage 3 content gap (pending work): the approved Stage 3 is 「STAGE 3 — 사라진 종착역」 (cooperative escape room). The current official content still holds the demo Stage 3 quiz (「최후의 성 · 퀴즈 보스전」), which is not the approved design and is left untouched for now. Only the entrance label uses the approved name.
+- Movement uses each participant's phone, left/right only, within the world bounds; other participants are visible. No minigame, timer, scoring, or obstacle in the lobby.
+- Entering is individual and changes only that participant's location. It never starts the next stage. Only the operator starts it, without waiting for everyone; participants still in the lobby join the stage automatically and keep score eligibility.
+- The projector shows the shared lobby until the operator starts the next stage's briefing; it never follows the first entrant.
+- The train remains part of the world (initial boarding, lobby and completion artwork) but is no longer the mechanism that advances stages.
+
+Detailed rules: `RULES.md` Section 9 (Stage transitions), late arrival and reconnection in `RULES.md` Section 4.
 
 ## 6. Stage Structure
 

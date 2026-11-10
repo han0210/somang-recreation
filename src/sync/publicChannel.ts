@@ -11,7 +11,7 @@
  * ⚠ 이 경계는 "공개 화면 코드가 비공개 데이터를 다루지 않게" 할 뿐이다.
  *   정답 보안의 최종 경계는 서버 권한 검사로만 보장된다 (현재 미구현).
  */
-import type { PublicView } from '../game/publicView';
+import { normalizePublicView, type PublicView } from '../game/publicView';
 
 export const PUBLIC_CHANNEL_NAME = 'somang:v2:public';
 export const PUBLIC_STORAGE_KEY = 'somang:v2:public-view';
@@ -63,6 +63,7 @@ export function waitingView(): PublicView {
     numberInStage: 0, stageQuestionCount: 0, revealedQuestionIds: [], revealedInStage: 0,
     timer: null, timerDefaultMs: 30_000, question: null, answer: null,
     participants: [], ranking: [], boss: null, escape: null,
+    stagePhase: null, clearedStageIds: [], crossword: null,
   };
 }
 
@@ -157,7 +158,7 @@ export interface SourceOptions {
 
 export function createPublicSource({ transport, storage, watchStorage }: SourceOptions): PublicStateSource {
   const snapshot = readSnapshot(storage);
-  let view = snapshot?.view ?? waitingView();
+  let view = snapshot?.view ? normalizePublicView(snapshot.view) : waitingView();
   let stamp = snapshot?.stamp ?? -1;
   const changes = createEmitter();
   const skips = createEmitter();
@@ -165,7 +166,7 @@ export function createPublicSource({ transport, storage, watchStorage }: SourceO
   const accept = (nextStamp: number, nextView: PublicView) => {
     if (nextStamp < stamp) return; // 오래된 상태 무시
     stamp = nextStamp;
-    view = nextView;
+    view = normalizePublicView(nextView); // 예전 서버가 저장한 형식(exp/level)도 점수로 읽는다
     changes.emit();
   };
 

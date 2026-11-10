@@ -11,6 +11,17 @@ import type {
   EscapeCommand, EscapeEventBody, EscapePuzzle, EscapeScript, EscapeState, EscapeStep, EvidenceOrigin,
   PuzzleType, EscapeStepKind,
 } from './escapeTypes';
+import {
+  buildPhotoRoomPuzzles, isPhotoRoomFinal, photoRoomCommandError, type PhotoRoom, type PublicPhotoRoom, toPublicPhotoRoom, validatePhotoRoom,
+} from './photoRoom';
+import {
+  type SeasonsAction, buildSeasonsPuzzles, isSeasonsRoomFinal, type PublicSeasonsRoom, reduceSeasons, type SeasonsRoom, seasonsStateOf,
+  toPublicSeasonsRoom, validateSeasonsRoom,
+} from './seasonsRoom';
+import {
+  buildFinalPuzzles, type FinalAction, type FinalRoom, isFinalRoomFinal, type PublicFinalRoom, reduceFinal, finalStateOf,
+  toPublicFinalRoom, validateFinalRoom,
+} from './finalRoom';
 
 // ───────────────────────── 정답 비교 ─────────────────────────
 
@@ -123,6 +134,51 @@ export function validateEscapeScript(script: EscapeScript): ScriptReport {
   // 6) 흐름 순서
   errors.push(...validateFlow(script));
 
+  // 6-1) 사진 추리 방: 방 설정 검사 + 방 퍼즐이 대본에 그대로 들어 있는지
+  for (const room of script.photoRooms ?? []) {
+    if (!chapterOrder.has(room.chapterId)) errors.push(`사진 방 ${room.id}: 없는 챕터 ${room.chapterId}`);
+    const r = validatePhotoRoom(room);
+    errors.push(...r.errors.map((e) => `사진 방 ${room.id}: ${e}`));
+    warnings.push(...r.warnings.map((w) => `사진 방 ${room.id}: ${w}`));
+    warnings.push(...r.pending.map((w) => `사진 방 ${room.id} [확인 필요]: ${w}`));
+    for (const p of buildPhotoRoomPuzzles(room)) {
+      const inScript = puzzleById.get(p.id);
+      if (!inScript) errors.push(`사진 방 ${room.id}: 퍼즐 ${p.id}이(가) 대본에 없습니다`);
+      else if (JSON.stringify(inScript) !== JSON.stringify(p)) errors.push(`사진 방 ${room.id}: 퍼즐 ${p.id}이(가) 방 설정과 다릅니다 (withPhotoRoom으로 다시 만들어 주세요)`);
+    }
+  }
+  // 6-2) 장치 방 (ROOM 2 사계절의 봉인 등)
+  for (const room of script.seasonsRooms ?? []) {
+    if (!chapterOrder.has(room.chapterId)) errors.push(`장치 방 ${room.id}: 없는 챕터 ${room.chapterId}`);
+    const r = validateSeasonsRoom(room);
+    errors.push(...r.errors.map((e) => `장치 방 ${room.id}: ${e}`));
+    warnings.push(...r.warnings.map((w) => `장치 방 ${room.id}: ${w}`));
+    warnings.push(...r.pending.map((w) => `장치 방 ${room.id} [확인 필요]: ${w}`));
+    for (const p of buildSeasonsPuzzles(room)) {
+      const inScript = puzzleById.get(p.id);
+      if (!inScript) errors.push(`장치 방 ${room.id}: 퍼즐 ${p.id}이(가) 대본에 없습니다`);
+      else if (JSON.stringify(inScript) !== JSON.stringify(p)) errors.push(`장치 방 ${room.id}: 퍼즐 ${p.id}이(가) 방 설정과 다릅니다 (withSeasonsRoom으로 다시 만들어 주세요)`);
+    }
+  }
+  // 6-3) 마지막 방 (ROOM 3 마지막 약속)
+  for (const room of script.finalRooms ?? []) {
+    if (!chapterOrder.has(room.chapterId)) errors.push(`마지막 방 ${room.id}: 없는 챕터 ${room.chapterId}`);
+    const r = validateFinalRoom(room);
+    errors.push(...r.errors.map((e) => `마지막 방 ${room.id}: ${e}`));
+    warnings.push(...r.warnings.map((w) => `마지막 방 ${room.id}: ${w}`));
+    for (const lock of room.locks) {
+      if (!lock.sameAsRoomId) continue;
+      const prev = (script.seasonsRooms ?? []).find((x) => x.id === lock.sameAsRoomId);
+      if (!prev) errors.push(`마지막 방 ${room.id}: 자물쇠 ${lock.id}가 가리키는 방 ${lock.sameAsRoomId}이(가) 없습니다`);
+      else if (prev.password !== lock.code) errors.push(`마지막 방 ${room.id}: 자물쇠 ${lock.id} 번호가 ${prev.id}의 비밀번호와 다릅니다`);
+    }
+    for (const p of buildFinalPuzzles(room)) {
+      const inScript = puzzleById.get(p.id);
+      if (!inScript) errors.push(`마지막 방 ${room.id}: 퍼즐 ${p.id}이(가) 대본에 없습니다`);
+      else if (JSON.stringify(inScript) !== JSON.stringify(p)) errors.push(`마지막 방 ${room.id}: 퍼즐 ${p.id}이(가) 방 설정과 다릅니다 (withFinalRoom으로 다시 만들어 주세요)`);
+    }
+  }
+
   // 7) 디자인 목표 (경고)
   for (const c of script.chapters) {
     const t = TARGETS[c.order];
@@ -178,10 +234,50 @@ function validateFlow(script: EscapeScript): string[] {
   return errors;
 }
 
-/** 오류가 없고 임시(placeholder) 단서가 하나도 없을 때만 최종 대본 */
+/** 오류가 없고 임시(placeholder) 단서·미확인 사진 방이 하나도 없을 때만 최종 대본 */
 export function isScriptFinal(script: EscapeScript): boolean {
-  return validateEscapeScript(script).errors.length === 0 && !script.evidence.some((e) => e.origin === 'placeholder');
+  return validateEscapeScript(script).errors.length === 0 && !script.evidence.some((e) => e.origin === 'placeholder')
+    && (script.photoRooms ?? []).every(isPhotoRoomFinal) && (script.seasonsRooms ?? []).every(isSeasonsRoomFinal)
+    && (script.finalRooms ?? []).every(isFinalRoomFinal);
 }
+
+/** 대본의 해당 챕터 퍼즐을 장치 방 퍼즐로 바꾸고 방 설정을 붙인다 */
+export function withSeasonsRoom(script: EscapeScript, room: SeasonsRoom): EscapeScript {
+  return {
+    ...script,
+    puzzles: [...script.puzzles.filter((p) => p.chapterId !== room.chapterId), ...buildSeasonsPuzzles(room)],
+    seasonsRooms: [...(script.seasonsRooms ?? []).filter((r) => r.id !== room.id), room],
+  };
+}
+
+/** 대본의 해당 챕터 퍼즐을 마지막 방 퍼즐로 바꾸고 방 설정을 붙인다 */
+export function withFinalRoom(script: EscapeScript, room: FinalRoom): EscapeScript {
+  return {
+    ...script,
+    puzzles: [...script.puzzles.filter((p) => p.chapterId !== room.chapterId), ...buildFinalPuzzles(room)],
+    finalRooms: [...(script.finalRooms ?? []).filter((r) => r.id !== room.id), room],
+  };
+}
+
+/** 단체 사진 카운트다운 기본값 */
+export const DEFAULT_PHOTO_COUNTDOWN_MS = 5000;
+
+/** 장치로만 풀리는 퍼즐인가 (답 제출·정답 공개 명령 거부) */
+const isMechPuzzle = (script: EscapeScript, puzzleId: string) =>
+  (script.seasonsRooms ?? []).some((r) => buildSeasonsPuzzles(r).some((p) => p.id === puzzleId))
+  || (script.finalRooms ?? []).some((r) => buildFinalPuzzles(r).some((p) => p.id === puzzleId));
+
+/** 대본의 해당 챕터 퍼즐을 사진 방 퍼즐로 바꾸고 방 설정을 붙인다 */
+export function withPhotoRoom(script: EscapeScript, room: PhotoRoom): EscapeScript {
+  return {
+    ...script,
+    puzzles: [...script.puzzles.filter((p) => p.chapterId !== room.chapterId), ...buildPhotoRoomPuzzles(room)],
+    photoRooms: [...(script.photoRooms ?? []).filter((r) => r.id !== room.id), room],
+  };
+}
+
+const roomOfPuzzle = (script: EscapeScript, puzzleId: string) =>
+  (script.photoRooms ?? []).find((r) => buildPhotoRoomPuzzles(r).some((p) => p.id === puzzleId)) ?? null;
 
 // ───────────────────────── 진행 규칙 ─────────────────────────
 
@@ -269,22 +365,57 @@ export function validateEscapeCommand(es: EscapeState, cmd: EscapeCommand, scrip
       const p = usablePuzzle(cmd.puzzleId);
       if (typeof p === 'string') return fail(p);
       if (es.solvedPuzzleIds.includes(p.id)) return fail('이미 해결된 퍼즐입니다.');
+      if (isMechPuzzle(script, p.id)) return fail('이 퍼즐은 장치 조작으로만 풀 수 있습니다.');
       const answer = typeof cmd.answer === 'string' ? cmd.answer.trim() : '';
       if (!answer) return fail('답을 입력해 주세요.');
       if (answer.length > MAX_ANSWER_LENGTH) return fail('답이 너무 깁니다.');
+      const room = roomOfPuzzle(script, p.id);
+      const roomError = room && photoRoomCommandError(room, es, { type: cmd.type, puzzleId: p.id, answer });
+      if (roomError) return fail(roomError);
       return { ok: true, body: { type: cmd.type, puzzleId: p.id, answer, correct: isCorrectAnswer(p, answer) } };
     }
     case 'ESCAPE_REVEAL_SOLUTION': {
       const p = usablePuzzle(cmd.puzzleId);
       if (typeof p === 'string') return fail(p);
       if (es.solvedPuzzleIds.includes(p.id)) return fail('이미 해결된 퍼즐입니다.');
+      if (isMechPuzzle(script, p.id)) return fail('이 퍼즐은 장치 조작으로만 풀 수 있습니다.');
+      const room = roomOfPuzzle(script, p.id);
+      const roomError = room && photoRoomCommandError(room, es, { type: cmd.type, puzzleId: p.id });
+      if (roomError) return fail(roomError);
       return { ok: true, body: { type: cmd.type, puzzleId: p.id } };
+    }
+    case 'ESCAPE_PHOTO': {
+      if (step.kind !== 'ending') return fail('엔딩 광장에서만 단체 사진을 찍을 수 있습니다.');
+      if (cmd.action === 'start') {
+        if (es.photo) return fail('이미 단체 사진 중입니다.');
+        return { ok: true, body: { type: cmd.type, action: 'start', countdownMs: script.photoCountdownMs ?? DEFAULT_PHOTO_COUNTDOWN_MS } };
+      }
+      if (cmd.action === 'resume') {
+        if (!es.photo) return fail('단체 사진 중이 아닙니다.');
+        return { ok: true, body: { type: cmd.type, action: 'resume' } };
+      }
+      return fail('잘못된 사진 조작입니다.');
+    }
+    case 'ESCAPE_MECH': {
+      const finalRoom = (script.finalRooms ?? []).find((r) => r.id === cmd.roomId);
+      if (finalRoom) {
+        if (!investigating(finalRoom.chapterId)) return fail('지금 조사 중인 방이 아닙니다.');
+        const f = reduceFinal(finalRoom, finalStateOf(finalRoom, es), cmd.action as FinalAction);
+        if (!f.ok) return fail(f.error);
+        return { ok: true, body: { type: cmd.type, roomId: finalRoom.id, action: cmd.action, next: f.next, solves: f.solves } };
+      }
+      const room = (script.seasonsRooms ?? []).find((r) => r.id === cmd.roomId);
+      if (!room) return fail('없는 장치 방입니다.');
+      if (!investigating(room.chapterId)) return fail('지금 조사 중인 방이 아닙니다.');
+      const r = reduceSeasons(room, seasonsStateOf(room, es), cmd.action as SeasonsAction);
+      if (!r.ok) return fail(r.error);
+      return { ok: true, body: { type: cmd.type, roomId: room.id, action: cmd.action, next: r.next, solves: r.solves } };
     }
   }
 }
 
 /** 검증된 Stage 3 이벤트 적용 (불변 업데이트) */
-export function applyEscapeEvent(es: EscapeState, event: EscapeEventBody & { seq: number }): EscapeState {
+export function applyEscapeEvent(es: EscapeState, event: EscapeEventBody & { seq: number; at?: number }): EscapeState {
   const addUnique = (list: string[], ids: string[]) => [...list, ...ids.filter((id) => !list.includes(id))];
   switch (event.type) {
     case 'ESCAPE_ADVANCE':
@@ -315,6 +446,14 @@ export function applyEscapeEvent(es: EscapeState, event: EscapeEventBody & { seq
         solvedPuzzleIds: addUnique(es.solvedPuzzleIds, [event.puzzleId]),
         revealedSolutionIds: addUnique(es.revealedSolutionIds, [event.puzzleId]),
       };
+    case 'ESCAPE_PHOTO':
+      return { ...es, photo: event.action === 'start' ? { startedAt: event.at ?? 0, countdownMs: event.countdownMs ?? DEFAULT_PHOTO_COUNTDOWN_MS } : null };
+    case 'ESCAPE_MECH':
+      return {
+        ...es,
+        mech: { ...es.mech, [event.roomId]: event.next },
+        solvedPuzzleIds: addUnique(es.solvedPuzzleIds, event.solves),
+      };
   }
 }
 
@@ -335,6 +474,14 @@ export interface PublicEscapeView {
   lastAttempt: { puzzleId: string; answer: string; correct: boolean } | null;
   solvedPuzzleIds: string[];
   ending: boolean;
+  /** 지금 챕터의 사진 추리 방 (조사·해결 단계에서만). 풀리지 않은 이름·숫자·비밀번호는 없음 */
+  photoRoom: PublicPhotoRoom | null;
+  /** 지금 챕터의 장치 방 (조사·해결 단계에서만). 사진 계절·정답 순서·메달 목표·비밀번호 없음 */
+  seasonsRoom: PublicSeasonsRoom | null;
+  /** 지금 챕터의 마지막 방 (조사·해결 단계에서만). 열리지 않은 번호·정답 조각·최종 숫자(풀기 전) 없음 */
+  finalRoom: PublicFinalRoom | null;
+  /** 엔딩 광장 (엔딩 단계에서만): 초대장 현수막과 단체 사진 상태 */
+  plaza: { invitation: PublicFinalRoom['invitation']; photo: { startedAt: number; countdownMs: number } | null } | null;
 }
 
 /**
@@ -382,5 +529,24 @@ export function toPublicEscape(es: EscapeState, script: EscapeScript): PublicEsc
       : null,
     solvedPuzzleIds: [...es.solvedPuzzleIds],
     ending: step.kind === 'ending',
+    photoRoom: (() => {
+      const room = inChapterScene ? (script.photoRooms ?? []).find((r) => r.chapterId === step.chapterId) : undefined;
+      return room ? toPublicPhotoRoom(room, es) : null;
+    })(),
+    seasonsRoom: (() => {
+      const room = inChapterScene ? (script.seasonsRooms ?? []).find((r) => r.chapterId === step.chapterId) : undefined;
+      return room ? toPublicSeasonsRoom(room, es) : null;
+    })(),
+    finalRoom: (() => {
+      const room = inChapterScene ? (script.finalRooms ?? []).find((r) => r.chapterId === step.chapterId) : undefined;
+      return room ? toPublicFinalRoom(room, es) : null;
+    })(),
+    plaza: step.kind === 'ending'
+      ? {
+        // 초대장은 마지막 방을 푼 경우에만 (엔딩은 모든 챕터 해결 후에만 오므로 보통 항상 있음)
+        invitation: (script.finalRooms ?? []).map((r) => toPublicFinalRoom(r, es).invitation).find((x) => x) ?? null,
+        photo: es.photo ?? null,
+      }
+      : null,
   };
 }

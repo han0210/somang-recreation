@@ -84,7 +84,8 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 - The operator explicitly reveals the answer.
 - The operator clicks a participant to award EXP.
 - EXP awards can be undone, and duplicate awards are prevented.
-- The train appears in the lobby and boarding sequence, between stages, and in the finale; it does not move between individual questions (D1, 2026-10-29). Departure is always an explicit operator command.
+- The train appears in the lobby and boarding sequence and in the finale; it does not move between individual questions (D1, 2026-10-29). It no longer advances stages.
+- Stage transitions (2026-11-06): completing Stage 1 or 2 plays the completion animation and moves everyone into a shared inter-stage lobby; each participant walks right and enters the next-stage entrance individually; only the operator starts the next briefing and 게임 시작 (RULES.md Section 9, FR-050).
 - Stage 1 is Forest of Prayer: a numbered crossword built from manually prepared puzzle data (2026-10-29).
 - Stage 2 is Library of Memories: a four-option multiple-choice quiz show (2026-10-29).
 - Stages 1 and 2 show Brothers (left) and Sisters (right) as display groups only; the game is an individual competition with no team scoring (2026-10-29).
@@ -112,7 +113,8 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 
 ## Open Decisions
 
-- Stage 3 puzzle script and verified material, time budget, art production, boss prototype removal (DEVELOPMENT_PLAN.md Section 20.4, D8, D10–D12)
+- Stage 3 puzzle script and verified material, time budget, art production, boss prototype removal (DEVELOPMENT_PLAN.md Section 20.4, D8, D10–D12). Pending discrepancy: the official content still contains the demo Stage 3 quiz 「최후의 성」; the approved Stage 3 is 「STAGE 3 — 사라진 종착역」 (only the inter-stage entrance uses the approved name so far)
+- Final inter-stage lobby background (current station artwork is provisional; approved stage artwork or Codex assets)
 - Final award and drawing rules (P0: needed by 2026-11-04)
 - Late-joining eligibility details
 - Final EXP balance and level progression
@@ -136,6 +138,8 @@ When a requirement changes:
 Avoid duplicating complete requirements across every document. Use references to the source document whenever possible.
 
 ## Change Log
+
+- 2026-11-06 — Inter-stage lobby approved and implemented locally: automatic group transfer after Stage 1/2 completion, individual right-side entry (`ENTER_STAGE`), operator-only next-stage start, late-arrival and reconnection policy; CLAUDE.md, GAME_DESIGN 5A, RULES 4 and 9, FUNCTIONS FR-016/FR-023/FR-050, UI_UX 15, ARCHITECTURE 5/8/14, TEST_PLAN TC-098–TC-110, LOBBY_GAME_FLOW 1.7, STAGE1_CROSSWORD and STAGE2_LIBRARY updated.
 
 - 2026-10-30 — Supabase backend prepared: migration with RLS, server-authorized `game-command` function, operator sign-in, Realtime display, publishable-key support, content seed tool; DEPLOYMENT.md added.
 - 2026-10-29 — Stage 3 final specification "The Missing Final Station": 12-step flow, investigation/evidence/puzzle/hint systems, Stage 3 train exception, Stage 3 P0; FR-043–FR-049, TC-084–TC-097, DEVELOPMENT_PLAN Section 20; references stage3-approved.png and stage3-flow-approved.png registered.

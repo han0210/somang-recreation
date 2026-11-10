@@ -21,6 +21,32 @@ const add = (s) => typeof s === 'string' && s.trim().length >= 2 && secrets.add(
 for (const q of DEMO_QUESTIONS) [q.answer, q.prompt, ...(q.hints ?? [])].forEach(add);
 for (const p of STAGE3_SAMPLE_SCRIPT.puzzles) [...p.acceptedAnswers, ...p.hints, ...p.solutionPath, p.prompt].forEach(add);
 for (const e of STAGE3_SAMPLE_SCRIPT.evidence) add(e.content);
+// Stage 1 실제 십자말(검증된 정의): 정답·문제 문장·연관 회원 이름은 비공개 콘텐츠로만 서버에 등록한다 → 번들에 있으면 유출
+const STAGE1_DEFS = ['design-references/stage1/crossword/puzzle-definition.json', 'design-references/stage1/crossword/puzzle-definition-habakkuk.json'];
+const STAGE1_DEF = STAGE1_DEFS[0];
+for (const path of STAGE1_DEFS.filter((p) => existsSync(p))) {
+  const def = JSON.parse(readFileSync(path, 'utf8'));
+  for (const p of def.placements ?? []) {
+    [p.answer, p.clue].forEach(add);
+    if (p.associatedMember) add(p.associatedMember.replace(/\s*(형제님|자매님)$/u, ''));
+  }
+}
+// 콘텐츠 도구에서만 바꿔 넣는 Stage 1 수정 문구 (선택한 문제 하나만 서버 공개 상태로 나간다 → 정적 번들에 있으면 유출)
+const { STAGE1_CLUE_REVISIONS } = await import('../src/game/stage1ClueRevisions.ts');
+for (const r of STAGE1_CLUE_REVISIONS) add(r.revised);
+// Stage 2 최종 문제 은행 (private/, 정답·문제 문장·운영자 판정 안내): 서버 콘텐츠로만 등록 → 번들에 있으면 유출.
+// 보기(choices)는 문제를 낼 때 화면에 나오는 값이고 짧은 일반 낱말과 우연히 겹칠 수 있어 넣지 않는다 (객관식 정답도 보기 중 하나).
+const STAGE2_BANK = 'private/stage2-questions.json';
+if (existsSync(STAGE2_BANK)) {
+  const raw = JSON.parse(readFileSync(STAGE2_BANK, 'utf8'));
+  for (const q of Array.isArray(raw) ? raw : raw.questions ?? []) {
+    add(q.prompt);
+    if (q.format === 'short') add(q.answer);
+    const g = q.operatorGuide ?? {};
+    [...(g.acceptedAnswers ?? []), ...(g.rules ?? []), g.note].forEach(add);
+  }
+} else console.warn(`참고: ${STAGE2_BANK}가 없어 Stage 2 최종 문제 유출 검사는 건너뜁니다.`);
+if (!existsSync(STAGE1_DEF)) console.warn(`참고: ${STAGE1_DEF}가 없어 Stage 1 실제 십자말 유출 검사는 건너뜁니다.`);
 
 /** HTML에서 시작해 상대 경로로 연결된 모든 JS·CSS 파일 수집 */
 function collect(htmlPath) {

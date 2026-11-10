@@ -52,6 +52,7 @@ Required characteristics:
 - Stationary state during questions
 - Movement triggered by the operator
 - ✅ D1 (2026-10-29): the train appears in the lobby and boarding sequence, between stages, and in the finale; no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain
+- 🟡 Inter-stage lobby background (2026-11-06): PROVISIONAL. The station lobby artwork is temporarily reused unchanged; only the portal position (right side) and app-rendered labels (next stage name, 「STAGE n 입구」) differ. No new artwork was created. The final background is pending (reuse of suitable approved stage background artwork, or Codex-provided assets); replacing it must not change movement, entrance positions, entry checks, or game state.
 
 ### 🟡 Proposed
 

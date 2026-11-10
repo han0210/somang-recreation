@@ -6,7 +6,7 @@
  * 16:9 고정 박스 안에서 컨테이너 쿼리 단위(cqw)로 크기를 잡아 어떤 해상도에서도 비율이 유지된다.
  */
 import Phaser from 'phaser';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { drawBoss } from '../art/sprites';
 import type { PublicView } from '../game/publicView';
 import { loadFonts } from '../shared/fonts';
@@ -15,12 +15,21 @@ import { GAME_TITLE } from '../shared/branding';
 import { GameTitle } from '../shared/GameTitle';
 import { PixelAvatar } from '../shared/PixelAvatar';
 import { DEFAULT_THEME_BY_STAGE, type ThemeKey } from '../art/themes';
-import { levelProgress } from '../game/level';
 import type { PublicParticipant } from '../game/publicView';
 import type { StageId } from '../game/types';
 import { BusScene, GAME_H, GAME_W, type SceneApi, type TravelInfo } from './BusScene';
+import { prizeGroups } from '../game/ranking';
 import { LobbyHud } from './LobbyHud';
 import { type LobbyFeed, ProjectorLobby } from './ProjectorLobby';
+import { Stage1Screen, StageClearOverlay, useStageClear } from './Stage1Screen';
+import { LibraryClearOverlay, Stage2Screen, useLibraryClear } from './Stage2Screen';
+import { isLibraryStage } from '../game/stage2';
+import { PhotoRoomScreen } from './PhotoRoomScreen';
+import { SeasonsRoomScreen } from './SeasonsRoomBoard';
+import { FinalRoomBoard } from './FinalRoomBoard';
+import { EndingPlazaOverlay } from './EndingPlazaOverlay';
+import { usePhotoPhase } from '../shared/photoPhase';
+import { endingScene, transitScene } from '../lobby/geometry';
 
 const BOSS_URL = drawBoss().toDataURL(1);
 const DIFFICULTY_LABEL = { easy: '쉬움', normal: '보통', hard: '어려움' } as const;
@@ -91,18 +100,48 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
   }, [source]);
 
   const arrived = !travel && arrivedIndex === view.questionIndex;
+  // Stage 1 십자말: 전용 화면이 기존 문제·순위 패널을 대신한다
+  // 단계 사이 로비 (2026-11-06): 완료 연출(약 6.5초)이 끝나면 공유 로비를 보여 준다. 공유 상태만 따르고 첫 입장자를 따라가지 않는다
+  const transit = view.phase === 'playing' && view.stagePhase === 'transit' ? view.transit ?? null : null;
+  const transitLobby = useMemo(() => (transit ? transitScene(transit.toStageId, transit.toTitle) : null), [transit?.toStageId, transit?.toTitle]); // eslint-disable-line react-hooks/exhaustive-deps
+  const crossword = view.phase === 'playing' && view.stageMode === 'crossword' && !transit;
+  // Stage 2 기억의 도서관: 전용 퀴즈쇼 화면 (Option A)
+  const library = view.phase === 'playing' && isLibraryStage(view.stage) && !transit;
+  // Stage 3 Room 1 「가려진 하계수양회 단체사진」: 사진 추리 방이 있는 챕터의 조사·해결 단계
+  const photoRoom = view.phase === 'playing' && !transit && !!view.escape?.photoRoom;
+  // Stage 3 ROOM 2 「사계절의 봉인」: 장치 방 (조작 없는 보기 전용)
+  const seasons = view.phase === 'playing' && !transit ? view.escape?.seasonsRoom ?? null : null;
+  // Stage 3 ROOM 3 「마지막 약속」과 엔딩 광장 (광장에서만 참가자가 움직인다)
+  const finalRoom = view.phase === 'playing' && !transit ? view.escape?.finalRoom ?? null : null;
+  const plaza = view.phase === 'playing' && !transit ? view.escape?.plaza ?? null : null;
+  const plazaBanner = plaza?.invitation ?? null;
+  const plazaScene = useMemo(() => (plaza ? endingScene(plazaBanner) : null), [!!plaza, plazaBanner?.title, plazaBanner?.message, plazaBanner?.call]); // eslint-disable-line react-hooks/exhaustive-deps
+  const photo = usePhotoPhase(plaza?.photo);
+  const libraryClear = useLibraryClear(view);
+  const clearing = useStageClear(view) ?? (libraryClear ? 'library' as const : null);
 
   return (
     <div className="projector-frame">
       <div className="projector">
         <div className="projector-canvas" ref={canvasHost} />
         {view.phase === 'lobby' && <ProjectorLobby view={view} feed={lobby} />}
+        {transitLobby && <ProjectorLobby view={view} feed={lobby} scene={transitLobby} />}
+        {plazaScene && <ProjectorLobby view={view} feed={lobby} scene={plazaScene} frozen={photo.kind === 'frozen'} />}
         <div className="overlay" hidden={!showOverlay}>
-          {view.phase !== 'lobby' && <Hud view={view} />}
+          {crossword && <Stage1Screen view={view} />}
+          {library && <Stage2Screen view={view} />}
+          {photoRoom && <PhotoRoomScreen view={view} />}
+          {seasons && <SeasonsRoomScreen room={seasons} />}
+          {finalRoom && <FinalRoomBoard room={finalRoom} />}
+          {plazaScene && <EndingPlazaOverlay phase={photo} />}
+          {clearing === 'library' && <LibraryClearOverlay />}
+          {clearing && clearing !== 'library' && <StageClearOverlay title="기도의 숲" board={clearing === 'no-board' ? null : clearing} />}
+          {view.phase !== 'lobby' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !clearing && <Hud view={view} />}
           {view.phase === 'lobby' && <LobbyHud view={view} qrVisible={qrVisible} />}
-          {travel && <TravelBanner info={travel} />}
-          {view.phase === 'playing' && arrived && <QuestionPanel view={view} />}
-          {view.phase === 'playing' && (view.boss ? <BossPanel boss={view.boss} /> : <TopPanel view={view} />)}
+          {transit && !clearing && <LobbyHud view={view} qrVisible={qrVisible} transit={transit} />}
+          {travel && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !clearing && <TravelBanner info={travel} />}
+          {view.phase === 'playing' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !clearing && arrived && <QuestionPanel view={view} />}
+          {view.phase === 'playing' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !clearing && (view.boss ? <BossPanel boss={view.boss} /> : <TopPanel view={view} />)}
           {view.phase === 'finished' && <FinalRanking view={view} />}
           {closeup && <CloseupCard card={closeup} />}
         </div>
@@ -159,7 +198,7 @@ function QuestionPanel({ view }: { view: PublicView }) {
     <div className="panel question">
       <div className="q-meta">
         <span className={`badge ${q.difficulty}`}>{DIFFICULTY_LABEL[q.difficulty]}</span>
-        <span className="badge exp">+{q.exp} EXP</span>
+        <span className="badge exp">+{q.points}점</span>
       </div>
       <p className="q-prompt">{q.prompt}</p>
       {q.maskedName && (
@@ -194,7 +233,7 @@ function TopPanel({ view }: { view: PublicView }) {
             <span className="rank">{p.rank}</span>
             <PixelAvatar spec={p.avatar} width="calc(var(--px) * 18)" />
             <span className="name">{p.name}</span>
-            <span className="lv">Lv.{p.level}</span>
+            <span className="lv">{p.points}점</span>
           </li>
         ))}
       </ol>
@@ -217,12 +256,15 @@ function BossPanel({ boss }: { boss: { hp: number; maxHp: number } }) {
 
 function FinalRanking({ view }: { view: PublicView }) {
   // 1등을 가운데에 두고 나머지를 왼쪽·오른쪽 번갈아 배치 (공동 순위도 자연스럽게 배치)
+  // 시상 묶음(1·2·3위, 0점 제외, 동점은 같은 순위)과 같은 기준
+  const groups = prizeGroups(view.ranking);
   const podium: PublicView['ranking'] = [];
-  view.ranking.filter((p) => p.rank !== null && p.rank <= 3).forEach((p, i) => {
+  [...groups[1], ...groups[2], ...groups[3]].forEach((p, i) => {
     if (i % 2 === 1) podium.unshift(p);
     else podium.push(p);
   });
-  const rest = view.ranking.filter((p) => p.rank !== null && p.rank > 3);
+  const onPodium = new Set(podium.map((p) => p.id));
+  const rest = view.ranking.filter((p) => !onPodium.has(p.id));
   return (
     <div className="panel final">
       <h1 className="title">최종 순위</h1>
@@ -232,13 +274,13 @@ function FinalRanking({ view }: { view: PublicView }) {
             <div className="podium-rank">{p.rank}등</div>
             <PixelAvatar spec={p.avatar} width="calc(var(--px) * 48)" />
             <div className="podium-name">{p.name}</div>
-            <div className="muted">Lv.{p.level} · {p.exp} EXP</div>
+            <div className="muted">{p.points}점</div>
           </div>
         ))}
       </div>
       <ol className="rest-list">
         {rest.map((p) => (
-          <li key={p.id}><b>{p.rank}</b> {p.name} <span className="muted">Lv.{p.level}</span></li>
+          <li key={p.id}><b>{p.rank}</b> {p.name} <span className="muted">{p.points}점</span></li>
         ))}
       </ol>
       <div className="final-brand"><GameTitle variant="inline" as="div" /></div>
@@ -252,11 +294,10 @@ interface Closeup {
   key: string;
   participant: PublicParticipant;
   delta: number;
-  levelUp: boolean;
 }
 
 /**
- * EXP가 오른 참가자를 감지해 가장 최근 1명의 카드를 2.4초간 보여 준다.
+ * 점수가 오른 참가자를 감지해 가장 최근 1명의 카드를 2.4초간 보여 준다.
  * 버스 안 캐릭터(24px)보다 크게 보여 줘서 표정과 이름이 TV에서 잘 보이도록 하는 보완책.
  */
 function useCloseupCards(view: PublicView, enabled: boolean): Closeup | null {
@@ -267,11 +308,11 @@ function useCloseupCards(view: PublicView, enabled: boolean): Closeup | null {
     prevRef.current = view;
     if (!enabled || prev === view) return;
     const before = new Map(prev.participants.map((p) => [p.id, p]));
-    const gained = view.participants.filter((p) => p.boarded && p.exp > (before.get(p.id)?.exp ?? p.exp));
+    const gained = view.participants.filter((p) => p.boarded && p.points > (before.get(p.id)?.points ?? p.points));
     const last = gained.at(-1);
     if (!last) return;
     const b = before.get(last.id)!;
-    setCard({ key: `${last.id}:${last.exp}`, participant: last, delta: last.exp - b.exp, levelUp: last.level > b.level });
+    setCard({ key: `${last.id}:${last.points}`, participant: last, delta: last.points - b.points });
     const timer = window.setTimeout(() => setCard(null), 2400);
     return () => window.clearTimeout(timer);
   }, [view, enabled]);
@@ -280,17 +321,13 @@ function useCloseupCards(view: PublicView, enabled: boolean): Closeup | null {
 
 function CloseupCard({ card }: { card: Closeup }) {
   const p = card.participant;
-  const progress = levelProgress(p.exp, 100);
   return (
-    <div key={card.key} className={`panel closeup ${card.levelUp ? 'level-up' : ''}`}>
+    <div key={card.key} className="panel closeup">
       <PixelAvatar spec={p.avatar} width="calc(var(--px) * 48)" />
       <div className="closeup-body">
         <div className="closeup-name">{p.name}</div>
-        <div className="closeup-gain">+{card.delta} EXP {card.levelUp && <b>LEVEL UP!</b>}</div>
-        <div className="closeup-level">
-          <span>Lv.{p.level}</span>
-          <span className="exp-bar"><span style={{ width: `${(progress.current / progress.needed) * 100}%` }} /></span>
-        </div>
+        <div className="closeup-gain">+{card.delta}점</div>
+        <div className="closeup-level"><span>총 {p.points}점</span></div>
       </div>
     </div>
   );

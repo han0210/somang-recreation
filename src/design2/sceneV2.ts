@@ -1,3 +1,4 @@
+import { legacyLevel } from '../game/level';
 /**
  * 디자인 시안 v2 전용 Phaser 씬 (기존 게임 BusScene은 그대로 두고 별도로 검증).
  * - 버스가 화면 중앙, 치비 캐릭터(32x40), 노랑·파랑 버스, 인원·층수별 레이아웃
@@ -247,13 +248,13 @@ export class SceneV2 extends Phaser.Scene {
   private syncSeat(p: PublicParticipant, before: PublicParticipant | undefined): void {
     const s = this.seats.get(p.id);
     if (!s) return;
-    s.level = p.level;
-    s.badge.setTexture(this.badgeTexture(p.level));
+    s.level = legacyLevel(p.points);
+    s.badge.setTexture(this.badgeTexture(legacyLevel(p.points)));
     s.label.setColor(p.correctThisQuestion ? '#ffe066' : '#ffffff');
     if (!before) { s.sprite.setVisible(p.boarded); return; }
     if (p.boarded && !before.boarded) { s.sprite.setVisible(true); s.hop.v = -18; this.tweens.add({ targets: s.hop, v: 0, duration: 420, ease: 'Bounce.Out' }); }
-    const delta = p.exp - before.exp;
-    if (delta > 0 && p.boarded) this.gainEffect(s, delta, p.level > before.level ? p.level : null);
+    const delta = p.points - before.points;
+    if (delta > 0 && p.boarded) this.gainEffect(s, delta, legacyLevel(p.points) > legacyLevel(before.points) ? legacyLevel(p.points) : null);
   }
 
   private travel(): void {

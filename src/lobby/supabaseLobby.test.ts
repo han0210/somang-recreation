@@ -102,7 +102,7 @@ describe('로비 Broadcast 연결', () => {
     await Promise.resolve(); await Promise.resolve();
     phone.send({ p: 'p1', x: 120, d: 0, ts: 3 });
     await Promise.resolve();
-    expect(hub.players(0)).toEqual([{ id: 'p1', x: 120, dir: 0 }]);
+    expect(hub.players(0)).toEqual([{ id: 'p1', x: 120, dir: 0, scene: 'initial' }]);
   });
   it('다시 연결(재마운트)해도 같은 주제의 옛 채널을 정리하고 새로 구독', () => {
     const rt = fakeRealtime();

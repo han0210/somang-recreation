@@ -1,3 +1,4 @@
+import { legacyLevel } from '../game/level';
 /**
  * 디자인 시안 v2 (#/design2) — STAGE 1, 1920×1080 기준 화면 구성 검증용.
  * 기존 게임 엔진(이벤트 로그·공개 상태)을 그대로 쓰되 저장하지 않는 메모리 저장소를 사용한다.
@@ -56,8 +57,8 @@ export function useGains(view: PublicView): Gain[] {
     prev.current = view;
     const now = Date.now();
     const fresh = view.participants
-      .filter((p) => p.exp > (before.get(p.id)?.exp ?? p.exp))
-      .map((p) => ({ key: `${p.id}:${p.exp}`, id: p.id, delta: p.exp - before.get(p.id)!.exp, levelUp: p.level > before.get(p.id)!.level, at: now }));
+      .filter((p) => p.points > (before.get(p.id)?.points ?? p.points))
+      .map((p) => ({ key: `${p.id}:${p.points}`, id: p.id, delta: p.points - before.get(p.id)!.points, levelUp: legacyLevel(p.points) > legacyLevel(before.get(p.id)!.points), at: now }));
     if (fresh.length) setGains((g) => [...g.filter((x) => now - x.at < 2800), ...fresh]);
     const t = window.setTimeout(() => setGains((g) => g.filter((x) => Date.now() - x.at < 2800)), 2900);
     return () => window.clearTimeout(t);
@@ -79,7 +80,7 @@ export function DesignV2() {
   const gain = (levelUp: boolean, n = 1) => {
     for (let i = 0; i < n; i++) {
       const p = pick();
-      const toNext = 100 - (p.exp % 100);
+      const toNext = 100 - (p.points % 100);
       store.dispatch({ type: 'ADJUST_EXP', participantId: p.id, delta: levelUp ? toNext : toNext > 50 ? 50 : 25 });
     }
   };
@@ -191,7 +192,7 @@ export function QuestionV2({ view }: { view: PublicView }) {
   if (!q) return null;
   return (
     <div className="panel question v2q">
-      <div className="q-meta"><span className={`badge ${q.difficulty}`}>{{ easy: '쉬움', normal: '보통', hard: '어려움' }[q.difficulty]}</span><span className="badge exp">+{q.exp} EXP</span></div>
+      <div className="q-meta"><span className={`badge ${q.difficulty}`}>{{ easy: '쉬움', normal: '보통', hard: '어려움' }[q.difficulty]}</span><span className="badge exp">+{q.points} EXP</span></div>
       <p className="q-prompt">{q.prompt}</p>
       {q.maskedName && <div className="masked-name">{Array.from(q.maskedName).map((ch, i) => <span key={i} className={`name-cell ${view.answer ? 'revealed' : ''}`}>{ch}</span>)}</div>}
       {q.hints.length > 0 && <ul className="hints">{q.hints.map((h, i) => <li key={i}>힌트 {i + 1}. {h}</li>)}</ul>}
@@ -212,7 +213,7 @@ export function TopV2({ view, castById }: { view: PublicView; castById: Map<stri
               <span className="rank">{p.rank}</span>
               {c && <img className="mini" src={portrait(c, 'happy')} alt="" />}
               <span className="name">{p.name}</span>
-              <span className="lv">Lv.{p.level}</span>
+              <span className="lv">Lv.{legacyLevel(p.points)}</span>
             </li>
           );
         })}
@@ -223,7 +224,7 @@ export function TopV2({ view, castById }: { view: PublicView; castById: Map<stri
 
 /** 정답자 확대 초상화 (캐릭터 스프라이트를 정수 3배로) */
 export function PortraitCard({ member, p, gain }: { member: CastMember; p: PublicParticipant; gain: Gain }) {
-  const prog = levelProgress(p.exp, DEFAULT_CONFIG.expPerLevel);
+  const prog = levelProgress(p.points, DEFAULT_CONFIG.expPerLevel);
   return (
     <div className={`panel side v2side portrait ${gain.levelUp ? 'level-up' : ''}`}>
       <img className="portrait-img" src={portrait(member, gain.levelUp ? 'cheer' : 'happy')} alt="" />
@@ -231,7 +232,7 @@ export function PortraitCard({ member, p, gain }: { member: CastMember; p: Publi
         <div className="portrait-label">{gain.levelUp ? 'LEVEL UP!' : '정답!'}</div>
         <div className="portrait-name">{p.name}</div>
         <div className="closeup-gain">+{gain.delta} EXP</div>
-        <div className="closeup-level"><span>Lv.{p.level}</span><span className="exp-bar"><span style={{ width: `${(prog.current / prog.needed) * 100}%` }} /></span></div>
+        <div className="closeup-level"><span>Lv.{legacyLevel(p.points)}</span><span className="exp-bar"><span style={{ width: `${(prog.current / prog.needed) * 100}%` }} /></span></div>
       </div>
     </div>
   );
@@ -254,11 +255,11 @@ export function placeTags(gains: Gain[], xOf: (id: string) => number | undefined
 
 /** 정답자 머리 위 이름표 (레퍼런스의 이름+레벨 말풍선) */
 export function NameTag({ x, y, p }: { x: number; y: number; p: PublicParticipant }) {
-  const prog = levelProgress(p.exp, DEFAULT_CONFIG.expPerLevel);
+  const prog = levelProgress(p.points, DEFAULT_CONFIG.expPerLevel);
   return (
     <div className="name-tag" style={{ left: `calc(var(--px) * ${x})`, top: `calc(var(--px) * ${y})` }}>
       <div className="tag-name">{p.name}</div>
-      <div className="tag-level">Lv.{p.level}<span className="exp-bar"><span style={{ width: `${(prog.current / prog.needed) * 100}%` }} /></span></div>
+      <div className="tag-level">Lv.{legacyLevel(p.points)}<span className="exp-bar"><span style={{ width: `${(prog.current / prog.needed) * 100}%` }} /></span></div>
     </div>
   );
 }

@@ -67,7 +67,7 @@ describe('12단계 진행 (TC-084, TC-085)', () => {
     expect(v.escape).toMatchObject({ ending: true, train: 'arrived' });
     expect(e.dispatch(adv(12)).ok).toBe(false);
     expect(e.dispatch({ type: 'FINISH_GAME' }).ok).toBe(true);
-    expect(toPublicView(e.state, ctxEscape).ranking[0]).toMatchObject({ id: 'p1', exp: 50 });
+    expect(toPublicView(e.state, ctxEscape).ranking[0]).toMatchObject({ id: 'p1', points: 50 });
   });
   it('Stage 3 밖에서는 Stage 3 명령 불가', () => {
     const e = run(toStage3.slice(0, 3));

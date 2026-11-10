@@ -4,9 +4,10 @@
  *   아래 왼쪽: 접속 방법 안내 / 아래 오른쪽: 함께 떠나는 여정 / 포털 오른쪽: 말풍선 안내
  * 틀 그림은 에셋, 글자·숫자·QR은 앱이 렌더링한다 (그림에 굽지 않음).
  * 지도 아이콘·휴대폰 그림·인원 아이콘은 납품 에셋에 없어 글자만 표시한다.
+ * transit(2026-11-06): 단계 사이 로비에서는 같은 틀로 「STAGE n 입장」 인원, 오른쪽 입구 안내, 지도 위치를 바꿔 보여 준다.
  */
 import type { CSSProperties } from 'react';
-import type { PublicView } from '../game/publicView';
+import type { PublicTransit, PublicView } from '../game/publicView';
 import { HUD_TOP, K, QR_PANEL } from '../lobby/assets/lobbyArt';
 import { useLobbyFrames } from '../lobby/assets/useLobbyFrames';
 import { GAME_SUBTITLE, GAME_TITLE } from '../shared/branding';
@@ -23,11 +24,14 @@ const STOPS = [
   { name: '사라진 종착역', sub: '(STAGE 3)' },
 ] as const;
 
-export function LobbyHud({ view, qrVisible }: { view: PublicView; qrVisible: boolean }) {
+export function LobbyHud({ view, qrVisible, transit = null }: { view: PublicView; qrVisible: boolean; transit?: PublicTransit | null }) {
   const f = useLobbyFrames();
   if (!f) return null; // 틀을 불러오기 전에는 그리지 않는다 (임시 도형 없음)
   const src = (url: string): CSSProperties => ({ borderImageSource: `url(${url})` });
-  const entered = view.participants.filter((p) => p.boarded).length;
+  // 단계 사이 로비: 참가자(boarded) 중 다음 스테이지 입구로 들어간 사람
+  const entered = transit ? view.participants.filter((p) => p.enteredNext).length : view.participants.filter((p) => p.boarded).length;
+  const total = transit ? view.participants.filter((p) => p.boarded).length : view.participants.length;
+  const here = transit ? transit.fromStageId : 0;
   return (
     <>
       <div className="lh-panel lh-title" style={src(f.title)}>
@@ -37,11 +41,13 @@ export function LobbyHud({ view, qrVisible }: { view: PublicView; qrVisible: boo
       </div>
 
       <div className="lh-panel lh-count" style={{ ...src(f.small), top: px(HUD_TOP) }}>
-        <div className="lh-count-label">입장 인원</div>
-        <div className="lh-count-num"><b>{entered}</b> / {view.participants.length}</div>
+        <div className="lh-count-label">{transit ? `STAGE ${transit.toStageId} 입장` : '입장 인원'}</div>
+        <div className="lh-count-num"><b>{entered}</b> / {total}</div>
       </div>
 
-      <div className="lh-bubble" style={{ backgroundImage: `url(${f.bubble})` }}>중앙의 포털로<br />이동해서 입장해요!</div>
+      {transit
+        ? <div className="lh-bubble transit" style={{ backgroundImage: `url(${f.bubble})` }}>오른쪽 입구로<br />걸어가서 입장해요!</div>
+        : <div className="lh-bubble" style={{ backgroundImage: `url(${f.bubble})` }}>중앙의 포털로<br />이동해서 입장해요!</div>}
 
       {/* 숨기면 패널 전체를 지운다 (빈 자리 없음). 크기·위치는 승인 배치(QR_PANEL)를 960 논리 좌표로 환산 */}
       {qrVisible && (
@@ -53,18 +59,26 @@ export function LobbyHud({ view, qrVisible }: { view: PublicView; qrVisible: boo
       )}
 
       <div className="lh-panel lh-guide" style={src(f.dark)}>
-        <ol>
-          <li>휴대폰으로 QR 코드를 찍고</li>
-          <li>자신의 이름을 입력한 후</li>
-          <li>중앙의 <b>포털로 이동해 입장</b>하세요!</li>
-        </ol>
+        {transit ? (
+          <ol>
+            <li><b>STAGE {transit.fromStageId} 완료!</b></li>
+            <li>휴대폰으로 캐릭터를 움직여</li>
+            <li>오른쪽 <b>{transit.toTitle}</b> 입구로 입장하세요!</li>
+          </ol>
+        ) : (
+          <ol>
+            <li>휴대폰으로 QR 코드를 찍고</li>
+            <li>자신의 이름을 입력한 후</li>
+            <li>중앙의 <b>포털로 이동해 입장</b>하세요!</li>
+          </ol>
+        )}
       </div>
 
       <div className="lh-panel lh-map" style={src(f.parchment)}>
         <div className="lh-panel lh-map-title" style={src(f.small)}>함께 떠나는 여정</div>
         <div className="lh-map-row">
           {STOPS.map((s, i) => (
-            <div key={s.name} className={`lh-stop ${i === 0 ? 'is-here' : ''}`}>
+            <div key={s.name} className={`lh-stop ${i === here ? 'is-here' : ''}`}>
               <div className="lh-stop-name">{s.name}</div>
               <div className="lh-stop-sub">{s.sub}</div>
             </div>

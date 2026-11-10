@@ -113,10 +113,10 @@ describe('명령 처리', () => {
     for (const c of [{ type: 'BOARD', participantId: 'p1' }, { type: 'START_GAME' }, { type: 'GRANT_EXP', participantId: 'p1' }]) {
       await handleGameCommand({ ...operator, payload: cmd(c), now: 1 }, repo);
     }
-    expect(views.at(-1)!.view.participants.find((p) => p.id === 'p1')?.exp).toBe(50);
+    expect(views.at(-1)!.view.participants.find((p) => p.id === 'p1')?.points).toBe(50);
     const undo = await handleGameCommand({ ...operator, payload: cmd({ type: 'REVOKE_GRANT', grantId: 3 }), now: 2 }, repo);
     expect(undo.status).toBe(200);
-    expect(views.at(-1)!.view.participants.find((p) => p.id === 'p1')?.exp).toBe(0);
+    expect(views.at(-1)!.view.participants.find((p) => p.id === 'p1')?.points).toBe(0);
   });
   it('동시 쓰기 충돌이면 다시 읽고 재시도한다', async () => {
     const { repo, events, conflict } = memoryRepo();

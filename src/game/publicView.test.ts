@@ -32,12 +32,13 @@ describe('toPublicView', () => {
     e.dispatch({ type: 'REVEAL_HINT' });
     expect(toPublicView(e.state, ctx).question?.hints).toEqual(['여름']);
   });
-  it('참가자별 레벨·순위·이번 문제 정답 여부 계산', () => {
+  it('참가자별 점수·순위·이번 문제 정답 여부 계산', () => {
     const e = playing();
     e.dispatch({ type: 'GRANT_EXP', participantId: 'p2' });
     const v = toPublicView(e.state, ctx);
     const p2 = v.participants.find((p) => p.id === 'p2')!;
-    expect(p2).toMatchObject({ exp: 50, level: 1, rank: 1, correctThisQuestion: true });
+    expect(p2).toMatchObject({ points: 50, rank: 1, correctThisQuestion: true });
+    expect(p2).not.toHaveProperty('level'); // 레벨 폐지 (2026-11-03)
     expect(v.participants.find((p) => p.id === 'p1')!.rank).toBe(2);
   });
   it('스테이지 정보와 스테이지 내 문제 번호', () => {

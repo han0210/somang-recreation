@@ -1,3 +1,7 @@
+import type { PhotoRoom } from './photoRoom';
+import type { FinalAction, FinalRoom, FinalRoomState } from './finalRoom';
+import type { SeasonsAction, SeasonsRoom, SeasonsState } from './seasonsRoom';
+
 /**
  * Stage 3 "사라진 종착역" 협동 방탈출 데이터 모델.
  * 대본(EscapeScript)은 콘텐츠 데이터이고, 진행 상태(EscapeState)는 이벤트 로그로 계산된다.
@@ -75,6 +79,14 @@ export interface EscapeScript {
   objects: InvestigationObject[];
   evidence: EvidenceItem[];
   puzzles: EscapePuzzle[];
+  /** 사진 추리 방 (Room 1 「가려진 하계수양회 단체사진」 등). 방의 퍼즐은 buildPhotoRoomPuzzles로 puzzles에 들어 있어야 한다 */
+  photoRooms?: PhotoRoom[];
+  /** 장치 조작 방 (ROOM 2 「사계절의 봉인」 등). 방의 퍼즐은 buildSeasonsPuzzles로 puzzles에 들어 있어야 한다 */
+  seasonsRooms?: SeasonsRoom[];
+  /** 마지막 방 (ROOM 3 「마지막 약속」). 방의 퍼즐은 buildFinalPuzzles로 puzzles에 들어 있어야 한다 */
+  finalRooms?: FinalRoom[];
+  /** 엔딩 광장 단체 사진 카운트다운 (기본 5초) */
+  photoCountdownMs?: number;
 }
 
 export interface EscapeAttempt {
@@ -94,6 +106,9 @@ export interface EscapeState {
   solvedPuzzleIds: string[];
   revealedSolutionIds: string[]; // 운영자가 정답을 공개해 해결 처리한 퍼즐
   activePuzzleId: string | null; // 공개 화면에 띄운 퍼즐
+  mech?: Record<string, SeasonsState | FinalRoomState>; // 장치 방 상태 (첫 조작 전에는 없음 = 설정의 처음 상태)
+  /** 엔딩 광장 단체 사진: 카운트다운 시작 시각(서버 기록 시각). 카운트다운이 끝나면 운영자가 재개할 때까지 멈춤. null/없음 = 자유 이동 */
+  photo?: { startedAt: number; countdownMs: number } | null;
 }
 
 /** Stage 3 운영자 명령 */
@@ -104,10 +119,14 @@ export type EscapeCommand =
   | { type: 'ESCAPE_SELECT_PUZZLE'; puzzleId: string }
   | { type: 'ESCAPE_REVEAL_HINT'; puzzleId: string; level: number }
   | { type: 'ESCAPE_SUBMIT_ANSWER'; puzzleId: string; answer: string }
-  | { type: 'ESCAPE_REVEAL_SOLUTION'; puzzleId: string };
+  | { type: 'ESCAPE_REVEAL_SOLUTION'; puzzleId: string }
+  | { type: 'ESCAPE_MECH'; roomId: string; action: SeasonsAction | FinalAction } // 장치 방 조작 (운영자 클릭)
+  | { type: 'ESCAPE_PHOTO'; action: 'start' | 'resume' }; // 엔딩 광장 단체 사진 (운영자)
 
 /** 검증 시점에 계산해 이벤트에 고정하는 값이 있는 Stage 3 이벤트 */
 export type EscapeEventBody =
-  | Exclude<EscapeCommand, { type: 'ESCAPE_INVESTIGATE' | 'ESCAPE_SUBMIT_ANSWER' }>
+  | Exclude<EscapeCommand, { type: 'ESCAPE_INVESTIGATE' | 'ESCAPE_SUBMIT_ANSWER' | 'ESCAPE_MECH' | 'ESCAPE_PHOTO' }>
+  | { type: 'ESCAPE_PHOTO'; action: 'start' | 'resume'; countdownMs?: number } // start: 검증 때 정한 카운트다운 길이
   | { type: 'ESCAPE_INVESTIGATE'; objectId: string; evidenceIds: string[] } // 새로 공개되는 단서
-  | { type: 'ESCAPE_SUBMIT_ANSWER'; puzzleId: string; answer: string; correct: boolean }; // 제출 시점의 판정
+  | { type: 'ESCAPE_SUBMIT_ANSWER'; puzzleId: string; answer: string; correct: boolean } // 제출 시점의 판정
+  | { type: 'ESCAPE_MECH'; roomId: string; action: SeasonsAction | FinalAction; next: SeasonsState | FinalRoomState; solves: string[] }; // 조작 후 장치 상태·새로 풀린 퍼즐

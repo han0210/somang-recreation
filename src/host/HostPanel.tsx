@@ -6,10 +6,17 @@
  */
 import { GAME_TITLE } from '../shared/branding';
 import { useState, useSyncExternalStore } from 'react';
-import { currentQuestion, isAnswerRevealed, nextStageId, validateCommand } from '../game/engine';
+import { currentQuestion, isAnswerRevealed, isIneligible, nextStageId, validateCommand } from '../game/engine';
 import type { GameCommand, GameContext } from '../game/types';
 import type { OperatorStore } from './operatorStore';
 import { PixelAvatar } from '../shared/PixelAvatar';
+import { CrosswordPanel } from './CrosswordPanel';
+import { LibraryPanel } from './LibraryPanel';
+import { isLibraryStage } from '../game/stage2';
+import { TransitPanel } from './TransitPanel';
+import { PhotoRoomPanel } from './PhotoRoomPanel';
+import { SeasonsRoomPanel } from './SeasonsRoomPanel';
+import { EndingPanel, FinalRoomPanel } from './FinalRoomPanel';
 
 interface Props {
   store: OperatorStore;
@@ -25,9 +32,27 @@ export function HostPanel({ store, ctx, compact }: Props) {
   const question = currentQuestion(state, ctx);
   const q = view.question;
   const answerRevealed = isAnswerRevealed(state);
-  // 같은 스테이지에 다음 문제가 없으면 다음 스테이지 출발(START_STAGE), 마지막 스테이지면 게임 종료
+  // 같은 스테이지에 다음 문제가 없으면 다음 스테이지 시작(START_STAGE), 마지막 스테이지면 게임 종료
   const canNext = validateCommand(state, { type: 'NEXT_QUESTION' }, ctx).ok;
   const upcomingStage = nextStageId(ctx, state.stageId);
+  // 단계 사이 로비 (2026-11-06): 스테이지 완료 후 다음 스테이지 브리핑을 시작할 때까지
+  const transit = view.phase === 'playing' && view.stagePhase === 'transit' ? view.transit ?? null : null;
+  // Stage 1 십자말: 참가자 카드는 점수를 바로 주지 않고 '정답자 선택'만 한다 (정답 처리 버튼으로 확정)
+  const crossword = view.phase === 'playing' && view.stageMode === 'crossword' && !transit;
+  // Stage 2 기억의 도서관: 전용 조작 패널 (보기 4개·정답 표시·타이머·마지막 문제 완료)
+  const library = view.phase === 'playing' && isLibraryStage(view.stage) && !transit;
+  // Stage 3 Room 1: 공개 상태에 사진 방이 있으면 운영자 전용 설정(정답 포함)으로 조작 패널을 연다
+  const photoRoom = view.phase === 'playing' && !transit && view.escape?.photoRoom
+    ? ctx.escape?.photoRooms?.find((r) => r.id === view.escape!.photoRoom!.id) ?? null : null;
+  // Stage 3 ROOM 2: 장치 방 (공개 상태 + 운영자 전용 설정)
+  const seasonsView = view.phase === 'playing' && !transit ? view.escape?.seasonsRoom ?? null : null;
+  const seasonsRoom = seasonsView ? ctx.escape?.seasonsRooms?.find((r) => r.id === seasonsView.id) ?? null : null;
+  // Stage 3 ROOM 3 · 엔딩 광장
+  const finalView = view.phase === 'playing' && !transit ? view.escape?.finalRoom ?? null : null;
+  const finalRoom = finalView ? ctx.escape?.finalRooms?.find((r) => r.id === finalView.id) ?? null : null;
+  const plaza = view.phase === 'playing' && !transit && !!view.escape?.plaza;
+  const [respondent, setRespondent] = useState<string | null>(null);
+  const [confirmManualDepart, setConfirmManualDepart] = useState(false);
 
   const send = async (cmd: GameCommand, success?: string) => {
     const r = await store.dispatch(cmd);
@@ -43,7 +68,9 @@ export function HostPanel({ store, ctx, compact }: Props) {
     if (view.phase === 'lobby') send(boarded ? { type: 'UNBOARD', participantId: id } : { type: 'BOARD', participantId: id });
     else if (view.phase === 'playing') {
       if (!boarded) send({ type: 'BOARD', participantId: id }, `${nameOf(id)} 입장 처리`);
-      else send({ type: 'GRANT_EXP', participantId: id }, `${nameOf(id)} +${q?.exp ?? 0} EXP`);
+      else if (transit) return; // 단계 사이 로비: 점수 지급 없음, 입구 입장은 참가자 휴대폰으로만
+      else if (crossword) setRespondent(respondent === id ? null : id);
+      else send({ type: 'GRANT_EXP', participantId: id }, `${nameOf(id)} +${q?.points ?? 0}점`);
     }
   };
 
@@ -54,7 +81,8 @@ export function HostPanel({ store, ctx, compact }: Props) {
           <strong><span lang="en">{GAME_TITLE}</span> · 진행자 화면</strong>
           <span className="host-phase">
             {view.phase === 'lobby' && '로비 (입장 대기)'}
-            {view.phase === 'playing' && `STAGE ${view.stage?.id} ${view.stage?.title} · ${view.questionIndex + 1}/${view.totalQuestions}`}
+            {view.phase === 'playing' && !transit && `STAGE ${view.stage?.id} ${view.stage?.title} · ${view.questionIndex + 1}/${view.totalQuestions}`}
+            {transit && `단계 사이 로비 · STAGE ${transit.fromStageId} 완료 → STAGE ${transit.toStageId} ${transit.toTitle}`}
             {view.phase === 'finished' && '게임 종료'}
           </span>
         </div>
@@ -64,7 +92,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
           {confirmReset ? (
             <>
               <button className="danger" onClick={async () => { setConfirmReset(false); await store.reset(); setMessage({ text: '게임을 초기화했습니다.', error: false }); }}>
-                정말 초기화 (모든 EXP 삭제)
+                정말 초기화 (모든 점수 삭제)
               </button>
               <button onClick={() => setConfirmReset(false)}>취소</button>
             </>
@@ -91,7 +119,24 @@ export function HostPanel({ store, ctx, compact }: Props) {
             <span className="hint">참가자 카드를 누르면 입장 처리/입장 취소 (참가자는 QR → 로비 → 포털로 직접 입장)</span>
           </>
         )}
-        {view.phase === 'playing' && (
+        {crossword && (
+          <>
+            <span className="hint">Stage 1 십자말 진행 중 — 힌트는 연관 회원이 말로 줍니다 (디지털 힌트 없음).</span>
+            {/* 복구용 수동 시작: 평소에는 모든 낱말을 풀면 단계 사이 로비로 이동하고, 거기서 다음 스테이지를 시작한다 */}
+            {upcomingStage !== null && (confirmManualDepart ? (
+              <>
+                <button className="danger" onClick={() => { setConfirmManualDepart(false); void send({ type: 'START_STAGE', stageId: upcomingStage }); }}>정말 수동 시작 (Stage 1 미완료, 단계 사이 로비 없음)</button>
+                <button onClick={() => setConfirmManualDepart(false)}>취소</button>
+              </>
+            ) : <button onClick={() => setConfirmManualDepart(true)}>복구: STAGE {upcomingStage} 수동 시작</button>)}
+          </>
+        )}
+        {transit && (
+          <button onClick={() => { const next = !qrShown; setQrShown(next); store.setQrVisible(next); }}>
+            {qrShown ? '공개 화면 QR 숨기기' : '공개 화면 QR 보이기'}
+          </button>
+        )}
+        {view.phase === 'playing' && !transit && !crossword && !library && (
           <>
             <button onClick={() => send({ type: 'REVEAL_HINT' })} disabled={!q || q.hintsRevealed >= q.maxHints}>
               힌트 공개 ({q?.hintsRevealed ?? 0}/{q?.maxHints ?? 0})
@@ -102,7 +147,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
             {canNext ? (
               <button className="primary" onClick={() => send({ type: 'NEXT_QUESTION' })}>다음 문제 ▶ (버스 출발)</button>
             ) : upcomingStage !== null ? (
-              <button className="primary" onClick={() => send({ type: 'START_STAGE', stageId: upcomingStage })}>STAGE {upcomingStage} 출발 ▶</button>
+              <button className="primary" onClick={() => send({ type: 'START_STAGE', stageId: upcomingStage })}>STAGE {upcomingStage} 시작 ▶</button>
             ) : (
               <button className="primary" onClick={() => send({ type: 'FINISH_GAME' })}>🏁 게임 종료 · 순위 발표</button>
             )}
@@ -112,7 +157,20 @@ export function HostPanel({ store, ctx, compact }: Props) {
         {view.phase === 'finished' && <span className="hint">프로젝터에 최종 순위가 표시되고 있습니다.</span>}
       </section>
 
-      {view.phase === 'playing' && question && (
+      {crossword && (
+        <CrosswordPanel view={view} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }}
+          respondent={respondent} setRespondent={setRespondent} />
+      )}
+
+      {transit && <TransitPanel view={view} transit={transit} send={async (cmd, ok) => { await send(cmd, ok); }} />}
+
+      {finalRoom && finalView && <FinalRoomPanel room={finalRoom} view={finalView} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
+      {plaza && <EndingPanel view={view} send={async (cmd, ok) => { await send(cmd, ok); }} />}
+      {seasonsRoom && seasonsView && <SeasonsRoomPanel room={seasonsRoom} view={seasonsView} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
+      {photoRoom && <PhotoRoomPanel room={photoRoom} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
+      {library && <LibraryPanel view={view} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
+
+      {view.phase === 'playing' && !transit && !crossword && !library && question && (
         <section className="host-question">
           <div className="hq-prompt">Q{view.questionIndex + 1}. {question.prompt}</div>
           {q?.maskedName && <div>화면 표시: <b>{q.maskedName}</b></div>}
@@ -124,15 +182,16 @@ export function HostPanel({ store, ctx, compact }: Props) {
         {view.participants.map((p) => (
           <button
             key={p.id}
-            className={`pcard ${p.boarded ? 'boarded' : ''} ${p.correctThisQuestion ? 'correct' : ''}`}
+            className={`pcard ${p.boarded ? 'boarded' : ''} ${p.correctThisQuestion ? 'correct' : ''} ${crossword && respondent === p.id ? 'respondent' : ''} ${crossword && question && isIneligible(question, p.id) ? 'ineligible' : ''}`}
             onClick={() => onParticipantClick(p.id, p.boarded)}
             disabled={view.phase === 'finished'}
-            title={view.phase === 'playing' ? '클릭하면 EXP 지급' : '클릭하면 입장 처리/입장 취소'}
+            title={crossword ? (question && isIneligible(question, p.id) ? '이 낱말의 연관 회원 (득점 불가, 구두 힌트 가능)' : '클릭하면 정답자로 선택') : view.phase === 'playing' ? '클릭하면 점수 지급' : '클릭하면 입장 처리/입장 취소'}
           >
             <PixelAvatar spec={p.avatar} width="28px" />
             <span className="pcard-name">{p.name}</span>
             <span className="pcard-meta">
-              {p.boarded ? `Lv.${p.level} · ${p.exp}` : '미입장'}
+              {p.boarded ? `${p.points}점${p.rank !== null && p.points > 0 ? ` · ${p.rank}위` : ''}` : '미입장'}
+              {transit && p.boarded && (p.enteredNext ? ' · 입구 입장' : ' · 로비')}
               {p.correctThisQuestion && ' ✓'}
             </span>
           </button>
@@ -140,11 +199,11 @@ export function HostPanel({ store, ctx, compact }: Props) {
       </section>
 
       <section className="host-log">
-        <div className="log-title">EXP 지급 기록 (최근 12건)</div>
+        <div className="log-title">점수 지급 기록 (최근 12건)</div>
         {recentGrants.length === 0 && <div className="hint">아직 지급 기록이 없습니다.</div>}
         {recentGrants.map((g) => (
           <div key={g.id} className={`log-row ${g.revoked ? 'revoked' : ''}`}>
-            <span>#{g.id} {nameOf(g.participantId)} +{g.amount} ({g.questionId})</span>
+            <span>#{g.id} {nameOf(g.participantId)} +{g.amount}점 ({g.questionId})</span>
             {!g.revoked ? (
               <button onClick={() => send({ type: 'REVOKE_GRANT', grantId: g.id }, `${nameOf(g.participantId)} 지급 취소`)}>취소</button>
             ) : <span className="hint">취소됨</span>}

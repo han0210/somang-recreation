@@ -181,6 +181,17 @@ TRAVELING
 
 The application must also support interruption and recovery.
 
+**Stage-level states (✅ implemented, 2026-11-06 inter-stage lobby):** the engine's `phase` (`lobby` → `playing` → `finished`) and, while playing, `stagePhase`:
+
+```text
+briefing --BEGIN_STAGE (operator)--> playing --stage completed (recorded once)--> transit (inter-stage lobby, transitTo = next stage)
+transit --ENTER_STAGE (participant, own location only)--> transit
+transit --START_STAGE next (operator)--> briefing of the next stage   (everyone boarded is now in that stage)
+playing --final stage completed--> cleared --FINISH_GAME (operator)--> finished
+```
+
+Participant location is not stored separately; it is derived from the public state (`participantLocation`): initial lobby / initially entered / inter-stage lobby / entered next stage / in stage / can join the current stage / finished. `transitEntered` is cleared when the next stage starts.
+
 A question with no correct recipient can still advance.
 
 EXP awards should not force automatic progression.
@@ -235,6 +246,8 @@ Clients should ignore stale updates using session versioning or equivalent order
 - Clients must recover the current game state.
 - Late messages must not revert newer state.
 - Animation may restart visually without repeating EXP transactions.
+
+- (2026-11-06) The phone screen is chosen from the participant's location in the current public state, so a reconnecting phone lands in the correct lobby or stage; a participant who already entered the next stage stays entered.
 
 ### ⏳ Undecided
 
@@ -350,11 +363,11 @@ Inspect the actual repository before using it as a migration plan.
                                        |
                  Realtime subscription (read-only)
                     /display        participant phones
-participant phones ──> participant-join function (name match, device token) ──> BOARD event
+participant phones ──> participant-join function (name match, device token) ──> BOARD / ENTER_STAGE event (own participant only)
 ```
 
 - `game-command` checks the caller's operator role on every request, runs the shared engine, appends the event, and publishes the new `PublicView`.
-- `participant-join` accepts only name matching and character confirmation and can only board the matched participant.
+- `participant-join` accepts only name matching and character confirmation and can only record the matched participant's own entry: `BOARD` at the initial portal or when joining a stage already in progress, `ENTER_STAGE` at the inter-stage lobby's right entrance (2026-11-06). It can never change the shared phase. `ENTER_STAGE` is not accepted from `game-command`.
 - The display and participants read `public_state` only. Row-level security blocks every write from them.
 - Question content with answers is stored server-side and readable only by the operator role.
 

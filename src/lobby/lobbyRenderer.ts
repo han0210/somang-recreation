@@ -3,15 +3,21 @@
  * 승인된 에셋(public/assets/lobby/, lobbyArt.ts)을 층으로 쌓는다:
  *   밤 배경 → 열차 → 플랫폼·다리(지형) → 장식(가로등·소망역 간판·화분·덩굴) → 포털
  *   → 앱이 쓰는 글자(입장하기·소망역·구원열차) → 캐릭터 → 이름표
- * 캔버스는 에셋 원본 해상도(1672 × 941)를 기준으로 그리고, 화면에는 최근접(nearest)으로 확대한다.
+ * 좌표는 에셋 원본 해상도(1672 × 941) 기준이다. 캔버스 실제 픽셀은 화면의 기기 픽셀 수(CSS 크기 × devicePixelRatio)에 맞춰
+ * 브라우저가 다시 늘리지 않게 하고(이중 리샘플링 방지), 모든 그림은 최근접(nearest)으로 그린다.
+ * 한 장짜리 Idle PNG는 원본 1픽셀 = 기기 픽셀 정수 n개로 그려 픽셀 폭이 들쭉날쭉하지 않게 한다.
  * 게임 논리 좌표(960 × 540, geometry.ts)는 K배 해서 에셋 픽셀로 바꾼다.
- * 캐릭터는 아직 승인 에셋이 없어 기존 게임 캐릭터(chibiWalker, 32 × 48)를 정수 2배로 그린다.
+ * 캐릭터는 기존 게임 캐릭터(chibiWalker, 32 × 48)를 정수 2배로 그린다.
+ * 단, avatar.idleSprite(승인된 한 장짜리 64 × 64 Idle PNG, 지금은 로컬 로비 테스트 데이터만)가 있으면
+ * 같은 2배·같은 발 기준선으로 그 PNG를 그린다. 못 불러오면 기존 캐릭터로 대신한다.
  */
 import type { AvatarSpec } from '../game/types';
 import { FONT } from '../shared/fonts';
 import { createWalkerSheet, WALKER_FRAMES, WALKER_H, WALKER_W } from './art/chibiWalker';
+import { idleSpriteFor } from './assets/idleSprites';
 import { K, type LobbyArt, PLACE, portalPoints } from './assets/lobbyArt';
-import { GROUND_Y, PORTAL_X, WORLD_W } from './geometry';
+import { drawEndingBackdrop, type EndingArt } from './endingArt';
+import { GROUND_Y, INITIAL_SCENE, type LobbyScene, PORTAL_X, WORLD_W } from './geometry';
 
 /** 캐릭터 확대 배율 (에셋 픽셀 기준, 정수 → 픽셀이 고르게 보임) */
 export const CHAR_SCALE = 2;
@@ -43,6 +49,33 @@ export interface LobbyFrame {
   entering?: EnteringActor[];
   /** 휴대폰: 내 캐릭터가 포털 범위 안 (포털을 더 밝게) */
   portalReady?: boolean;
+  /**
+   * 장면 (2026-11-06): 처음 로비(기본) 또는 단계 사이 로비. 단계 사이 로비 배경은 임시로 역 로비 그림을 쓰고(최종 미정), 단계 사이 로비는
+   * 포털을 오른쪽 입구 자리로 옮기고 간판에 다음 스테이지 이름을 쓴다 (새 그림 없음).
+   */
+  scene?: LobbyScene;
+}
+
+/** 입구 간판 글자: 처음 로비는 「입장하기」, 단계 사이 로비는 다음 스테이지 이름 */
+export function portalSignText(scene: LobbyScene): { sign: string; banner: string | null } {
+  if (scene.kind === 'initial' || !scene.destination) return { sign: '입장하기', banner: null };
+  return { sign: scene.destination.title, banner: `STAGE ${scene.destination.stageId} 입구` };
+}
+
+/**
+ * 캔버스 실제 픽셀 크기와 배율 s (기기 픽셀 / 에셋 픽셀).
+ * 화면 크기를 모르면(레이아웃 전·테스트) 예전처럼 에셋 해상도(s = 1).
+ */
+export function backingScale(cssW: number, cssH: number, dpr: number, baseW: number, baseH: number): { w: number; h: number; s: number } {
+  if (!(cssW > 0) || !(cssH > 0)) return { w: baseW, h: baseH, s: 1 };
+  const w = Math.max(1, Math.round(cssW * (dpr > 0 ? dpr : 1)));
+  const s = w / baseW;
+  return { w, h: Math.max(1, Math.round(baseH * s)), s };
+}
+
+/** Idle PNG 원본 1픽셀의 기기 픽셀 수: 목표 배율(scale × s)에 가장 가까운 정수 (확대해 숨기지 않고 반올림만) */
+export function idlePixelSize(scale: number, s: number): number {
+  return Math.max(1, Math.round(scale * s));
 }
 
 /** 휴대폰 카메라 왼쪽 끝: 내 캐릭터를 가운데에, 월드 밖은 보이지 않게 (게임 좌표) */
@@ -97,7 +130,7 @@ const TAG_FONT = 16; // 에셋 픽셀 (프로젝터: 승인 미리보기의 이�
 /**
  * @param options.tagFont 이름표 글자 크기 (에셋 픽셀). 휴대폰은 PHONE_TAG_FONT
  */
-export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, options: { tagFont?: number } = {}) {
+export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, options: { tagFont?: number; endingArt?: EndingArt | null } = {}) {
   const tagFont = options.tagFont ?? TAG_FONT;
   const TAG_H = Math.round(tagFont * 1.5);
   const ctx = canvas.getContext('2d')!;
@@ -105,6 +138,8 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
   const points = portalPoints();
   const walkY = PLACE.walkY;
   let lastNow = 0;
+  // 이번 프레임의 기기 배율·카메라 위치 (기기 픽셀). Idle PNG를 기기 픽셀 격자에 맞출 때 쓴다
+  let dev = { s: 1, offX: 0, offY: 0 };
 
   /** 그림 위에 앱이 쓰는 글자 (간판 글자는 에셋에 굽지 않음) */
   function label(text: string, x: number, y: number, size: number, color: string, shadow: string) {
@@ -135,7 +170,37 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
     ctx.fillText(name, Math.round(cx), y + TAG_H / 2 + 1);
   }
 
+  /** 캐릭터 머리 꼭대기에서 발 기준선까지의 높이 (에셋 픽셀, 이름표 위치용) */
+  function characterHeight(spec: AvatarSpec): number {
+    const sprite = idleSpriteFor(spec.idleSprite);
+    return sprite ? ((sprite.footRow - sprite.topRow + 1) * idlePixelSize(CHAR_SCALE, dev.s)) / dev.s : WALKER_H * CHAR_SCALE;
+  }
+
+  /**
+   * 한 장짜리 Idle PNG: 좌우 반전·프레임 변화 없이 그대로.
+   * 기기 픽셀 공간에서 원본 1픽셀 = 정수 n 기기 픽셀, 위치도 기기 픽셀 격자에 맞춰 그린다 (최근접).
+   * 발바닥 줄(footRow)을 기존 캐릭터와 같은 기준선(walkY + 2)에 맞춘다.
+   */
+  function idleCharacter(sprite: NonNullable<ReturnType<typeof idleSpriteFor>>, x: number, alpha: number, scale: number) {
+    const { s, offX, offY } = dev;
+    const n = idlePixelSize(scale, s);
+    const cx = Math.round(x * s) - offX;
+    const baseline = Math.round((walkY + 2) * s) - offY;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(10,6,20,0.4)'; // 발 그림자 (기존 캐릭터와 같은 크기)
+    const shadowW = Math.round(WALKER_W * scale * 0.6 * s);
+    ctx.fillRect(cx - Math.round(shadowW / 2), baseline - Math.round(5 * s), shadowW, Math.round(6 * s));
+    ctx.drawImage(sprite.image, 0, 0, sprite.width, sprite.height,
+      cx - (sprite.width * n) / 2, baseline - (sprite.footRow + 1) * n, sprite.width * n, sprite.height * n);
+    ctx.restore();
+  }
+
   function character(spec: AvatarSpec, x: number, dir: -1 | 0 | 1, now: number, seed: number, alpha = 1, scale = CHAR_SCALE) {
+    const sprite = idleSpriteFor(spec.idleSprite);
+    if (sprite) { idleCharacter(sprite, x, alpha, scale); return; }
     const sheet = sheetFor(spec);
     const walking = dir !== 0;
     const frame = walking ? 2 + (Math.floor(now / 120) % 4) : (now + seed * 997) % 4200 < 140 ? 1 : 0;
@@ -158,17 +223,23 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
      * @param camera 보이는 범위 (게임 좌표). 캔버스 크기는 그 K배(에셋 픽셀)로 맞춘다.
      */
     draw(frame: LobbyFrame, camera: { left: number; top: number; viewW: number; viewH: number }) {
-      const cw = Math.round(camera.viewW * K);
-      const ch = Math.round(camera.viewH * K);
+      const ratio = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1;
+      const { w: cw, h: ch, s } = backingScale(canvas.clientWidth, canvas.clientHeight, ratio, Math.round(camera.viewW * K), Math.round(camera.viewH * K));
       if (canvas.width !== cw || canvas.height !== ch) {
         canvas.width = cw;
         canvas.height = ch;
       }
+      dev = { s, offX: Math.round(camera.left * K * s), offY: Math.round(camera.top * K * s) };
       const dt = Math.min(0.1, Math.max(0, (frame.now - lastNow) / 1000));
       lastNow = frame.now;
       ctx.imageSmoothingEnabled = false;
-      ctx.setTransform(1, 0, 0, 1, -Math.round(camera.left * K), -Math.round(camera.top * K));
+      ctx.setTransform(s, 0, 0, s, -dev.offX, -dev.offY);
 
+      const scene = frame.scene ?? INITIAL_SCENE;
+      if (scene.kind === 'ending') {
+        // Stage 3 엔딩 광장: 크리스마스 환경 + 앱 렌더링 초대장 (포털·열차·역 간판 없음)
+        drawEndingBackdrop(ctx, scene.banner, frame.now, options.endingArt ?? null);
+      } else {
       // 1~4. 배경 → 열차 → 지형 → 장식
       ctx.drawImage(art.background, 0, 0);
       ctx.drawImage(art.train.canvas, Math.round(art.train.x), Math.round(art.train.y));
@@ -177,25 +248,38 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
       for (const p of art.planters) ctx.drawImage(p.canvas, p.x, p.y);
       ctx.drawImage(art.stationSign.canvas, art.stationSign.x, art.stationSign.y);
       for (const l of art.lamps) ctx.drawImage(l.canvas, l.x, l.y);
-      // 5. 포털 (가까이 오면 같은 그림을 가산 혼합으로 한 번 더 겹쳐 밝게)
-      ctx.drawImage(art.portal.canvas, art.portal.x, art.portal.y);
+      // 5. 포털 (가까이 오면 같은 그림을 가산 혼합으로 한 번 더 겹쳐 밝게). 장면에 따라 가로 위치만 옮긴다
+      const dx = Math.round((scene.portalX - PORTAL_X) * K);
+      ctx.drawImage(art.portal.canvas, art.portal.x + dx, art.portal.y);
       const pulse = 0.12 + 0.08 * Math.sin(frame.now / 450);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = frame.portalReady ? 0.35 + pulse : pulse;
-      ctx.drawImage(art.portal.canvas, art.portal.x, art.portal.y);
+      ctx.drawImage(art.portal.canvas, art.portal.x + dx, art.portal.y);
       ctx.restore();
-      // 6. 간판 글자 (앱이 렌더링)
-      label('입장하기', points.sign.x, points.sign.y, 34, '#fff1c8', '#3a1a0c');
+      // 6. 간판 글자 (앱이 렌더링). 단계 사이 로비: 간판 = 다음 스테이지 이름, 포털 위 띠 = 「STAGE n 입구」
+      const text = portalSignText(scene);
+      label(text.sign, points.sign.x + dx, points.sign.y, text.sign.length > 4 ? 24 : 34, '#fff1c8', '#3a1a0c'); // 간판 폭 안: 긴 이름은 작게
+      if (text.banner) {
+        const by = art.portal.y + 18;
+        ctx.font = `700 26px ${FONT.base}`;
+        const bw = Math.ceil(ctx.measureText(text.banner).width) + 36;
+        ctx.fillStyle = 'rgba(29,22,48,0.85)';
+        ctx.fillRect(Math.round(points.swirl.x + dx - bw / 2), by - 20, bw, 40);
+        ctx.fillStyle = '#f2c94c';
+        ctx.fillRect(Math.round(points.swirl.x + dx - bw / 2), by + 18, bw, 3);
+        label(text.banner, points.swirl.x + dx, by, 26, '#ffe28a', '#1d1630');
+      }
       const sign = art.stationSign;
       label('소망역', sign.x + sign.canvas.width * 0.6, sign.y + sign.canvas.height * 0.5, 26, '#fbe6b4', '#2a1408');
       label('구원열차', art.train.x + art.train.canvas.width * 0.6, art.train.y + art.train.canvas.height * 0.68, 24, '#f2c94c', '#3a1408');
+      }
 
       // 7. 들어가는 중인 캐릭터: 포털 쪽으로 빨려 들어가며 작아짐 + 반짝임
       for (const e of frame.entering ?? []) {
         const k = Math.min(1, (frame.now - e.startedAt) / ENTER_FX_MS);
         const fromX = e.fromX * K;
-        const x = fromX + (points.swirl.x - fromX) * Math.min(1, k * 1.6);
+        const x = fromX + (points.swirl.x + Math.round((scene.portalX - PORTAL_X) * K) - fromX) * Math.min(1, k * 1.6);
         character(e.avatar, x, 0, frame.now, 0, 1 - k, CHAR_SCALE * (1 - 0.6 * k));
         for (let i = 0; i < 10; i++) {
           const a = (i / 10) * Math.PI * 2 + k * 6;
@@ -217,14 +301,14 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
       }
       for (const id of smooth.keys()) if (!seen.has(id)) smooth.delete(id);
 
-      // 9. 이름표 (겹치면 위 줄로)
-      const tagY = walkY - WALKER_H * CHAR_SCALE - TAG_H - 4;
+      // 9. 이름표 (겹치면 위 줄로). 기본 높이는 기존 캐릭터 기준, 더 큰 캐릭터(Idle PNG)는 머리 위로 올린다
+      const tagYOf = (a: LobbyActor) => walkY - Math.max(WALKER_H * CHAR_SCALE, characterHeight(a.avatar)) - TAG_H - 4;
       const rows = layoutTags(ordered.map((a) => ({ id: a.id, x: smooth.get(a.id)!, w: tagWidth(a.name, !!a.self) })));
-      for (const a of ordered) nameTag(a.name, smooth.get(a.id)!, tagY - (rows.get(a.id) ?? 0) * (TAG_H + 2), !!a.self);
+      for (const a of ordered) nameTag(a.name, smooth.get(a.id)!, tagYOf(a) - (rows.get(a.id) ?? 0) * (TAG_H + 2), !!a.self);
       const me = ordered.find((a) => a.self);
       if (me) {
         const x = Math.round(smooth.get(me.id)!);
-        const y = tagY - (rows.get(me.id) ?? 0) * (TAG_H + 2) - 16 + Math.round(Math.sin(frame.now / 200) * 3);
+        const y = tagYOf(me) - (rows.get(me.id) ?? 0) * (TAG_H + 2) - 16 + Math.round(Math.sin(frame.now / 200) * 3);
         ctx.fillStyle = '#ffe28a';
         for (let i = 0; i < 8; i++) ctx.fillRect(x - 8 + i, y + i, 16 - i * 2, 1);
       }

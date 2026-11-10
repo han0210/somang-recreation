@@ -199,3 +199,49 @@ describe('다시 열기·재접속', () => {
     expect(c.getState().kind).toBe('confirm');
   });
 });
+
+describe('단계 사이 로비와 진행 중 참가 (2026-11-06)', () => {
+  /** ctx 명단: p1·p2 입장 → 시작 → 단계 사이 로비 상태를 이벤트로 흉내 (stage 1 완료 → 다음 2) */
+  function inTransit(s: ReturnType<typeof setup>) {
+    s.server.events.push(
+      { type: 'START_GAME', seq: s.server.events.length + 1, at: 1, stageId: 1, toQuestionId: 'q1' } as GameEvent,
+    );
+  }
+  it('이미 참가한 사람(entered)도 단계 사이 입구로 다시 enter를 보낼 수 있고, 성공하면 장면 키를 기억', async () => {
+    const s = setup();
+    const c = s.controller();
+    await toLobby(c);
+    await c.enter(PORTAL_X);
+    expect(c.getState()).toMatchObject({ kind: 'entered', enteredKey: 'initial' });
+    inTransit(s);
+    // 진행 중(단계 사이 로비가 아님): 서버가 이미 참가자로 보고 기록 없이 성공 → 상태 유지
+    const n = s.server.events.length;
+    await Promise.all([c.enter(null, 'transit-2'), c.enter(null, 'transit-2')]); // 연타
+    expect(s.calls.filter((b) => b.action === 'enter')).toHaveLength(2); // 처음 1 + 이번 1
+    expect(s.server.events.length).toBe(n);
+    expect(c.getState()).toMatchObject({ kind: 'entered', justEntered: false, enteredKey: 'transit-2' });
+  });
+  it('진행 중 처음 접속(미참가)은 위치 없이 enter → 지금 스테이지에 참가', async () => {
+    const s = setup();
+    inTransit(s);
+    const c = s.controller();
+    await toLobby(c);
+    expect(c.getState().kind).toBe('lobby');
+    await c.enter(null, 'stage');
+    expect(c.getState()).toMatchObject({ kind: 'entered', justEntered: true, enteredKey: 'stage' });
+    expect(s.server.events.at(-1)).toMatchObject({ type: 'BOARD', participantId: 'p1' });
+    expect(s.calls.at(-1)).not.toHaveProperty('x');
+  });
+  it('입장 요청이 실패하면 원래 상태로 (참가자 상태는 그대로, 안내 문구)', async () => {
+    const s = setup();
+    const c = s.controller();
+    await toLobby(c);
+    await c.enter(PORTAL_X);
+    s.goOffline(true);
+    await c.enter(800, 'transit-2');
+    expect(c.getState()).toMatchObject({ kind: 'entered', entering: false, enteredKey: 'initial' });
+    expect((c.getState() as { message?: string }).message).toBeTruthy();
+    c.clearMessage();
+    expect((c.getState() as { message?: string }).message).toBeUndefined();
+  });
+});

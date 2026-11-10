@@ -1,3 +1,4 @@
+import { legacyLevel } from '../game/level';
 /**
  * 구원열차(열차) 데모 (#/train) — 버스안과 비교하기 위한 열차안 시안.
  * 게임 엔진·UI 조각은 디자인 시안 v2와 공유하고, 씬만 열차용(SceneTrain)으로 바꿨다.
@@ -27,7 +28,7 @@ export function TrainDemo() {
     const ps = store.getView().participants;
     for (let i = 0; i < n; i++) {
       const p = ps[Math.floor(Math.random() * ps.length)]!;
-      const toNext = 100 - (p.exp % 100);
+      const toNext = 100 - (p.points % 100);
       store.dispatch({ type: 'ADJUST_EXP', participantId: p.id, delta: levelUp ? toNext : toNext > 50 ? 50 : 25 });
     }
   };
@@ -132,7 +133,7 @@ function TrainScreen({ store, layout, cast, nameMode, camera }: { store: HostSto
               <span className="focus-car">{focus.car + 1}호차</span>
               {focus.ids.map((id) => {
                 const p = byId.get(id);
-                return p ? <span key={id} className="focus-name">{p.name} <b>Lv.{p.level}</b></span> : null;
+                return p ? <span key={id} className="focus-name">{p.name} <b>Lv.{legacyLevel(p.points)}</b></span> : null;
               })}
             </div>
           )}

@@ -3,13 +3,17 @@
  * 생성된 SQL에는 정답이 들어 있으므로 Git에서 제외되는 private/ 폴더에만 저장하고,
  * 운영자가 Supabase SQL Editor에서 직접 실행한다 (프론트엔드·저장소에 정답을 두지 않기 위함).
  */
+import { isLibraryStage, isShortAnswer, stage2QuestionErrors } from '../game/stage2';
 import { createInitialState } from '../game/engine';
+import { validateCrossword } from '../game/crossword';
 import { isScriptFinal, validateEscapeScript } from '../game/escape';
+import { puzzleFromQuestions } from '../game/crossword';
+import { checkChoices } from '../game/stage1Choices';
 import { toPublicView } from '../game/publicView';
 import type { GameContext } from '../game/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const KINDS = new Set(['text', 'name', 'image']);
+const KINDS = new Set(['text', 'name', 'image', 'crossword']);
 const DIFFICULTIES = new Set(['easy', 'normal', 'hard']);
 
 export interface ContentReport {
@@ -50,6 +54,28 @@ export function validateGameContent(content: unknown): ContentReport {
     if (!DIFFICULTIES.has(q.difficulty)) errors.push(`문제 ${q.id}: 알 수 없는 난이도 ${q.difficulty}`);
     if (!nonEmpty(q.prompt)) errors.push(`문제 ${q.id}: 문제 문장이 비어 있습니다.`);
     if (!nonEmpty(q.answer)) errors.push(`문제 ${q.id}: 정답이 비어 있습니다.`);
+    if (q.points !== undefined && (!Number.isInteger(q.points) || q.points <= 0)) errors.push(`문제 ${q.id}: 점수가 올바르지 않습니다.`);
+    for (const id of q.ineligibleParticipantIds ?? []) if (!seen.has(id)) errors.push(`문제 ${q.id}: 득점 제외 참가자 ${id}가 명단에 없습니다.`);
+    if (q.kind === 'crossword' && !q.crossword) errors.push(`문제 ${q.id}: 십자말 위치가 없습니다.`);
+    if (q.choices !== undefined) errors.push(...checkChoices(`문제 ${q.id}`, q.answer, q.choices, { sameLength: q.kind === 'crossword', plainText: q.kind !== 'crossword' }));
+  }
+
+  // 십자말 스테이지: 판 크기·위치 검증 (묶음 허용, 고립 낱말·충돌·인접 금지)
+  for (const stage of c.stages.filter((s) => s.mode === 'crossword')) {
+    const puzzle = puzzleFromQuestions(stage, c.questions);
+    if (!puzzle) { errors.push(`STAGE ${stage.id}: 십자말 판 크기(board)가 없습니다.`); continue; }
+    if (puzzle.entries.length === 0) errors.push(`STAGE ${stage.id}: 십자말 낱말이 없습니다.`);
+    if (c.questions.some((q) => q.stageId === stage.id && q.kind !== 'crossword')) errors.push(`STAGE ${stage.id}: 십자말 스테이지에 다른 종류의 문제가 있습니다.`);
+    errors.push(...validateCrossword(puzzle, { allowClusters: true }).map((e) => `STAGE ${stage.id} 십자말: ${e}`));
+  }
+
+  // Stage 2 기억의 도서관 (FR-031): 객관식은 보기 4개(정답 1개 포함), 주관식(format 'short')은 보기 없이 운영자가 판정
+  for (const stage of c.stages.filter((s) => isLibraryStage(s))) {
+    const qs = c.questions.filter((q) => q.stageId === stage.id);
+    if (qs.length === 0) warnings.push(`STAGE ${stage.id}: 문제가 없습니다.`);
+    for (const q of qs) errors.push(...stage2QuestionErrors(q).map((e) => `STAGE ${stage.id} ${e}`));
+    for (const q of qs) if (q.choices === undefined && !isShortAnswer(q)) warnings.push(`STAGE ${stage.id} 문제 ${q.id}: 4지선다 보기(choices)가 없습니다 (주관식이면 format: "short").`);
+    for (const q of qs) if (q.kind === 'image' && !nonEmpty(q.imageUrl)) warnings.push(`STAGE ${stage.id} 문제 ${q.id}: 이미지 문제인데 이미지 주소가 없습니다 (화면에는 대체 패널이 나옵니다).`);
   }
 
   const escapeStages = c.stages.filter((s) => s.mode === 'escape');

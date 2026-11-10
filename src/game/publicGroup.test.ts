@@ -8,7 +8,7 @@ import { officialContent } from '../data/officialRoster';
 import { createGameEngine, createInitialState } from './engine';
 import { toPublicView } from './publicView';
 
-const PUBLIC_PARTICIPANT_KEYS = ['avatar', 'boarded', 'correctThisQuestion', 'exp', 'group', 'id', 'level', 'name', 'rank', 'seat'];
+const PUBLIC_PARTICIPANT_KEYS = ['avatar', 'boarded', 'correctThisQuestion', 'group', 'id', 'name', 'points', 'rank', 'seat', 'enteredNext'].sort();
 
 describe('공개 상태 group', () => {
   it('공식 명단: 형제 b01–b10은 brother, 자매 s01–s10은 sister', () => {
@@ -25,8 +25,10 @@ describe('공개 상태 group', () => {
     const engine = createGameEngine(content);
     for (const id of ['b01', 's01', 's02']) engine.dispatch({ type: 'BOARD', participantId: id });
     engine.dispatch({ type: 'START_GAME' });
-    if (!engine.state.currentQuestionId) engine.dispatch({ type: 'SELECT_QUESTION', questionId: content.questions.find((q) => q.stageId === 1)!.id });
-    engine.dispatch({ type: 'GRANT_EXP', participantId: 's02' });
+    engine.dispatch({ type: 'BEGIN_STAGE' });
+    const first = content.questions.find((q) => q.stageId === 1)!.id;
+    engine.dispatch({ type: 'SELECT_QUESTION', questionId: first });
+    expect(engine.dispatch({ type: 'SOLVE_CLUE', questionId: first, participantId: 's02' }).ok).toBe(true);
     const view = toPublicView(engine.state, content);
     expect(view.ranking[0]).toMatchObject({ id: 's02', group: 'sister', rank: 1 });
     expect(view.ranking.find((p) => p.id === 'b01')!.rank).toBe(2);

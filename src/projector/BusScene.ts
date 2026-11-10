@@ -1,9 +1,9 @@
 /**
- * 프로젝터용 Phaser 씬: 패럴랙스 배경, 빛줄기·입자, 소망부 버스, 승객 캐릭터, EXP/레벨업 효과.
+ * 프로젝터용 Phaser 씬: 패럴랙스 배경, 빛줄기·입자, 소망부 버스, 승객 캐릭터, 점수 효과 (레벨 없음).
  *
  * 설계 원칙
  * - 씬은 게임 규칙을 모른다. PublicView(공개 상태)를 받아 "이전 상태와의 차이"만 연출한다.
- *   예) exp 증가 → +EXP 효과, level 증가 → 레벨업 효과, questionIndex 변경 → 버스 이동
+ *   예) 점수 증가 → +점수 효과, questionIndex 변경 → 버스 이동
  *   그래서 새로고침하면 효과 없이 현재 상태로 즉시 복원되고, 같은 상태가 두 번 와도 효과가 중복되지 않는다.
  * - 픽셀 스프라이트는 회전·비정수 확대를 하지 않는다. 움직임은 정수 이동과 프레임 교체로만 표현한다.
  * - 3D는 쓰지 않는다. 깊이감은 레이어 속도 차이, 빛은 가산(ADD) 합성으로 낸다.
@@ -331,8 +331,8 @@ export class BusScene extends Phaser.Scene {
     if (p.boarded && !before.boarded) this.boardEffect(s);
     if (!p.boarded && before.boarded) s.sprite.setVisible(false);
 
-    const delta = p.exp - before.exp;
-    if (delta !== 0 && p.boarded) this.expEffect(s, delta, p.level > before.level ? p.level : null);
+    const delta = p.points - before.points;
+    if (delta !== 0 && p.boarded) this.expEffect(s, delta, null); // 레벨 폐지: 레벨업 효과 없음
   }
 
   // ───────────────────────── 이동 ─────────────────────────
@@ -414,7 +414,7 @@ export class BusScene extends Phaser.Scene {
     const x = BUS_X + s.centerX;
     const y = BUS_Y + BUS_LAYOUT.windowY - 2;
     const gain = delta > 0;
-    const text = this.add.text(x, y, `${gain ? '+' : ''}${delta} EXP`, {
+    const text = this.add.text(x, y, `${gain ? '+' : ''}${delta}점`, {
       fontFamily: FONT.base, fontStyle: 'bold', fontSize: '12px',
       color: gain ? '#fff36b' : '#c8c8d0', stroke: PAL.outline, strokeThickness: 3,
     }).setOrigin(0.5, 1).setDepth(50);

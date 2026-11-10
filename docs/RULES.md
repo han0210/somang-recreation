@@ -59,9 +59,19 @@ Rules marked as undecided must not be implemented as finalized behavior.
 - Late joining should be controlled by an explicit policy.
 - A participant keeps the same seat after reconnecting.
 
+### ✅ Late arrival and reconnection (2026-11-06, with the inter-stage lobby)
+
+- A participant may join at any time before the game ends. The location follows the current shared phase; nobody is sent into an already completed stage:
+  - before the game starts: the initial lobby and its central 입장하기 portal;
+  - during an inter-stage lobby: that lobby, entering through the right-side next-stage entrance (this also makes them a participant);
+  - while a stage (briefing or play) is in progress: they join that stage directly.
+- A late participant starts with the points they already have (normally 0) and is score-eligible from the moment they join. No catch-up points.
+- Reconnecting restores the same participant, character, score, and location. A participant who already entered the next stage is not returned to the lobby.
+- A late or reconnecting participant can never change the shared phase.
+
 ### ⏳ Undecided
 
-- Late-join eligibility details (whether, until when, and with what starting EXP)
+- Late-join eligibility details beyond the 2026-11-06 policy above (for example, a cut-off time)
 - Exact duplicate-name resolution policy
 - Exact reconnect identity policy (name entry alone does not prove ownership)
 
@@ -88,7 +98,7 @@ The game must not advance automatically after an EXP award.
 
 🛠 Implementation gap: the current code has no answer-entry field. Answers are pre-registered in `src/data/questions.ts` and only revealed by the operator. The confirmed rule is that the operator enters the answer after the question is displayed. Pre-filling an editable answer from prepared question data is a 🟡 proposal, not an approved rule.
 
-**Stages 1 and 2 (✅ latest decision, 2026-10-29):** answers come from prepared content. In Stage 1 the operator confirms the prepared answer of the selected crossword entry. In Stage 2 the operator reveals the prepared correct option. Typed operator answer entry (FR-008) remains for live-entered questions (FR-020). Under decision D1 (2026-10-29), steps 1, 11, and 12 do not involve train movement in Stages 1 and 2: questions change in place, and the train departs only between stages.
+**Stages 1 and 2 (✅ latest decision, 2026-10-29):** answers come from prepared content. In Stage 1 the operator confirms the prepared answer of the selected crossword entry. In Stage 2 the operator reveals the prepared correct option. Typed operator answer entry (FR-008) remains for live-entered questions (FR-020). Under decision D1 (2026-10-29), steps 1, 11, and 12 do not involve train movement in Stages 1 and 2: questions change in place. Moving between stages follows the inter-stage lobby rules (Section 9, 2026-11-06), not a train departure.
 
 ## 6. EXP Award Rules
 
@@ -220,6 +230,22 @@ Existing behavior in `src/game/mask.ts`:
 - 🛠 Implementation choice: changing the question returns the timer to the stopped default state; it never starts by itself.
 - Game state persists across reloads.
 
+### Stage transitions — Inter-stage lobby (✅ approved 2026-11-06)
+
+This section replaces every earlier rule about automatic train departure, operator-commanded departure, or direct automatic entry into the next stage. The initial lobby and boarding flow before Stage 1 are unchanged.
+
+Authoritative flow: stage completed → completion animation (about 6.5 seconds) → automatic group transfer to the inter-stage lobby → individual character movement → right-side next-stage entrance → individual waiting → operator-controlled briefing → operator-controlled gameplay start.
+
+- Completion uses the existing criteria (Stage 1: every crossword entry resolved; Stage 2: the last question revealed and then 「다음」). It is recorded exactly once; repeated commands never repeat the transition.
+- Completion automatically places everyone in a shared inter-stage lobby (Stage 1 → 2 and Stage 2 → 3). There is no exit portal in the completed stage and no exit interaction in the lobby.
+- The entrance is on the right and shows the next stage's approved name (Stage 3: 사라진 종착역). The current background (a temporary reuse of the station lobby artwork) is provisional and may be replaced without changing these rules.
+- Each participant moves only their own character (left/right) and enters the right-side entrance individually. Entry is server-recorded once (`ENTER_STAGE`) and changes only that participant's location. The first entrant never starts the next stage; a participant who has not entered never blocks others.
+- Entered participants wait. Only the operator starts the next stage: 「STAGE n 브리핑 시작」 (`START_STAGE`) shows the existing briefing, then 「게임 시작」 (`BEGIN_STAGE`) starts play. There is no all-ready rule.
+- Participants still in the lobby when the operator starts are brought into the next stage automatically and keep their score eligibility.
+- Identity, character, score, ranking, and session data are never changed by the lobby.
+- The operator has no stage-entry or entry-cancellation control (not approved, 2026-11-06). Questions, scoring, and timers are unavailable in the lobby; existing Undo and score correction remain available.
+- After the final stage there is no inter-stage lobby; the existing final completion, ranking, and prize flow applies.
+
 ### Stage 3 — The Missing Final Station
 
 #### ✅ Confirmed (2026-10-29)
@@ -262,7 +288,7 @@ Content:
 - The train travels from left to right. The locomotive faces right.
 - The train displays the Korean text "소망부".
 - The train stays stopped while a question is active.
-- The train departs only after an explicit operator command.
+- The train never conveys participants into the next stage. Stage-to-stage movement uses the inter-stage lobby (Section 9, 2026-11-06); the train remains part of the world and of the completion and lobby artwork.
 - ✅ Stage 3 exception (2026-10-29): in Stage 3 the train moves between obstacles as part of the gameplay; D1 below still applies to Stages 1 and 2.
 - ✅ D1 (2026-10-29): the train appears in the lobby and boarding sequence, between stages, and in the finale; no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain.
 - EXP awards never trigger departure.

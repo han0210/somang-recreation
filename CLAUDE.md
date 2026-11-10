@@ -83,7 +83,7 @@ After implementation:
 - Click-to-award EXP
 - Duplicate EXP prevention
 - EXP Undo support
-- Operator-controlled train departure
+- Inter-stage lobby (2026-11-06): completing a stage automatically moves everyone into a shared lobby; each participant walks right and enters the next-stage entrance individually; only the operator starts the next stage (briefing, then 게임 시작). No automatic direct stage entry and no train-driven stage advance
 - Server-authoritative gameplay state
 - Operator observer mode: the operator is an authenticated controller (`OPERATOR` role), never a participant (`docs/ARCHITECTURE.md` Section 14)
 - `/operator` (private controls) and `/display` (read-only public screen) are separate routes; the display never shows controls or unrevealed answers
@@ -125,6 +125,21 @@ Details: `docs/ART_DIRECTION.md` section 13.
 5. Do not store original participant photographs in Git. Only approved, derived pixel art may be committed.
 6. Do not replace, overwrite, or re-export an approved design reference without explicit user approval.
 7. If a required reference image is missing, report it. Do not generate a replacement automatically.
+
+### 8.1 Character-art production
+
+Before generating, editing, resizing, saving, moving, or deleting any character
+image, read `design-references/characters/CHARACTER_STYLE_GUIDE.md` in full.
+It is the sole shared character-production standard. Older character manuals
+and prompts are archived context and must not be used as parallel rules.
+Preserve all unrelated approved attributes and never use another person's
+character as an identity reference.
+
+Character artwork is produced by an AI image-generation tool and approved by
+the user. Claude Code performs technical post-processing only, through the
+non-destructive pipeline in `design-references/characters/pipeline/` and the
+tools in `design-references/characters/scripts/pipeline/` (guide §11A).
+Never overwrite a registered source, approved asset, or operational sprite.
 
 ## 9. Operator and Display Separation
 

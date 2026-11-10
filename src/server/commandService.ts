@@ -48,11 +48,13 @@ export interface ServiceResponse {
 /** 서버가 받는 명령 종류 (엔진의 명령 목록과 컴파일 시점에 일치하도록 검사) */
 const COMMAND_TYPES = [
   'BOARD', 'UNBOARD', 'START_GAME', 'START_STAGE', 'SELECT_QUESTION', 'REVEAL_HINT', 'REVEAL_ANSWER', 'HIDE_ANSWER',
-  'GRANT_EXP', 'REVOKE_GRANT', 'ADJUST_EXP', 'NEXT_QUESTION', 'START_TIMER', 'PAUSE_TIMER', 'RESET_TIMER', 'FINISH_GAME',
+  'BEGIN_STAGE', 'SOLVE_CLUE', 'GRANT_EXP', 'REVOKE_GRANT', 'ADJUST_EXP', 'NEXT_QUESTION', 'START_TIMER', 'PAUSE_TIMER', 'RESET_TIMER', 'FINISH_GAME',
   'ESCAPE_ADVANCE', 'ESCAPE_INVESTIGATE', 'ESCAPE_REVEAL_EVIDENCE', 'ESCAPE_SELECT_PUZZLE', 'ESCAPE_REVEAL_HINT',
-  'ESCAPE_SUBMIT_ANSWER', 'ESCAPE_REVEAL_SOLUTION',
+  'ESCAPE_SUBMIT_ANSWER', 'ESCAPE_REVEAL_SOLUTION', 'ESCAPE_MECH', 'ESCAPE_PHOTO',
 ] as const satisfies readonly GameCommandBody['type'][];
-type MissingCommandType = Exclude<GameCommandBody['type'], (typeof COMMAND_TYPES)[number]>;
+// ENTER_STAGE(단계 사이 로비 개별 입장)는 참가자 본인 기기만 participant-join으로 기록한다 → 운영자 명령에서 제외 (2026-11-06: 운영자 입장 처리·취소 기능 없음)
+type ParticipantOnlyCommandType = 'ENTER_STAGE';
+type MissingCommandType = Exclude<GameCommandBody['type'], (typeof COMMAND_TYPES)[number] | ParticipantOnlyCommandType>;
 // 엔진에 명령이 추가됐는데 위 목록에 없으면 여기서 타입 오류가 난다
 const _allCommandsListed: MissingCommandType extends never ? true : never = true;
 void _allCommandsListed;

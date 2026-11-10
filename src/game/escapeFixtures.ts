@@ -2,7 +2,8 @@
  * Stage 3(사라진 종착역) 테스트 전용 대본. 모든 내용은 가상이며 실제 교회·멤버 정보가 아니다.
  * 12단계 흐름: 이동 → 장애물1 → 챕터1 조사 → 해결 → 이동 → 장애물2 → 챕터2 조사 → 해결 → 이동 → 장애물3 → 챕터3 조사 → 엔딩
  */
-import { DEFAULT_CONFIG, STAGES } from './config';
+import { STAGES } from './config';
+import { TEST_CONFIG } from './testFixtures';
 import type { EscapeScript } from './escapeTypes';
 import { P } from './testFixtures';
 import type { GameContext, Question, StageMeta } from './types';
@@ -74,5 +75,5 @@ const QE: Question[] = [
   { id: 'a2', stageId: 2, kind: 'text', prompt: '문제2', answer: '둘', difficulty: 'normal' },
 ];
 export const ctxEscape: GameContext = {
-  participants: P, questions: QE, stages: ESCAPE_STAGES, config: DEFAULT_CONFIG, escape: TEST_SCRIPT,
+  participants: P, questions: QE, stages: ESCAPE_STAGES, config: TEST_CONFIG, escape: TEST_SCRIPT,
 };

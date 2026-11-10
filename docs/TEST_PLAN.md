@@ -386,7 +386,7 @@ Reveal two crossing entries, hide one: the shared cell keeps its letter, the hid
 
 ### TC-065 — Stage Departure (unit)
 
-`NEXT_QUESTION` never changes the stage; only `START_STAGE` for the next stage does. A repeated `START_STAGE` for the same stage is rejected.
+`NEXT_QUESTION` within a stage never changes the stage. Completing a stage (Stage 1: last crossword entry; Stage 2: last question revealed, then `NEXT_QUESTION`) moves to the inter-stage lobby (`transit`) exactly once; only `START_STAGE` for the next stage changes the stage. A repeated `START_STAGE` for the same stage is rejected. (Revised 2026-11-06; see TC-098–TC-110.)
 
 ### TC-066 — Command Idempotency (unit)
 
@@ -472,3 +472,26 @@ Unit cases are written before implementation (TDD).
 | TC-081 | No failure state (kept) | Unit |
 
 TC-079, TC-080, and TC-082 are merged into TC-088, TC-096, and TC-087/TC-094.
+
+## Inter-stage lobby (added 2026-11-06)
+
+Tests: `src/game/interStage.test.ts`, `src/server/interStageJoin.test.ts`, `src/projector/transitLobby.test.ts`, `src/lobby/lobbySync.test.ts` (scenes), `src/lobby/geometry.test.ts` (scene), `src/join/joinController.test.ts` (inter-stage), plus the updated Stage 1/2 flow tests. Visual: a mock-server browser harness run during development (`lab/transit.cjs`, not in the repository) at 1920 × 1080, 1366 × 768, and phone landscape 844 × 390 and 915 × 412.
+
+| ID | Check | Type |
+|---|---|---|
+| TC-098 | Stage 1 completion moves everyone to the Stage 1 → 2 lobby once; no exit interaction; no question in the public state | Unit |
+| TC-099 | Stage 2 completion moves everyone to the Stage 2 → 3 lobby; entrance label 사라진 종착역 | Unit |
+| TC-100 | Individual entry (`ENTER_STAGE`) changes only that participant; duplicates rejected; the first entrant does not start the next stage | Unit + Server |
+| TC-101 | Only the operator starts the next stage (`START_STAGE` 403 for non-operators; `ENTER_STAGE` rejected from `game-command`) | Server |
+| TC-102 | Participants still in the lobby are brought into the next stage and can be awarded | Unit |
+| TC-103 | Questions, scoring, timers, and `BEGIN_STAGE` rejected in the lobby; Undo still works | Unit |
+| TC-104 | Scores, ranks, characters persist; replay gives the same state; duplicate `commandId` applied once | Unit |
+| TC-105 | Late arrival: first connection in the lobby starts there and becomes a participant on entry; first connection during a stage joins that stage (never a completed stage) | Unit + Server |
+| TC-106 | Reconnection keeps identity, score, and an already entered location | Server |
+| TC-107 | Movement messages are separated by scene; positions of the initial lobby never appear in the inter-stage lobby | Unit |
+| TC-108 | Projector stays on the shared lobby with mixed locations, does not follow the first entrant, switches only on the operator's start; refresh does not replay entries | Visual |
+| TC-109 | Initial lobby and boarding unchanged (existing TC-001–TC-006 and lobby tests) | Unit + Visual |
+| TC-110 | No inter-stage lobby after the final stage; `FINISH_GAME` unchanged | Unit |
+| TC-111 | Logic, sync, and server modules do not depend on lobby artwork (background replaceable) | Unit (`src/lobby/artBoundary.test.ts`) |
+| TC-112 | 20-phone simulation: message rate, delayed/duplicated/out-of-order messages, projector reopen recovery (simulated, not real devices) | Unit (`src/lobby/lobbyLoad.test.ts`) |
+| TC-113 | Late entry request arriving after the next stage started records nothing new | Server |

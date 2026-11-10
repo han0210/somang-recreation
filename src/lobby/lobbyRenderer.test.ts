@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GROUND_Y, WORLD_W } from './geometry';
-import { layoutTags, PHONE_VIEW_H, phoneCameraLeft, phoneView } from './lobbyRenderer';
+import { backingScale, idlePixelSize, layoutTags, PHONE_VIEW_H, phoneCameraLeft, phoneView } from './lobbyRenderer';
 
 describe('휴대폰 카메라', () => {
   it('내 캐릭터를 가운데에 두되 월드 밖은 보이지 않는다', () => {
@@ -48,5 +48,23 @@ describe('이름표 줄 배치', () => {
       const sorted = [...list].sort((a, b) => a.x - b.x);
       for (let i = 1; i < sorted.length; i++) expect(sorted[i]!.x - sorted[i - 1]!.x).toBeGreaterThanOrEqual(46);
     }
+  });
+});
+
+describe('기기 픽셀 해상도 (이중 리샘플링 방지)', () => {
+  it('캔버스 실제 픽셀 = CSS 크기 × devicePixelRatio', () => {
+    expect(backingScale(1920, 1080, 1, 1672, 941)).toEqual({ w: 1920, h: 1081, s: 1920 / 1672 }); // 프로젝터
+    const phone = backingScale(750, 342, 3, 1146, 523); // iPhone 13 가로
+    expect(phone.w).toBe(2250);
+    expect(phone.s).toBeCloseTo(2250 / 1146);
+  });
+  it('화면 크기를 모르면 예전처럼 에셋 해상도', () => {
+    expect(backingScale(0, 0, 2, 1672, 941)).toEqual({ w: 1672, h: 941, s: 1 });
+  });
+  it('Idle PNG 1픽셀 = 정수 기기 픽셀 (가장 가까운 정수, 키우지 않음)', () => {
+    expect(idlePixelSize(2, 1920 / 1672)).toBe(2); // 프로젝터 2.30 → 2
+    expect(idlePixelSize(2, 2250 / 1146)).toBe(4); // iPhone 13 3.93 → 4
+    expect(idlePixelSize(2, 1)).toBe(2);
+    expect(idlePixelSize(0.1, 1)).toBe(1);
   });
 });

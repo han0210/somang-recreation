@@ -13,7 +13,7 @@ const call = (repo: ReturnType<typeof memoryJoinRepo>['repo'], payload: Record<s
   handleParticipantJoin({ payload: { sessionId: SESSION, ...payload }, now: 1 }, repo);
 
 describe('공식 세션 등록 SQL', () => {
-  it('새 세션을 만들고 이전 활성 세션은 비활성화만 한다 (삭제 없음), 초기 공개 상태는 전원 EXP 0·미입장', () => {
+  it('새 세션을 만들고 이전 활성 세션은 비활성화만 한다 (삭제 없음), 초기 공개 상태는 전원 0점·미입장', () => {
     const sql = buildSeedSql(officialContent(), { sessionId: SESSION, title: 'Patience of hope' });
     expect(sql).toContain('update public.game_sessions set is_active = false where is_active;');
     expect(sql).toContain(`insert into public.game_sessions (id, title, is_active) values ('${SESSION}', 'Patience of hope', true);`);
@@ -21,7 +21,7 @@ describe('공식 세션 등록 SQL', () => {
     expect(sql).not.toMatch(/game_events|participant_devices/); // 이전 기록·기기 토큰을 가져오지 않음
     const view = JSON.parse(sql.match(/insert into public\.public_states \(session_id, seq, view\) values \('[^']+', 0, '(.+)'::jsonb\);/)![1]!.replace(/''/g, "'"));
     expect(view.participants).toHaveLength(20);
-    expect(view.participants.every((p: { exp: number; boarded: boolean; level: number }) => p.exp === 0 && !p.boarded && p.level === 1)).toBe(true);
+    expect(view.participants.every((p: { points: number; boarded: boolean }) => p.points === 0 && !p.boarded && !('level' in p) && !('exp' in p))).toBe(true);
     expect(view.answer).toBeNull();
   });
 });

@@ -4,16 +4,18 @@ Game: **Patience of hope** — 소망으로 이어지는 우리의 여정 (offic
 
 Owner decision received 2026-10-30. It supersedes earlier lobby and flow notes where they conflict (bus lobby, manual stage departure, boarding on name confirmation, automatic token resume). Stage 1, Stage 2, and Stage 3 rules are unchanged.
 
+**Update 2026-11-06 — inter-stage lobby (approved):** the stage-to-stage part of this flow ("path opens → automatic train continuation") is replaced by the inter-stage lobby in Section 1.7. The initial lobby and boarding below are unchanged. Sections 2 and 4 are a historical audit and plan (2026-10-30).
+
 ## 1. Approved interaction model
 
-Landscape QR entry → name confirmation → shared horizontal lobby → central 입장하기 portal → operator starts the train → obstacle → mission briefing → operator clicks 게임 시작 → mission resolution → path opens → automatic train continuation.
+Landscape QR entry → name confirmation → shared horizontal lobby → central 입장하기 portal → operator starts the train → obstacle → mission briefing → operator clicks 게임 시작 → mission resolution → path opens (completion animation) → **automatic group transfer to the inter-stage lobby → each participant walks right and enters the next-stage entrance → waiting → operator starts the next briefing → 게임 시작** (Section 1.7).
 
 ### 1.1 Operator policy
 
 - The operator is an observer: no avatar, EXP, or rank.
 - The operator starts the adventure, and starts each stage with 게임 시작 after its mission briefing.
 - The operator selects questions, confirms answers, awards EXP and Undo, and controls Stage 3 investigation and hints.
-- After a stage is cleared, the path opens and the train departs automatically. No manual "Next Stage" or "Depart" button in normal play. Recovery controls stay, separated from normal gameplay.
+- After a stage is cleared, the completion animation plays and everyone is moved automatically into the inter-stage lobby (Section 1.7). The operator then starts the next stage's briefing (「STAGE n 브리핑 시작」) and 게임 시작. The operator has no stage-entry or entry-cancellation control. Recovery controls (manual start of an uncompleted stage) stay, separated from normal gameplay.
 - Portal entries never start Stage 1 by themselves.
 
 ### 1.2 Lobby (MapleStory-style, side view)
@@ -54,6 +56,8 @@ Requirements:
 | IN_LOBBY | Visible and movable in the shared lobby |
 | ENTERED | Activated the portal (server-recorded once) |
 | GAME_IN_PROGRESS | Operator started the adventure |
+| INTER_STAGE_LOBBY | After a stage is completed: in the shared inter-stage lobby, movable (2026-11-06) |
+| ENTERED_NEXT | Entered the right-side next-stage entrance (server-recorded once, `ENTER_STAGE`), waiting for the operator |
 
 Server authority:
 
@@ -64,13 +68,31 @@ Server authority:
 
 ### 1.6 Train world and stages
 
-Every stage follows: train travels → obstacle appears → train stops → mission briefing → operator clicks 게임 시작 → stage interface → objectives resolved → blocked path opens → train continues automatically. Pacing is brisk; no long seal-breaking cinematics. One consistent train design replaces the legacy bus.
+Every stage follows: mission briefing (started by the operator) → operator clicks 게임 시작 → stage interface → objectives resolved → blocked path opens (completion animation) → automatic transfer to the inter-stage lobby (Section 1.7). Stage 1 starts from the initial lobby when the operator starts the train. Pacing is brisk; no long seal-breaking cinematics. One consistent train design replaces the legacy bus.
 
 | Stage | Briefing (exact) | Gameplay | Completion |
 |---|---|---|---|
-| 1 기도의 숲 | `STAGE 1 — 기도의 숲` / `막혀버린 숲길!` / `구원열차가 장애물에 막혀 멈췄습니다.` `9개의 낱말퀴즈를 모두 완성해 길을 열어주세요!` | Approved crossword: numbered positions, one syllable per cell, participants on both sides, oral answers confirmed by the operator, EXP + Undo, no answers before reveal | All 9 entries → close board → forest scene → path opens → auto-continue |
-| 2 기억의 도서관 | `STAGE 2 — 기억의 도서관` / `잠겨버린 기억의 문` / `구원열차가 거대한 도서관의 닫힌 문 앞에 멈췄습니다.` `소망부의 추억이 담긴 퀴즈를 풀어 기억의 문을 열어주세요!` | Frontal library quiz board with four large choices, participants on both sides with names, levels, EXP; no audience rows, carpets, or clutter | All configured questions → gate scene → gate opens → auto-continue |
+| 1 기도의 숲 | `STAGE 1 — 기도의 숲` / `막혀버린 숲길!` / `구원열차가 장애물에 막혀 멈췄습니다.` `9개의 낱말퀴즈를 모두 완성해 길을 열어주세요!` | Approved crossword: numbered positions, one syllable per cell, participants on both sides, oral answers confirmed by the operator, EXP + Undo, no answers before reveal | All 9 entries → close board → forest scene → path opens → completion animation → inter-stage lobby (1.7) |
+| 2 기억의 도서관 | `STAGE 2 — 기억의 도서관` / `잠겨버린 기억의 문` / `구원열차가 거대한 도서관의 닫힌 문 앞에 멈췄습니다.` `소망부의 추억이 담긴 퀴즈를 풀어 기억의 문을 열어주세요!` | Frontal library quiz board with four large choices, participants on both sides with names, levels, EXP; no audience rows, carpets, or clutter | All configured questions → gate scene → gate opens → completion animation → inter-stage lobby (1.7) |
 | 3 사라진 종착역 | Briefing after the first obstacle, then 게임 시작 | Existing cooperative escape room: three chapters, persistent clues, operator-controlled investigation and hints, no EXP, no elimination | Each obstacle resolved → train advances automatically; final → arrival, ending with participants, final rankings and prize drawing |
+
+
+### 1.7 Inter-stage lobby (✅ approved 2026-11-06)
+
+Flow: stage completed → completion animation (about 6.5 s) → automatic group transfer to the inter-stage lobby → individual movement → right-side next-stage entrance → individual waiting → operator-controlled briefing → operator-controlled gameplay start.
+
+- Exists between Stage 1 → 2 and Stage 2 → 3. No exit portal in the completed stage, no exit interaction in the lobby.
+- Provisional background: the station artwork of the initial lobby is temporarily reused (final background pending); the portal is moved to the right (game x = 790) and its sign shows the next stage's approved name, with a 「STAGE n 입구」 banner. No new artwork.
+- Phones: the same ◀ ▶ hold controls; characters start on the left/centre by seat; 입장하기 is enabled near the right entrance. After entering: a waiting panel until the operator starts.
+- Server: `participant-join` `enter` records `ENTER_STAGE` (own participant only, once, proximity to the right entrance). It never changes the shared phase.
+- Operator: a status panel (entered / still in lobby / not joined) and 「STAGE n 브리핑 시작」 (`START_STAGE`), then 게임 시작 (`BEGIN_STAGE`). Starting does not wait for everyone; remaining participants join the stage and keep score eligibility.
+- Projector: the shared lobby with the entrance, entry animations, and 「STAGE n 입장 x / y」. It never follows the first entrant and switches only when the operator starts the briefing.
+- Movement messages carry a scene key (`initial`, `transit-<stage>`) so positions of different lobbies never mix (Section 3).
+- Late arrival and reconnection: `RULES.md` Section 4 (2026-11-06).
+
+**Provisional artwork (2026-11-06 review):** the current background is a TEMPORARY reuse of the station lobby artwork. The final inter-stage background is not decided: it will reuse suitable approved stage background artwork or come from separately provided Codex assets. Replacing it changes only the rendering layers (`src/lobby/lobbyRenderer.ts`, `src/lobby/assets/`), not movement, entrance positions (`src/lobby/geometry.ts`), entry checks, or game state (guarded by `src/lobby/artBoundary.test.ts`).
+
+**Realtime review (2026-11-06):** positions are cosmetic and relayed by the projector page (Section 3). If the projector page is closed, phones still move locally and entries still work (server-authoritative); other characters on phones stop updating. After reopening, positions return within one heartbeat (≤ 3 s) and entries are not replayed. Simulated load for 20 phones: about 27 messages/s inbound with normal movement, up to about 119 messages/s if everyone taps continuously (above the Free plan's 100/s), plus about 20/s for snapshots.
 
 ## 2. Audit of the current implementation (2026-10-30, commit `15bb1ad`)
 

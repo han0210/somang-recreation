@@ -183,7 +183,7 @@ describe('포털 입장 (enter)', () => {
     const deviceToken = await identify(repo);
     await call(repo, { action: 'enter', deviceToken, x: PORTAL_X });
     expect(views[0]!.phase).toBe('lobby');
-    expect(views[0]!.participants.every((p) => p.exp === 0)).toBe(true);
+    expect(views[0]!.participants.every((p) => p.points === 0)).toBe(true);
   });
 });
 

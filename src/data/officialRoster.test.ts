@@ -38,7 +38,7 @@ describe('공식 명단', () => {
   it('초기 상태: 모두 EXP 0, 레벨 1, 미입장, 지급 기록 없음', () => {
     const view = toPublicView(createInitialState(), officialContent());
     expect(view.participants).toHaveLength(20);
-    expect(view.participants.every((p) => p.exp === 0 && p.level === 1 && !p.boarded)).toBe(true);
+    expect(view.participants.every((p) => p.points === 0 && !p.boarded && !('level' in p))).toBe(true);
     expect(createInitialState().grants).toEqual([]);
   });
   it('공식 명단과 다르면 검증 실패 (누락·추가·오타·데모 이름·구분 오류)', () => {
@@ -54,9 +54,11 @@ describe('공식 명단', () => {
     const engine = createGameEngine(officialContent());
     expect(engine.dispatch({ type: 'BOARD', participantId: 'b01' }).ok).toBe(true);
     expect(engine.dispatch({ type: 'START_GAME' }).ok).toBe(true);
-    const q = engine.state.currentQuestionId ?? officialContent().questions.find((x) => x.stageId === 1)!.id;
-    if (!engine.state.currentQuestionId) expect(engine.dispatch({ type: 'SELECT_QUESTION', questionId: q }).ok).toBe(true);
-    const grant = engine.dispatch({ type: 'GRANT_EXP', participantId: 'b01' });
+    // Stage 1(십자말): 브리핑 → 게임 시작 → 낱말 선택 → 정답 처리(+점수)
+    expect(engine.dispatch({ type: 'BEGIN_STAGE' }).ok).toBe(true);
+    const q = officialContent().questions.find((x) => x.stageId === 1)!.id;
+    expect(engine.dispatch({ type: 'SELECT_QUESTION', questionId: q }).ok).toBe(true);
+    const grant = engine.dispatch({ type: 'SOLVE_CLUE', questionId: q, participantId: 'b01' });
     expect(grant.ok).toBe(true);
     expect(engine.state.exp.b01).toBeGreaterThan(0);
     expect(engine.state.exp.s01 ?? 0).toBe(0);

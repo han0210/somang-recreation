@@ -27,20 +27,27 @@ export interface MoveMessage {
   x: number;
   d: Dir;
   ts: number;
+  /** 장면 키 (LobbyScene.key). 없으면 처음 로비('initial') — 예전 휴대폰과 호환 */
+  s?: string;
 }
 export interface LeaveMessage {
   p: string;
 }
-/** 허브 → 휴대폰: [참가자 ID, 위치, 방향] 목록 */
+/** 허브 → 휴대폰: [참가자 ID, 위치, 방향, 장면 키] 목록 */
 export interface SnapshotMessage {
-  ps: Array<[string, number, Dir]>;
+  ps: Array<[string, number, Dir] | [string, number, Dir, string]>;
 }
 
 export interface LobbyPosition {
   id: string;
   x: number;
   dir: Dir;
+  /** 장면 키 (처음 로비 'initial', 단계 사이 로비 'transit-<다음 스테이지>') */
+  scene: string;
 }
+
+export const DEFAULT_SCENE = 'initial';
+const sceneOf = (v: unknown): string | null => (v === undefined ? DEFAULT_SCENE : typeof v === 'string' && v.length > 0 && v.length <= 32 ? v : null);
 
 /** 멈춰 있을 때도 "아직 접속 중"을 알리는 간격 */
 export const HEARTBEAT_MS = 3000;
@@ -65,7 +72,7 @@ const round1 = (x: number) => Math.round(x * 10) / 10;
  * @param send 허브로 보내는 함수 (실패해도 다음 하트비트가 다시 알린다)
  * @param now 시계 (테스트에서 바꿔 끼움)
  */
-export function createLobbyPlayer(opts: { pid: string; startX: number; send: (m: MoveMessage) => void; now?: () => number }) {
+export function createLobbyPlayer(opts: { pid: string; startX: number; send: (m: MoveMessage) => void; now?: () => number; scene?: string }) {
   const now = opts.now ?? (() => Date.now());
   let motion: Motion = { x: clampX(opts.startX), dir: 0, at: now() };
   const held: Dir[] = []; // 누르고 있는 방향 (나중에 누른 것이 우선)
@@ -80,7 +87,7 @@ export function createLobbyPlayer(opts: { pid: string; startX: number; send: (m:
     lastSent = t;
     pending = false;
     lastTs = Math.max(lastTs + 1, t); // 같은 밀리초에 두 번 보내도 순서가 유지되도록
-    opts.send({ p: opts.pid, x: round1(positionAt(motion, t)), d: motion.dir, ts: lastTs });
+    opts.send({ p: opts.pid, x: round1(positionAt(motion, t)), d: motion.dir, ts: lastTs, ...(opts.scene && opts.scene !== DEFAULT_SCENE ? { s: opts.scene } : {}) });
   }
   /** 상태가 바뀌었음: 최소 간격이 지났으면 바로, 아니면 tick에서 보낸다 */
   function changed(): void {
@@ -97,6 +104,7 @@ export function createLobbyPlayer(opts: { pid: string; startX: number; send: (m:
 
   return {
     pid: opts.pid,
+    scene: opts.scene ?? DEFAULT_SCENE,
     x: () => positionAt(motion, now()),
     dir: () => motion.dir,
     press(dir: -1 | 1) {
@@ -129,26 +137,29 @@ export type LobbyPlayer = ReturnType<typeof createLobbyPlayer>;
 
 /** 공개 화면 허브: 휴대폰 메시지를 모아 현재 위치를 계산하고 스냅샷을 만든다 */
 export function createLobbyHub() {
-  const players = new Map<string, Motion & { ts: number; seen: number }>();
+  const players = new Map<string, Motion & { ts: number; seen: number; scene: string }>();
   const alive = (now: number) => {
     for (const [id, p] of players) if (now - p.seen > STALE_MS) players.delete(id);
     return [...players.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   };
   return {
     receive(m: MoveMessage, now: number) {
-      if (!m || !isId(m.p) || !isNum(m.x) || !isDir(m.d) || !isNum(m.ts)) return;
+      const scene = m ? sceneOf(m.s) : null;
+      if (!m || !isId(m.p) || !isNum(m.x) || !isDir(m.d) || !isNum(m.ts) || scene === null) return;
       const prev = players.get(m.p);
       if (prev && m.ts <= prev.ts) return; // 늦게 도착한 옛 메시지
-      players.set(m.p, { x: clampX(m.x), dir: m.d, at: now, ts: m.ts, seen: now });
+      players.set(m.p, { x: clampX(m.x), dir: m.d, at: now, ts: m.ts, seen: now, scene });
     },
     leave(m: LeaveMessage) {
       if (m && isId(m.p)) players.delete(m.p);
     },
-    players(now: number): LobbyPosition[] {
-      return alive(now).map(([id, p]) => ({ id, x: positionAt(p, now), dir: p.dir }));
+    /** @param scene 주면 그 장면의 사람만 (화면은 지금 보여 주는 장면만 그린다) */
+    players(now: number, scene?: string): LobbyPosition[] {
+      return alive(now).filter(([, p]) => scene === undefined || p.scene === scene)
+        .map(([id, p]) => ({ id, x: positionAt(p, now), dir: p.dir, scene: p.scene }));
     },
     snapshot(now: number): SnapshotMessage {
-      return { ps: alive(now).map(([id, p]) => [id, round1(positionAt(p, now)), p.dir]) };
+      return { ps: alive(now).map(([id, p]) => (p.scene === DEFAULT_SCENE ? [id, round1(positionAt(p, now)), p.dir] : [id, round1(positionAt(p, now)), p.dir, p.scene])) };
     },
   };
 }
@@ -156,21 +167,24 @@ export type LobbyHub = ReturnType<typeof createLobbyHub>;
 
 /** 휴대폰에서 다른 참가자 보기: 허브 스냅샷을 이어서 움직인다 (내 캐릭터는 로컬로 그리므로 제외) */
 export function createLobbyMirror(selfId: string) {
-  let motions = new Map<string, Motion>();
+  let motions = new Map<string, Motion & { scene: string }>();
   return {
     apply(snap: SnapshotMessage, now: number) {
       if (!snap || !Array.isArray(snap.ps)) return;
-      const next = new Map<string, Motion>();
+      const next = new Map<string, Motion & { scene: string }>();
       for (const row of snap.ps) {
         if (!Array.isArray(row)) return;
-        const [id, x, d] = row;
-        if (!isId(id) || !isNum(x) || !isDir(d)) return;
-        if (id !== selfId) next.set(id, { x: clampX(x), dir: d, at: now });
+        const [id, x, d, s] = row;
+        const scene = sceneOf(s);
+        if (!isId(id) || !isNum(x) || !isDir(d) || scene === null) return;
+        if (id !== selfId) next.set(id, { x: clampX(x), dir: d, at: now, scene });
       }
       motions = next;
     },
-    players(now: number): LobbyPosition[] {
-      return [...motions.entries()].map(([id, m]) => ({ id, x: positionAt(m, now), dir: m.dir }));
+    /** @param scene 주면 그 장면의 사람만 (내가 있는 장면) */
+    players(now: number, scene?: string): LobbyPosition[] {
+      return [...motions.entries()].filter(([, m]) => scene === undefined || m.scene === scene)
+        .map(([id, m]) => ({ id, x: positionAt(m, now), dir: m.dir, scene: m.scene }));
     },
   };
 }

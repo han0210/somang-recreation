@@ -1,3 +1,4 @@
+import { legacyLevel } from '../game/level';
 /**
  * 구원열차(열차) 데모 씬 (기존 게임 BusScene과 별도).
  * - 기관차 1량 + 객차 N량(5명씩), 오른쪽으로 달리는 횡스크롤
@@ -296,13 +297,13 @@ export class SceneTrain extends Phaser.Scene {
   private syncSeat(p: PublicParticipant, before: PublicParticipant | undefined): void {
     const s = this.seats.get(p.id);
     if (!s) return;
-    const key = `lv-${p.level}`;
-    if (!this.textures.exists(key)) this.textures.addCanvas(key, drawLevelBadge(p.level).toCanvas());
+    const key = `lv-${legacyLevel(p.points)}`;
+    if (!this.textures.exists(key)) this.textures.addCanvas(key, drawLevelBadge(legacyLevel(p.points)).toCanvas());
     s.badge.setTexture(key);
     s.label.setColor(p.correctThisQuestion ? '#ffffff' : '#ffe9a8');
     if (!before) { s.sprite.setVisible(p.boarded); return; }
-    const delta = p.exp - before.exp;
-    if (delta > 0 && p.boarded) this.gainEffect(p.id, s, delta, p.level > before.level ? p.level : null);
+    const delta = p.points - before.points;
+    if (delta > 0 && p.boarded) this.gainEffect(p.id, s, delta, legacyLevel(p.points) > legacyLevel(before.points) ? legacyLevel(p.points) : null);
   }
 
   /** 연결기 유격 때문에 기관차 → 1호차 → 2호차 … 순서로 덜컹 */

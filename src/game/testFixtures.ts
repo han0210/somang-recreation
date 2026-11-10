@@ -1,5 +1,8 @@
 import { DEFAULT_CONFIG, STAGES } from './config';
-import type { GameContext, Participant, Question, StageMeta } from './types';
+import type { GameConfig, GameContext, Participant, Question, StageMeta } from './types';
+
+/** 테스트용 점수 표 (난이도별 다른 점수: 엔진의 난이도 계산 경로를 계속 검증). 게임 기본값은 모두 100 */
+export const TEST_CONFIG: GameConfig = { ...DEFAULT_CONFIG, expByDifficulty: { easy: 50, normal: 75, hard: 100 } };
 
 /** 테스트 전용 최소 데이터 (실존 인물 아님) */
 const avatar = { skin: 0, hairStyle: 'short', hairColor: 0, glasses: 'none', shirt: 0 } as const;
@@ -17,7 +20,7 @@ export const Q: Question[] = [
   { id: 'q4', stageId: 3, kind: 'text', prompt: '보스 문제2', answer: 'B', difficulty: 'hard' },
 ];
 
-export const ctx: GameContext = { participants: P, questions: Q, stages: STAGES, config: DEFAULT_CONFIG };
+export const ctx: GameContext = { participants: P, questions: Q, stages: STAGES, config: TEST_CONFIG };
 
 /**
  * 선택형(크로스워드식) 스테이지 테스트용 데이터.
@@ -34,4 +37,4 @@ export const QS: Question[] = [
   { id: 's3a', stageId: 3, kind: 'text', prompt: '마지막 문제', answer: 'X', difficulty: 'hard' },
 ];
 
-export const ctxSelect: GameContext = { participants: P, questions: QS, stages: SELECT_STAGES, config: DEFAULT_CONFIG };
+export const ctxSelect: GameContext = { participants: P, questions: QS, stages: SELECT_STAGES, config: TEST_CONFIG };

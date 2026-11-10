@@ -14,14 +14,18 @@
  * - select 스테이지(크로스워드): SELECT_QUESTION으로 문제를 고르고, NEXT_QUESTION은 보드로 복귀
  * - 스테이지 사이 이동은 START_STAGE만 가능 (D1: 열차 출발은 스테이지 사이에서만)
  * - escape 스테이지(Stage 3): ESCAPE_* 명령은 escape.ts가 검증·적용하고, 개인 EXP 지급은 거부한다
+ * - crossword 스테이지(Stage 1 십자말): 브리핑 → BEGIN_STAGE(게임 시작) → SELECT_QUESTION으로 낱말 선택 →
+ *   SOLVE_CLUE(정답 처리 +점수 또는 점수 없이 공개). 마지막 낱말을 푸는 SOLVE_CLUE 이벤트 하나에
+ *   완료가 함께 기록되고 모두 단계 사이 로비(transit)로 이동하므로 완료·전환은 정확히 한 번만 일어난다 (다음 스테이지는 운영자 START_STAGE).
  */
 import { applyEscapeEvent, createEscapeState, validateEscapeCommand } from './escape';
 import type { EscapeCommand } from './escapeTypes';
 import { maxNameHints } from './mask';
+import { isLibraryStage } from './stage2';
 import { isValidTimerDuration, timerView } from './timer';
 import type {
   CommandResult, GameCommand, GameCommandBody, GameContext, GameEvent, GameEventBody, GameState,
-  Question, QuestionId, StageId, StageMode,
+  Question, QuestionId, StageEntry, StageId, StageMode,
 } from './types';
 
 export function createInitialState(): GameState {
@@ -36,9 +40,28 @@ export function createInitialState(): GameState {
     grants: [],
     timer: null,
     escape: null,
+    stagePhase: null,
+    clearedStageIds: [],
+    transitTo: null,
+    transitEntered: {},
     commandIds: {},
     lastSeq: 0,
   };
+}
+
+/** 문제를 골라 진행하는 스테이지(크로스워드 포함): NEXT_QUESTION은 보드로 돌아간다 */
+export function isBoardMode(mode: StageMode): boolean {
+  return mode === 'select' || mode === 'crossword';
+}
+
+/** 정답 1건의 지급 점수(EXP): 문제에 고정 점수가 있으면 그 값, 없으면 난이도별 값 */
+export function awardFor(ctx: GameContext, question: Question): number {
+  return question.points ?? ctx.config.expByDifficulty[question.difficulty];
+}
+
+/** 이 문제에서 점수를 받을 수 없는 참가자인가 (연관 회원 본인) */
+export function isIneligible(question: Question, participantId: string): boolean {
+  return question.ineligibleParticipantIds?.includes(participantId) ?? false;
 }
 
 /** 문제별 최대 힌트 수. 이름 문제는 마스킹 규칙에서, 그 외는 hints 배열 길이 */
@@ -81,12 +104,26 @@ function entryQuestionId(ctx: GameContext, stageId: StageId): QuestionId | null 
   return stageQuestions(ctx, stageId)[0]?.id ?? null;
 }
 
+/** 스테이지 진입 정보: 첫 문제, Stage 3 상태 생성 여부, 미션 브리핑 여부 */
+function stageEntry(ctx: GameContext, stageId: StageId): StageEntry {
+  const meta = ctx.stages.find((s) => s.id === stageId);
+  return {
+    stageId,
+    toQuestionId: entryQuestionId(ctx, stageId),
+    ...escapeFlag(ctx, stageId),
+    ...(meta?.briefing ? { briefing: true as const } : {}),
+  };
+}
+
 /** commandId 형식 검사: 1~100자의 공백이 아닌 문자열 */
 function isValidCommandId(id: unknown): boolean {
   return typeof id === 'string' && id.trim().length > 0 && id.length <= 100;
 }
 
 type Validation = { ok: true; body: GameEventBody } | { ok: false; error: string };
+
+/** 단계 사이 로비(transit)에서 받는 명령: 개별 입장, 다음 스테이지 브리핑 시작, 점수·입장 정정, 게임 종료 */
+const TRANSIT_ALLOWED: ReadonlySet<GameCommandBody['type']> = new Set(['ENTER_STAGE', 'START_STAGE', 'REVOKE_GRANT', 'ADJUST_EXP', 'BOARD', 'UNBOARD', 'FINISH_GAME']);
 
 /**
  * 명령이 현재 상태에서 유효한지 검사하고, 기록할 이벤트 본문을 만든다.
@@ -101,7 +138,16 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
   const playing = state.phase === 'playing';
   const question = currentQuestion(state, ctx);
   const timer = timerView(state.timer, ctx.config.timerDefaultMs, now);
-  const inEscape = state.stageId !== null && stageModeOf(ctx, state.stageId) === 'escape';
+  const mode = state.stageId !== null ? stageModeOf(ctx, state.stageId) : null;
+  const inEscape = mode === 'escape';
+  const inBriefing = playing && state.stagePhase === 'briefing';
+  const briefingError = '미션 브리핑 중입니다. 먼저 「게임 시작」을 눌러 주세요.';
+  // 단계 사이 로비: 참가자 개별 입장과 운영자의 다음 스테이지 브리핑 시작만 진행 명령으로 받는다.
+  // 점수 정정(Undo·조정)과 입장 정정(BOARD·UNBOARD), 게임 종료는 그대로 허용한다.
+  const inTransit = playing && state.stagePhase === 'transit';
+  if (inTransit && !TRANSIT_ALLOWED.has(cmd.type)) {
+    return fail('단계 사이 로비입니다. 참가자가 입구로 들어오는 동안 기다렸다가 다음 스테이지 브리핑을 시작해 주세요.');
+  }
 
   switch (cmd.type) {
     case 'BOARD':
@@ -116,18 +162,31 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
       if (state.phase !== 'lobby') return fail('이미 시작된 게임입니다.');
       const stageId = nextStageId(ctx, null);
       if (stageId === null) return fail('등록된 문제가 없습니다.');
-      return { ok: true, body: { type: cmd.type, stageId, toQuestionId: entryQuestionId(ctx, stageId), ...escapeFlag(ctx, stageId) } };
+      const { stageId: _sid, ...entry } = stageEntry(ctx, stageId);
+      return { ok: true, body: { type: cmd.type, stageId, ...entry } };
     }
     case 'START_STAGE': {
       if (!playing) return fail('진행 중인 게임이 아닙니다.');
-      const expected = nextStageId(ctx, state.stageId);
+      // 단계 사이 로비에서는 그 로비의 목적지만 (평소 경로). 진행 중에는 복구용 수동 출발
+      const expected = inTransit ? state.transitTo : nextStageId(ctx, state.stageId);
       if (expected === null) return fail('다음 스테이지가 없습니다. 게임 종료를 눌러 주세요.');
       if (cmd.stageId !== expected) return fail(`다음 스테이지는 STAGE ${expected}입니다.`);
-      return { ok: true, body: { type: cmd.type, stageId: expected, toQuestionId: entryQuestionId(ctx, expected), ...escapeFlag(ctx, expected) } };
+      const { stageId: _sid, ...entry } = stageEntry(ctx, expected);
+      return { ok: true, body: { type: cmd.type, stageId: expected, ...entry } };
     }
+    case 'ENTER_STAGE': {
+      if (!inTransit || state.transitTo === null) return fail('단계 사이 로비가 아닙니다.');
+      if (!exists(cmd.participantId)) return fail('등록되지 않은 참가자입니다.');
+      if (state.transitEntered[cmd.participantId]) return fail('이미 다음 스테이지 입구로 들어간 참가자입니다.');
+      return { ok: true, body: { type: cmd.type, participantId: cmd.participantId, stageId: state.transitTo } };
+    }
+    case 'BEGIN_STAGE':
+      if (!inBriefing) return fail('브리핑 중인 스테이지가 없습니다.');
+      return { ok: true, body: { type: cmd.type } };
     case 'SELECT_QUESTION': {
       if (!playing || state.stageId === null) return fail('진행 중인 게임이 아닙니다.');
-      if (stageModeOf(ctx, state.stageId) !== 'select') return fail('이 스테이지는 문제를 순서대로 진행합니다.');
+      if (!isBoardMode(stageModeOf(ctx, state.stageId))) return fail('이 스테이지는 문제를 순서대로 진행합니다.');
+      if (inBriefing) return fail(briefingError);
       const target = ctx.questions.find((q) => q.id === cmd.questionId);
       if (!target) return fail('없는 문제입니다.');
       if (target.stageId !== state.stageId) return fail('현재 스테이지의 문제가 아닙니다.');
@@ -136,14 +195,42 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
     }
     case 'REVEAL_HINT':
       if (!playing || !question) return fail('진행 중인 문제가 없습니다.');
+      if (mode === 'crossword') return fail('Stage 1에는 디지털 힌트가 없습니다 (연관 회원이 구두로 힌트를 줍니다).');
       if (state.hintsRevealed >= maxHintsFor(question)) return fail('더 공개할 힌트가 없습니다.');
       return { ok: true, body: { type: cmd.type } };
     case 'REVEAL_ANSWER':
       if (!playing || !question) return fail('진행 중인 문제가 없습니다.');
+      if (mode === 'crossword') return fail('십자말은 「정답 처리」 또는 「정답만 공개」를 사용해 주세요.');
       if (isAnswerRevealed(state)) return fail('이미 정답을 공개했습니다.');
       return { ok: true, body: { type: cmd.type } };
+    case 'SOLVE_CLUE': {
+      if (!playing || state.stageId === null || mode !== 'crossword') return fail('십자말 스테이지가 아닙니다.');
+      if (inBriefing) return fail(briefingError);
+      if (state.stagePhase !== 'playing') return fail('이미 완료된 스테이지입니다.');
+      const target = ctx.questions.find((q) => q.id === cmd.questionId);
+      if (!target || target.stageId !== state.stageId || target.kind !== 'crossword') return fail('현재 십자말의 낱말이 아닙니다.');
+      if (state.currentQuestionId !== target.id) return fail('선택한 낱말만 정답 처리할 수 있습니다. 화면에서 낱말을 다시 선택해 주세요.');
+      if (state.revealedQuestionIds.includes(target.id)) return fail('이미 풀린 낱말입니다.');
+      let amount = 0;
+      if (cmd.participantId !== null) {
+        if (typeof cmd.participantId !== 'string' || !exists(cmd.participantId)) return fail('등록되지 않은 참가자입니다.');
+        if (!state.boarded[cmd.participantId]) return fail('입장하지 않은 참가자입니다.');
+        if (isIneligible(target, cmd.participantId)) return fail('연관 회원 본인은 이 낱말의 점수를 받을 수 없습니다 (구두 힌트만 가능).');
+        if (state.grants.some((g) => !g.revoked && g.questionId === target.id)) return fail('이 낱말은 이미 점수를 받은 사람이 있습니다.');
+        amount = awardFor(ctx, target);
+      }
+      const remaining = stageQuestions(ctx, state.stageId)
+        .filter((q) => q.id !== target.id && !state.revealedQuestionIds.includes(q.id));
+      const body: GameEventBody = { type: cmd.type, questionId: target.id, participantId: cmd.participantId, amount };
+      if (remaining.length === 0) {
+        const next = nextStageId(ctx, state.stageId);
+        body.clears = { stageId: state.stageId, next: next === null ? null : stageEntry(ctx, next) };
+      }
+      return { ok: true, body };
+    }
     case 'HIDE_ANSWER': {
       if (!playing) return fail('진행 중인 게임이 아닙니다.');
+      if (state.stagePhase === 'cleared') return fail('완료된 스테이지는 되돌릴 수 없습니다.');
       if (!state.revealedQuestionIds.includes(cmd.questionId)) return fail('공개되지 않은 문제입니다.');
       const target = ctx.questions.find((q) => q.id === cmd.questionId);
       if (!target || target.stageId !== state.stageId) return fail('현재 스테이지의 문제만 되돌릴 수 있습니다.');
@@ -152,12 +239,19 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
     case 'GRANT_EXP': {
       if (inEscape) return fail('Stage 3는 협동 스테이지라 개인 EXP를 지급하지 않습니다.');
       if (!playing || !question) return fail('진행 중인 문제가 없습니다.');
+      if (inBriefing) return fail(briefingError);
       if (!state.boarded[cmd.participantId]) return fail('탑승하지 않은 참가자입니다.');
+      if (isIneligible(question, cmd.participantId)) return fail('연관 회원 본인은 이 문제의 점수를 받을 수 없습니다 (구두 힌트만 가능).');
+      if (question.kind === 'crossword') {
+        // 십자말: 낱말당 정답자 한 명. 보통은 SOLVE_CLUE로 처리하고, 점수 없이 공개한 낱말에 나중에 지급할 때만 쓴다
+        if (!state.revealedQuestionIds.includes(question.id)) return fail('십자말은 「정답 처리」로 점수를 주세요.');
+        if (state.grants.some((g) => !g.revoked && g.questionId === question.id)) return fail('이 낱말은 이미 점수를 받은 사람이 있습니다.');
+      }
       const duplicated = state.grants.some(
         (g) => !g.revoked && g.questionId === question.id && g.participantId === cmd.participantId,
       );
       if (duplicated) return fail('이 문제에서 이미 EXP를 받은 참가자입니다.');
-      const amount = ctx.config.expByDifficulty[question.difficulty];
+      const amount = awardFor(ctx, question);
       return { ok: true, body: { type: cmd.type, participantId: cmd.participantId, questionId: question.id, amount } };
     }
     case 'REVOKE_GRANT': {
@@ -175,13 +269,24 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
     case 'NEXT_QUESTION': {
       if (!playing || state.stageId === null) return fail('진행 중인 게임이 아닙니다.');
       if (inEscape) return fail('Stage 3에서는 단계 진행 버튼을 사용해 주세요.');
-      if (stageModeOf(ctx, state.stageId) === 'select') {
+      if (inBriefing) return fail(briefingError);
+      if (isBoardMode(stageModeOf(ctx, state.stageId))) {
         if (state.currentQuestionId === null) return fail('선택된 문제가 없습니다.');
         return { ok: true, body: { type: cmd.type, toQuestionId: null } };
       }
+      if (state.stagePhase === 'cleared') return fail('이미 완료된 스테이지입니다.');
       const list = stageQuestions(ctx, state.stageId);
       const next = list[list.findIndex((q) => q.id === state.currentQuestionId) + 1];
-      if (!next) return fail('이 스테이지의 마지막 문제입니다. 다음 스테이지로 출발하거나 게임을 종료해 주세요.');
+      if (!next) {
+        // Stage 2 기억의 도서관: 모든 문제를 마치면(마지막 문제 정답 공개 후) 기억의 문이 열리고 단계 사이 로비로 이동한다 (2026-11-06)
+        const meta = ctx.stages.find((s) => s.id === state.stageId);
+        if (isLibraryStage(meta) && state.stagePhase === 'playing') {
+          if (!isAnswerRevealed(state)) return fail('마지막 문제입니다. 정답을 공개한 뒤 「다음」을 누르면 스테이지가 완료됩니다.');
+          const following = nextStageId(ctx, state.stageId);
+          return { ok: true, body: { type: cmd.type, toQuestionId: null, clears: { stageId: state.stageId, next: following === null ? null : stageEntry(ctx, following) } } };
+        }
+        return fail('이 스테이지의 마지막 문제입니다. 다음 스테이지로 출발하거나 게임을 종료해 주세요.');
+      }
       return { ok: true, body: { type: cmd.type, toQuestionId: next.id } };
     }
     case 'START_TIMER':
@@ -208,7 +313,9 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
     case 'ESCAPE_SELECT_PUZZLE':
     case 'ESCAPE_REVEAL_HINT':
     case 'ESCAPE_SUBMIT_ANSWER':
-    case 'ESCAPE_REVEAL_SOLUTION': {
+    case 'ESCAPE_REVEAL_SOLUTION':
+    case 'ESCAPE_MECH':
+    case 'ESCAPE_PHOTO': {
       if (!playing || !inEscape || !ctx.escape || !state.escape) return fail('Stage 3 진행 중이 아닙니다.');
       const { commandId: _cid, ...escapeCmd } = cmd;
       return validateEscapeCommand(state.escape, escapeCmd as EscapeCommand, ctx.escape);
@@ -234,6 +341,28 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
   const moveTo = (questionId: QuestionId | null) => {
     Object.assign(next, { currentQuestionId: questionId, hintsRevealed: 0, timer: null });
   };
+  /** 스테이지 진입: 첫 문제로, 브리핑이 있으면 브리핑부터. 단계 사이 로비는 끝난다 (남은 사람도 함께 진입) */
+  const enterStage = (entry: StageEntry) => {
+    next.stageId = entry.stageId;
+    moveTo(entry.toQuestionId);
+    next.stagePhase = entry.briefing ? 'briefing' : 'playing';
+    if (entry.escape) next.escape = createEscapeState();
+    next.transitTo = null;
+    next.transitEntered = {};
+  };
+  /**
+   * 스테이지 완료 (한 번만 기록): 다음 스테이지가 있으면 모두 자동으로 단계 사이 로비로 (다음 스테이지는 운영자가 시작),
+   * 없으면 완료 상태로 남는다 (마지막 스테이지 → 기존 게임 종료 흐름).
+   */
+  const clearStage = (clears: { stageId: StageId; next: StageEntry | null }) => {
+    next.clearedStageIds = [...state.clearedStageIds, clears.stageId];
+    moveTo(null);
+    if (clears.next) {
+      next.stagePhase = 'transit';
+      next.transitTo = clears.next.stageId;
+      next.transitEntered = {};
+    } else next.stagePhase = 'cleared';
+  };
 
   switch (event.type) {
     case 'BOARD':
@@ -244,19 +373,40 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
       break;
     case 'START_GAME':
       next.phase = 'playing';
-      next.stageId = event.stageId;
-      moveTo(event.toQuestionId);
-      if (event.escape) next.escape = createEscapeState();
+      enterStage(event);
       break;
     case 'START_STAGE':
-      next.stageId = event.stageId;
-      moveTo(event.toQuestionId);
-      if (event.escape) next.escape = createEscapeState();
+      enterStage(event);
+      break;
+    case 'BEGIN_STAGE':
+      next.stagePhase = 'playing';
+      break;
+    case 'ENTER_STAGE':
+      // 그 사람의 위치만 바뀐다. 처음 로비에 들어오지 않았던 늦은 참가자는 이때 참가자가 된다 (점수 자격 = boarded)
+      next.transitEntered = { ...state.transitEntered, [event.participantId]: true };
+      next.boarded = { ...state.boarded, [event.participantId]: true };
+      break;
+    case 'SOLVE_CLUE':
+      if (!state.revealedQuestionIds.includes(event.questionId)) {
+        next.revealedQuestionIds = [...state.revealedQuestionIds, event.questionId];
+      }
+      if (event.participantId !== null && event.amount > 0) {
+        next.grants = [...state.grants, {
+          id: event.seq, questionId: event.questionId, participantId: event.participantId,
+          amount: event.amount, revoked: false,
+        }];
+        addExp(event.participantId, event.amount);
+      }
+      if (event.clears) clearStage(event.clears); // 숲길 개방 → 완료 연출 → 단계 사이 로비
       break;
     case 'SELECT_QUESTION':
       moveTo(event.questionId);
       break;
     case 'NEXT_QUESTION':
+      if (event.clears) {
+        clearStage(event.clears); // 기억의 문 열림 → 완료 연출 → 단계 사이 로비 (마지막 스테이지면 완료 상태)
+        break;
+      }
       moveTo(event.toQuestionId);
       break;
     case 'REVEAL_HINT':
@@ -309,6 +459,8 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
     case 'ESCAPE_REVEAL_HINT':
     case 'ESCAPE_SUBMIT_ANSWER':
     case 'ESCAPE_REVEAL_SOLUTION':
+    case 'ESCAPE_MECH':
+    case 'ESCAPE_PHOTO':
       if (state.escape) next.escape = applyEscapeEvent(state.escape, event);
       break;
   }
@@ -328,9 +480,12 @@ function toCommand(event: GameEvent): GameCommand {
     case 'START_GAME': return { type: 'START_GAME' };
     case 'START_STAGE': return { type: 'START_STAGE', stageId: event.stageId };
     case 'NEXT_QUESTION': return { type: 'NEXT_QUESTION' };
+    case 'SOLVE_CLUE': return { type: 'SOLVE_CLUE', questionId: event.questionId, participantId: event.participantId };
     case 'START_TIMER': return { type: 'START_TIMER' };
+    case 'ENTER_STAGE': return { type: 'ENTER_STAGE', participantId: event.participantId };
     case 'ESCAPE_INVESTIGATE': return { type: 'ESCAPE_INVESTIGATE', objectId: event.objectId };
     case 'ESCAPE_SUBMIT_ANSWER': return { type: 'ESCAPE_SUBMIT_ANSWER', puzzleId: event.puzzleId, answer: event.answer };
+    case 'ESCAPE_MECH': return { type: 'ESCAPE_MECH', roomId: event.roomId, action: event.action };
     default: return bodyOf(event) as GameCommandBody;
   }
 }

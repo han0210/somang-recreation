@@ -93,7 +93,7 @@ describe('공개 화면 허브', () => {
     const hub = createLobbyHub();
     hub.receive({ p: 'p1', x: 200, d: 0, ts: 20 }, 0);
     hub.receive({ p: 'p1', x: 100, d: 1, ts: 10 }, 0);
-    expect(hub.players(1000)).toEqual([{ id: 'p1', x: 200, dir: 0 }]);
+    expect(hub.players(1000)).toEqual([{ id: 'p1', x: 200, dir: 0, scene: 'initial' }]);
   });
   it('소식이 끊긴 휴대폰은 잠시 후 사라지고, 다시 보내면 돌아온다 (재접속)', () => {
     const hub = createLobbyHub();
@@ -101,7 +101,7 @@ describe('공개 화면 허브', () => {
     expect(hub.players(STALE_MS - 1)).toHaveLength(1);
     expect(hub.players(STALE_MS + 1)).toHaveLength(0);
     hub.receive({ p: 'p1', x: 150, d: 0, ts: 2 }, STALE_MS + 2);
-    expect(hub.players(STALE_MS + 3)).toEqual([{ id: 'p1', x: 150, dir: 0 }]);
+    expect(hub.players(STALE_MS + 3)).toEqual([{ id: 'p1', x: 150, dir: 0, scene: 'initial' }]);
   });
   it('떠남(leave)은 즉시 제거, 잘못된 메시지는 무시', () => {
     const hub = createLobbyHub();
@@ -128,7 +128,7 @@ describe('휴대폰 미러 (다른 참가자 보기)', () => {
   it('스냅샷을 받은 뒤 시간에 따라 이어서 움직이고, 내 캐릭터는 제외', () => {
     const mirror = createLobbyMirror('p1');
     mirror.apply({ ps: [['p1', 50, 0], ['p2', 300, 1]] }, 0);
-    expect(mirror.players(500)).toEqual([{ id: 'p2', x: 300 + WALK_SPEED / 2, dir: 1 }]);
+    expect(mirror.players(500)).toEqual([{ id: 'p2', x: 300 + WALK_SPEED / 2, dir: 1, scene: 'initial' }]);
   });
   it('형식이 틀린 스냅샷은 무시', () => {
     const mirror = createLobbyMirror('p1');
@@ -154,5 +154,35 @@ describe('끝에서 끝까지 (휴대폰 → 허브 → 다른 휴대폰)', () =
     const seen = b.players(a.at() + 1000)[0]!;
     expect(seen.id).toBe('p1');
     expect(seen.x).toBeCloseTo(PORTAL_X - 100 + WALK_SPEED * 1.2, 0);
+  });
+});
+
+describe('장면 구분 (단계 사이 로비, 2026-11-06)', () => {
+  it('휴대폰이 장면 키를 붙여 보내고, 허브·미러는 장면별로 나눠 보여 준다 (처음 로비 위치가 섞이지 않음)', () => {
+    const sent: MoveMessage[] = [];
+    const p = createLobbyPlayer({ pid: 'p1', startX: 100, send: (m) => sent.push(m), now: () => 0, scene: 'transit-2' });
+    p.announce();
+    expect(sent[0]).toMatchObject({ p: 'p1', s: 'transit-2' });
+    const old = createLobbyPlayer({ pid: 'p2', startX: 300, send: (m) => sent.push(m), now: () => 0 });
+    old.announce();
+    expect(sent[1]!.s).toBeUndefined(); // 처음 로비: 예전 형식 그대로
+    const hub = createLobbyHub();
+    for (const m of sent) hub.receive(m, 0);
+    expect(hub.players(0, 'transit-2').map((x) => x.id)).toEqual(['p1']);
+    expect(hub.players(0, 'initial').map((x) => x.id)).toEqual(['p2']);
+    const mirror = createLobbyMirror('p9');
+    mirror.apply(hub.snapshot(0), 0);
+    expect(mirror.players(0, 'transit-2')).toEqual([{ id: 'p1', x: 100, dir: 0, scene: 'transit-2' }]);
+    expect(mirror.players(0, 'initial').map((x) => x.id)).toEqual(['p2']);
+  });
+  it('같은 사람이 장면을 바꾸면 새 장면으로 옮겨 가고, 잘못된 장면 키는 무시', () => {
+    const hub = createLobbyHub();
+    hub.receive({ p: 'p1', x: 480, d: 0, ts: 1 }, 0);
+    hub.receive({ p: 'p1', x: 60, d: 0, ts: 2, s: 'transit-2' }, 10);
+    expect(hub.players(10, 'initial')).toEqual([]);
+    expect(hub.players(10, 'transit-2')[0]).toMatchObject({ id: 'p1', x: 60 });
+    hub.receive({ p: 'p2', x: 60, d: 0, ts: 1, s: 'x'.repeat(40) }, 10);
+    hub.receive({ p: 'p3', x: 60, d: 0, ts: 1, s: 5 as never }, 10);
+    expect(hub.players(10).map((x) => x.id)).toEqual(['p1']);
   });
 });

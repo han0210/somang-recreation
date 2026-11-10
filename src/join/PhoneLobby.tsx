@@ -4,16 +4,19 @@
  * 흐름: 버튼 누름 → createLobbyPlayer(로컬 이동, 즉시 반응) → 방향이 바뀔 때만 공개 화면에 전송
  *       공개 화면의 1초 스냅샷 → createLobbyMirror → 다른 참가자 표시
  * mode='watch'는 입장 후 대기 화면 뒤에 로비를 보여줄 때(내 캐릭터·버튼 없음).
+ * scene: 처음 로비(가운데 포털) 또는 단계 사이 로비(오른쪽 입구, 2026-11-06). 장면이 바뀌면 그 장면의 시작 위치에서 다시 시작하고,
+ * 다른 장면의 위치는 보이지 않는다.
  */
 import { useEffect, useRef, useState } from 'react';
 import type { PublicView } from '../game/publicView';
 import type { JoinParticipant } from '../server/participantJoin';
-import { nearPortal, PORTAL_X, spawnX } from '../lobby/geometry';
+import { INITIAL_SCENE, type LobbyScene, nearPortal, sceneSpawnX } from '../lobby/geometry';
 import { createLobbyRenderer, ENTER_FX_MS, type EnteringActor, type LobbyActor, PHONE_TAG_FONT, phoneCameraLeft, phoneView } from '../lobby/lobbyRenderer';
 import { createLobbyMirror, createLobbyPlayer, type LobbyPlayer } from '../lobby/lobbySync';
 import type { PhoneLobbyLink } from '../lobby/supabaseLobby';
 import type { SnapshotMessage } from '../lobby/lobbySync';
 import { loadLobbyArt } from '../lobby/assets/lobbyArt';
+import { loadEndingArt } from '../lobby/endingArt';
 import { loadFonts } from '../shared/fonts';
 
 export interface LobbyConnector {
@@ -31,9 +34,18 @@ interface Props {
   playerRef: React.MutableRefObject<LobbyPlayer | null>;
   busy?: boolean;
   onEnter?(x: number): void;
+  scene?: LobbyScene;
+  /** 엔딩 광장 단체 사진: 멈춤 (이동 버튼 잠금) */
+  frozen?: boolean;
 }
 
-export function PhoneLobby({ participant, view, connect, mode, enteringSince, playerRef, busy, onEnter }: Props) {
+/** 이 장면에 아직 남아 있는 사람인가 (처음 로비: 포털 입장 전, 단계 사이 로비: 입구 입장 전) */
+export function stillInScene(scene: LobbyScene, p: { boarded: boolean; enteredNext?: boolean }): boolean {
+  if (scene.kind === 'ending') return p.boarded; // 엔딩 광장: 게임 참가자 모두
+  return scene.kind === 'initial' ? !p.boarded : !p.enteredNext;
+}
+
+export function PhoneLobby({ participant, view, connect, mode, enteringSince, playerRef, busy, onEnter, scene = INITIAL_SCENE, frozen = false }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -43,20 +55,24 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
   enteringRef.current = enteringSince;
   const [ready, setReady] = useState(false);
   const readyRef = useRef(false);
+  const sceneRef = useRef(scene);
+  sceneRef.current = scene;
 
-  // 연결·그리기 루프 (참가자가 바뀌지 않는 한 한 번만)
+  // 연결·그리기 루프 (참가자·장면이 바뀌지 않는 한 한 번만)
   useEffect(() => {
     let stopped = false;
     let raf = 0;
     const mirror = createLobbyMirror(participant.id);
     const link = connect({ onSnapshot: (s) => mirror.apply(s, Date.now()) });
-    if (!playerRef.current || playerRef.current.pid !== participant.id) {
+    const sc = sceneRef.current;
+    if (!playerRef.current || playerRef.current.pid !== participant.id || playerRef.current.scene !== sc.key) {
+      // 처음이거나 장면이 바뀜(스테이지 완료 → 단계 사이 로비): 그 장면의 시작 위치에서
       const seat = viewRef.current?.participants.find((p) => p.id === participant.id)?.seat ?? 0;
-      playerRef.current = createLobbyPlayer({ pid: participant.id, startX: spawnX(seat), send: (m) => link.send(m) });
+      playerRef.current = createLobbyPlayer({ pid: participant.id, startX: sceneSpawnX(sc, seat), send: (m) => link.send(m), scene: sc.key });
     } else {
       // 다시 만든 연결로 보내도록 교체 (위치는 유지)
       const prev = playerRef.current;
-      playerRef.current = createLobbyPlayer({ pid: participant.id, startX: prev.x(), send: (m) => link.send(m) });
+      playerRef.current = createLobbyPlayer({ pid: participant.id, startX: prev.x(), send: (m) => link.send(m), scene: sc.key });
     }
     const player = playerRef.current;
     if (modeRef.current === 'play') player.announce();
@@ -71,10 +87,13 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
     window.addEventListener('pagehide', leave);
     window.addEventListener('blur', onBlur);
 
-    void Promise.all([loadFonts(), loadLobbyArt()]).then(([, art]) => {
+    void Promise.all([loadFonts(), loadLobbyArt(), loadEndingArt().catch((err: unknown) => {
+      console.error('[join] 엔딩 광장 그림을 불러오지 못해 겨울 대체 배경을 씁니다', err);
+      return null;
+    })]).then(([, art, endingArt]) => {
       if (stopped || !canvasRef.current) return;
       const canvas = canvasRef.current;
-      const renderer = createLobbyRenderer(canvas, art, { tagFont: PHONE_TAG_FONT });
+      const renderer = createLobbyRenderer(canvas, art, { tagFont: PHONE_TAG_FONT, endingArt });
       const loop = () => {
         if (stopped) return;
         const now = Date.now();
@@ -83,20 +102,20 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
         const playing = modeRef.current === 'play';
         if (playing) player.tick();
         const selfX = player.x();
-        const actors: LobbyActor[] = mirror.players(now)
-          .filter((p) => roster.has(p.id) && !roster.get(p.id)!.boarded)
+        const actors: LobbyActor[] = mirror.players(now, sc.key)
+          .filter((p) => roster.has(p.id) && stillInScene(sc, roster.get(p.id)!))
           .map((p) => ({ ...p, name: roster.get(p.id)!.name, avatar: roster.get(p.id)!.avatar }));
         const since = enteringRef.current;
         const entering: EnteringActor[] = [];
         if (playing) actors.push({ id: participant.id, name: participant.name, avatar: participant.avatar, x: selfX, dir: player.dir(), self: true });
         else if (since && now - since < ENTER_FX_MS) entering.push({ id: participant.id, name: participant.name, avatar: participant.avatar, fromX: selfX, startedAt: since });
 
-        const near = playing && nearPortal(selfX);
+        const near = playing && nearPortal(selfX, undefined, sc.portalX);
         if (near !== readyRef.current) { readyRef.current = near; setReady(near); }
         const rect = canvas.getBoundingClientRect();
         const { viewW, viewH, top } = phoneView(rect.width, rect.height);
-        const focusX = playing || since ? selfX : PORTAL_X;
-        renderer.draw({ now, actors, entering, portalReady: near }, { left: phoneCameraLeft(focusX, viewW), top, viewW, viewH });
+        const focusX = playing || since ? selfX : sc.portalX;
+        renderer.draw({ now, actors, entering, portalReady: near, scene: sc }, { left: phoneCameraLeft(focusX, viewW), top, viewW, viewH });
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
@@ -112,7 +131,7 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
     };
     // connect는 세션 동안 바뀌지 않는다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [participant.id]);
+  }, [participant.id, scene.key]);
 
   // 모드 전환: 입장하면 멈추고 로비에서 빠짐, 다시 로비로 오면 위치 알림
   useEffect(() => {
@@ -122,13 +141,18 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
     else player.stopAll();
   }, [mode, playerRef]);
 
+  // 단체 사진 멈춤: 바로 정지 (멈춘 위치를 한 번 알림)
+  useEffect(() => {
+    if (frozen) playerRef.current?.stopAll();
+  }, [frozen, playerRef]);
+
   // 개발·데스크톱 확인용 키보드 조작 (← → 이동, Enter·Space 입장)
   useEffect(() => {
     if (mode !== 'play') return;
     const key = (e: KeyboardEvent, down: boolean) => {
       const player = playerRef.current;
       if (!player) return;
-      const dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+      const dir = frozen ? 0 : e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
       if (dir) { e.preventDefault(); if (down) player.press(dir); else player.release(dir); }
       if (down && (e.key === 'Enter' || e.key === ' ') && readyRef.current && !busy) onEnter?.(player.x());
     };
@@ -137,25 +161,25 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
-  }, [mode, busy, onEnter, playerRef]);
+  }, [mode, busy, onEnter, playerRef, frozen]);
 
   return (
     <div className="lobby-stage">
       <canvas ref={canvasRef} className="lobby-canvas" />
       {mode === 'play' && (
         <>
-          <div className="lobby-pad" aria-label="이동">
-            <HoldButton label="왼쪽으로" glyph="◀" onPress={() => playerRef.current?.press(-1)} onRelease={() => playerRef.current?.release(-1)} />
-            <HoldButton label="오른쪽으로" glyph="▶" onPress={() => playerRef.current?.press(1)} onRelease={() => playerRef.current?.release(1)} />
+          <div className={`lobby-pad${frozen ? ' is-frozen' : ''}`} aria-label="이동">
+            <HoldButton label="왼쪽으로" glyph="◀" onPress={() => { if (!frozen) playerRef.current?.press(-1); }} onRelease={() => playerRef.current?.release(-1)} />
+            <HoldButton label="오른쪽으로" glyph="▶" onPress={() => { if (!frozen) playerRef.current?.press(1); }} onRelease={() => playerRef.current?.release(1)} />
           </div>
-          <button
+          {scene.kind !== 'ending' && <button
             type="button"
             className={`lobby-enter ${ready ? 'is-ready' : ''}`}
             disabled={!ready || busy}
             onClick={() => { const p = playerRef.current; if (p) onEnter?.(p.x()); }}
           >
             {busy ? '입장 중…' : '입장하기'}
-          </button>
+          </button>}
         </>
       )}
     </div>
