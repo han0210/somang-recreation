@@ -1,0 +1,301 @@
+{
+ "source": "design-references/escape-room/room2-v1/assets/room2-modular-atlas-v1.png",
+ "assets": {
+  "room2-wall-v1": {
+   "file": "room2-wall-v1.png",
+   "w": 1133,
+   "h": 317,
+   "atlasBox": [
+    17,
+    8,
+    1143,
+    318
+   ],
+   "pad": 3,
+   "note": "창 유리는 계절 없는 호박색 격자로 바꿈 (정답 순서 노출 방지)"
+  },
+  "room2-photo-panel-v1": {
+   "file": "room2-photo-panel-v1.png",
+   "w": 885,
+   "h": 302,
+   "atlasBox": [
+    11,
+    346,
+    889,
+    641
+   ],
+   "pad": 3,
+   "windows": [
+    [
+     63,
+     91,
+     216,
+     219
+    ],
+    [
+     266,
+     91,
+     419,
+     219
+    ],
+    [
+     468,
+     91,
+     621,
+     219
+    ],
+    [
+     671,
+     91,
+     824,
+     219
+    ]
+   ]
+  },
+  "room2-medal-board-v1": {
+   "file": "room2-medal-board-v1.png",
+   "w": 837,
+   "h": 317,
+   "atlasBox": [
+    916,
+    313,
+    1746,
+    623
+   ],
+   "pad": 3,
+   "medals": [
+    {
+     "cx": 135,
+     "cy": 178,
+     "r": 71
+    },
+    {
+     "cx": 324,
+     "cy": 178,
+     "r": 71
+    },
+    {
+     "cx": 513,
+     "cy": 178,
+     "r": 71
+    },
+    {
+     "cx": 702,
+     "cy": 178,
+     "r": 71
+    }
+   ]
+  },
+  "room2-season-winter-v1": {
+   "file": "room2-season-winter-v1.png",
+   "w": 119,
+   "h": 134,
+   "atlasBox": [
+    27,
+    700,
+    139,
+    827
+   ],
+   "pad": 3
+  },
+  "room2-season-spring-v1": {
+   "file": "room2-season-spring-v1.png",
+   "w": 117,
+   "h": 134,
+   "atlasBox": [
+    151,
+    700,
+    261,
+    827
+   ],
+   "pad": 3
+  },
+  "room2-season-summer-v1": {
+   "file": "room2-season-summer-v1.png",
+   "w": 116,
+   "h": 133,
+   "atlasBox": [
+    273,
+    701,
+    382,
+    827
+   ],
+   "pad": 3
+  },
+  "room2-season-autumn-v1": {
+   "file": "room2-season-autumn-v1.png",
+   "w": 118,
+   "h": 133,
+   "atlasBox": [
+    394,
+    701,
+    505,
+    827
+   ],
+   "pad": 3
+  },
+  "room2-arrow-up-v1": {
+   "file": "room2-arrow-up-v1.png",
+   "w": 56,
+   "h": 48,
+   "atlasBox": [
+    1099,
+    711,
+    1148,
+    752
+   ],
+   "pad": 3
+  },
+  "room2-arrow-down-v1": {
+   "file": "room2-arrow-down-v1.png",
+   "w": 57,
+   "h": 46,
+   "atlasBox": [
+    1099,
+    787,
+    1149,
+    826
+   ],
+   "pad": 3
+  },
+  "room2-books-v1": {
+   "file": "room2-books-v1.png",
+   "w": 109,
+   "h": 79,
+   "atlasBox": [
+    1332,
+    655,
+    1434,
+    727
+   ],
+   "pad": 3
+  },
+  "room2-envelope-v1": {
+   "file": "room2-envelope-v1.png",
+   "w": 64,
+   "h": 57,
+   "atlasBox": [
+    1529,
+    666,
+    1586,
+    716
+   ],
+   "pad": 3
+  },
+  "room2-hourglass-v1": {
+   "file": "room2-hourglass-v1.png",
+   "w": 63,
+   "h": 104,
+   "atlasBox": [
+    1596,
+    639,
+    1652,
+    736
+   ],
+   "pad": 3
+  },
+  "room2-ivy-garland-v1": {
+   "file": "room2-ivy-garland-v1.png",
+   "w": 537,
+   "h": 121,
+   "atlasBox": [
+    1200,
+    11,
+    1730,
+    125
+   ],
+   "pad": 3
+  },
+  "room2-photo-board-v1": {
+   "file": "room2-photo-board-v1.png",
+   "w": 885,
+   "h": 375,
+   "from": "room2-photo-panel-v1",
+   "insertAfterRow": 247,
+   "insertedRows": 73,
+   "windows": [
+    [
+     63,
+     91,
+     216,
+     219
+    ],
+    [
+     266,
+     91,
+     419,
+     219
+    ],
+    [
+     468,
+     91,
+     621,
+     219
+    ],
+    [
+     671,
+     91,
+     824,
+     219
+    ]
+   ]
+  },
+  "room2-room-bg-v1": {
+   "file": "room2-room-bg-v1.png",
+   "w": 1096,
+   "h": 616,
+   "from": "room2-wall-v1",
+   "crop": [
+    18,
+    12,
+    1114,
+    303
+   ],
+   "tileRows": [
+    175,
+    235
+   ],
+   "note": "창 유리는 벽 띠와 같이 중립 유리"
+  },
+  "room2-medal-winter-v1": {
+   "file": "room2-medal-winter-v1.png",
+   "w": 143,
+   "h": 143,
+   "atlasCenter": [
+    1048,
+    488
+   ],
+   "r": 71
+  },
+  "room2-medal-spring-v1": {
+   "file": "room2-medal-spring-v1.png",
+   "w": 143,
+   "h": 143,
+   "atlasCenter": [
+    1237,
+    488
+   ],
+   "r": 71
+  },
+  "room2-medal-summer-v1": {
+   "file": "room2-medal-summer-v1.png",
+   "w": 143,
+   "h": 143,
+   "atlasCenter": [
+    1426,
+    488
+   ],
+   "r": 71
+  },
+  "room2-medal-autumn-v1": {
+   "file": "room2-medal-autumn-v1.png",
+   "w": 143,
+   "h": 143,
+   "atlasCenter": [
+    1615,
+    488
+   ],
+   "r": 71
+  }
+ }
+}

@@ -897,6 +897,91 @@ html:has(.join), body:has(.join) { margin: 0; height: 100%; overflow: hidden; ov
 .sr-op-file input { display: none; }
 .sr-op-photos .error { color: #ff9a8a; }
 
+/* ───── STAGE 3 · ROOM 2 「사계절의 봉인」 승인 콘셉트 적용 (2026-11-10, approved-concept-v1) — .sr-screen.r2 범위에서만 (ROOM 3가 쓰는 sr- 공용 규칙은 그대로) ─────
+   위치·크기는 1920×1080 설계 캔버스 rect를 %로 (SeasonsRoomBoard의 at()). 글자 크기만 --u(= 설계 1px)로.
+   층: 방 배경 → (z1) 사진·원판·숫자 바퀴 → (z2) 판 그림(창 투명) → (z3) 선택 테두리·계절 패·홈 → (z4) 클릭 영역 → (z5) 제목·배지·안내 판 → (z6) 보상 → (z20) 문 열림 */
+.sr-screen.r2 { --u: calc(var(--px) / 2); background: #1c0f07 var(--r2-chamber) center / 100% 100% no-repeat; }
+.r2 img { image-rendering: pixelated; user-select: none; -webkit-user-drag: none; }
+.r2-plate, .r2-photo, .r2-board-img, .r2-selection, .r2-hit, .r2-wheel { position: absolute !important; box-sizing: border-box; }
+.r2-board-img { z-index: 2; pointer-events: none; }
+.r2-hit { z-index: 4; }
+/* 공통 판 (제목 · 배지 · 안내): 판 그림 위에 실제 글자 */
+.r2-plate { z-index: 5; box-sizing: border-box; background: center / 100% 100% no-repeat; image-rendering: pixelated; margin: 0; }
+.r2-title { display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--u) * 34); gap: calc(var(--u) * 10); }
+.r2-tag { color: #f0c46a; font-size: calc(var(--u) * 24); letter-spacing: .08em; line-height: 1.1; text-shadow: 0 calc(var(--u) * 2) #1a0d05; }
+.r2-name { color: #fff3d6; font-size: calc(var(--u) * 46); line-height: 1.15; white-space: nowrap; text-shadow: calc(var(--u) * 2) calc(var(--u) * 3) #1a0d05; }
+.r2-badge { display: flex; align-items: center; justify-content: center; color: #fff0c8; font-size: calc(var(--u) * 27); letter-spacing: .05em; white-space: nowrap; text-shadow: 0 calc(var(--u) * 2) #1a0d05; padding-bottom: calc(var(--u) * 3); }
+.r2-inv { position: absolute; z-index: 5; right: calc(100% * 14 / 1920); top: calc(100% * 112 / 1080); display: flex; gap: calc(var(--u) * 8); }
+.r2-chip { display: inline-flex; align-items: center; gap: calc(var(--u) * 6); padding: calc(var(--u) * 2) calc(var(--u) * 12); background: rgba(26, 13, 5, .88); border: calc(var(--u) * 2) solid #d9a441; font-size: calc(var(--u) * 19); color: #ffe9a8; }
+.r2-chip svg { width: calc(var(--u) * 40); height: calc(var(--u) * 20); }
+/* 아래 안내 판 (단계 이름 · 단서 · 힌트 또는 조작 안내 · 오답) — 판 그림 안쪽 양피지 영역에 맞춤 */
+.r2-plaque { display: flex; }
+.r2-plaque-in { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 4); margin: calc(var(--u) * 22) calc(var(--u) * 100); color: #3b2610; text-align: center; overflow: hidden; }
+.r2-plaque-phase { color: #8a5a1c; font-size: calc(var(--u) * 19); line-height: 1.1; letter-spacing: .12em; }
+.r2-clue { margin: 0; font-size: calc(var(--u) * 28); line-height: 1.25; word-break: keep-all; text-wrap: balance; }
+.r2-sub { margin: 0; font-size: calc(var(--u) * 19); color: #7a5a2a; line-height: 1.3; }
+.r2-sub.wrong { color: #b0261a; font-size: calc(var(--u) * 24); }
+.r2-hints { margin: 0; padding: 0; list-style: none; font-size: calc(var(--u) * 20); line-height: 1.3; color: #7a4a14; }
+/* 운영자 버튼 (안내 판 아래 띠, 공개 화면에는 없음) */
+.r2-actions { position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% * 1018 / 1080); display: flex; justify-content: center; gap: calc(var(--u) * 28); }
+.r2-btn { padding: calc(var(--u) * 6) calc(var(--u) * 30) !important; background: linear-gradient(#5a3a1e, #3d2614) !important; border: calc(var(--u) * 3) solid #d9a441 !important;
+  outline: calc(var(--u) * 2) solid #1a0d05; color: #ffe9c0 !important; font-size: calc(var(--u) * 24); }
+.r2-btn.primary { background: linear-gradient(#7a5220, #5a3a12) !important; color: #fff3cf !important; }
+
+/* PHASE A: 사진은 판 창 아래(z1)에서 창마다 잘림. 사진 원본은 자르지 않고 contain (비율이 달라도 여백) */
+.r2-photo { z-index: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #1a110a; }
+.r2-photo img { width: 100%; height: 100%; object-fit: contain; display: block; image-rendering: auto; }
+.r2-missing { display: flex; flex-direction: column; align-items: center; color: #b9a582; font-size: calc(var(--u) * 26); }
+.r2-missing small { font-size: calc(var(--u) * 18); color: #8f7d5f; }
+.r2-frame-label { position: absolute; left: calc(var(--u) * 6); top: calc(var(--u) * 6); padding: 0 calc(var(--u) * 10); background: rgba(42, 24, 12, .92); border: calc(var(--u) * 2) solid #d9a441; color: #ffd98a; font-size: calc(var(--u) * 20); }
+.r2-selection { z-index: 3; pointer-events: none; filter: drop-shadow(0 0 calc(var(--u) * 10) rgba(255, 210, 110, .75)); animation: r2-pick 160ms steps(3) 1; }
+@keyframes r2-pick { from { opacity: .3; } to { opacity: 1; } }
+.r2.operable .r2-frame-hit:not(:disabled):not(.selected):hover { box-shadow: inset 0 0 0 calc(var(--u) * 3) rgba(255, 211, 107, .55); }
+.r2-photos.solved .r2-photo { box-shadow: inset 0 0 0 calc(var(--u) * 4) rgba(190, 230, 120, .9); }
+.r2-photos.fx .r2-photo { animation: r2-clack 900ms steps(6) 1; }
+@keyframes r2-clack { 0%, 100% { filter: none; } 30% { filter: brightness(1.5); } 60% { filter: brightness(.85); } }
+/* 계절 문양 패: 판의 문양 자리에 상태 문양 그림 (클릭 = 다음 계절) */
+.r2-dial { z-index: 4; display: block; }
+.r2-dial-face { width: 100%; height: 100%; display: block; animation: r2-dial 220ms steps(4) 1; }
+@keyframes r2-dial { from { transform: rotate(-90deg) scale(.85); } to { transform: none; } }
+.r2.operable .r2-dial:not(:disabled):hover .r2-dial-face { filter: brightness(1.15) drop-shadow(0 0 calc(var(--u) * 6) rgba(255, 220, 130, .8)); }
+.r2-photos.solved .r2-dial-face { filter: drop-shadow(0 0 calc(var(--u) * 8) rgba(190, 230, 120, .9)); }
+/* 보상 (열쇠·상자) — 판 가운데 위 */
+.r2-reward { position: absolute; z-index: 6; left: 50%; top: calc(100% * 470 / 1080); translate: -50% -50%; }
+.r2-reward-card { display: flex !important; flex-direction: column; align-items: center; gap: calc(var(--u) * 10); padding: calc(var(--u) * 20) calc(var(--u) * 44) !important;
+  background: rgba(30, 16, 7, .94) !important; border: calc(var(--u) * 4) solid #d9a441 !important; outline: calc(var(--u) * 3) solid #1a0d05; color: #ffe9a8 !important; font-size: calc(var(--u) * 28);
+  box-shadow: 0 0 calc(var(--u) * 40) rgba(255, 200, 90, .55); animation: r2-pick 300ms steps(4) 1; }
+.r2-reward-card svg { width: calc(var(--u) * 120); height: calc(var(--u) * 80); }
+
+/* PHASE B: 원판(z1) — 받침(z2)이 테두리·다이아몬드를 고정으로 덮음. 원판 위 ▲·홈은 원판과 함께 돈다 */
+.r2-medal-btn { z-index: 1; display: block; border-radius: 50%; }
+.r2-medal { width: 100%; height: 100%; display: block; overflow: visible; }
+.r2-medal-rot { transition: transform 260ms steps(5); }
+.r2-medal.solved { filter: drop-shadow(0 0 calc(var(--u) * 14) rgba(127, 211, 255, .85)); }
+.r2.operable .r2-medal-btn:not(:disabled):hover .r2-medal { filter: brightness(1.12); }
+.r2-groove { position: absolute; z-index: 3; height: calc(var(--u) * 10); translate: 0 -50%; pointer-events: none; background: #8a5a2a; border-block: calc(var(--u) * 3) solid #1a0d04; }
+.r2-medals.solved .r2-groove { background: #7fd3ff; box-shadow: 0 0 calc(var(--u) * 10) rgba(127, 211, 255, .8); }
+
+/* PHASE C: 빈 바퀴 면(z1) + 실제 숫자 → 받침(z2)의 ▲▼ 자리가 운영자 클릭 영역 */
+.r2-wheel { z-index: 1; overflow: hidden; }
+.r2-wheel img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.r2-wheel-digit { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #2a1608; font-size: calc(var(--u) * 92); line-height: 1;
+  text-shadow: 0 calc(var(--u) * 3) rgba(255, 240, 200, .5); animation: r2-roll 180ms steps(3) 1; }
+@keyframes r2-roll { from { transform: translateY(-30%); opacity: .3; } to { transform: none; opacity: 1; } }
+.r2-lock.wrong .r2-wheel-digit { color: #b0261a; }
+.r2-lock.wrong .r2-wheel { animation: r2-shake 360ms steps(6) 1; }
+@keyframes r2-shake { 25% { translate: calc(var(--u) * -8) 0; } 50% { translate: calc(var(--u) * 8) 0; } 75% { translate: calc(var(--u) * -4) 0; } }
+.r2-lock.open .r2-wheel-digit { color: #1f6a2a; }
+.r2-lock.open .r2-board-img { filter: drop-shadow(0 0 calc(var(--u) * 24) rgba(150, 240, 130, .75)); }
+.r2-arrow { border-radius: calc(var(--u) * 10); }
+.r2-arrow:hover { background: rgba(255, 220, 130, .18) !important; box-shadow: 0 0 0 calc(var(--u) * 2) rgba(255, 211, 107, .6); }
+.r2-arrow:active { background: rgba(255, 220, 130, .35) !important; }
+.r2 .sr-exit { z-index: 20; }
+.r2.completed .r2-plaque-in { visibility: hidden; }
+/* 결과 띠: 제목 판을 가리지 않게 아래 안내 판 자리에 (완료 뒤 단서는 더 필요 없음) */
+.r2 .sr-exit.done .sr-exit-text { top: calc(100% * 868 / 1080); padding: calc(var(--u) * 14) calc(var(--u) * 48); font-size: calc(var(--u) * 40); border-width: calc(var(--u) * 4); }
+@media (prefers-reduced-motion: reduce) { .r2-medal-rot { transition: none; } .r2-wheel-digit, .r2-dial-face, .r2-selection { animation: none; } }
+
 /* ───── STAGE 3 · ROOM 3 「마지막 약속」 (FinalRoomBoard) — 임시 CSS 픽셀 디자인, ROOM 2와 같은 톤 ───── */
 .rl-lock.compact { position: relative; left: auto; top: auto; transform: none; }
 .rl-lock.compact .sr-shackle { width: calc(var(--px) * 150); height: calc(var(--px) * 40); border-width: calc(var(--px) * 10); }
@@ -1029,3 +1114,4 @@ html:has(.join), body:has(.join) { margin: 0; height: 100%; overflow: hidden; ov
 .r1p-show { position: fixed; top: 8px; right: 8px; z-index: 10; opacity: 0.5; }
 .r1p-stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; }
 .r1p-stage .projector-frame:not(.r1p-fixed) { width: min(100vw, calc((100vh - 60px) * 16 / 9)); aspect-ratio: 16 / 9; }
+
