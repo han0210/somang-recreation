@@ -200,6 +200,16 @@ Status: ⏳ Detailed award presentation undecided
 
 Display final rankings or prize results according to the approved award policy.
 
+## 5.1 글꼴 (✅ 확정 2026-11-11)
+
+- 모든 게임 화면(프로젝터 공개 화면, 참가자 휴대폰, STAGE 1·2·FINAL STAGE, 방탈출 ROOM 1–3, 엔딩, 개발용 미리보기)은 **Galmuri 픽셀 폰트**를 쓴다.
+  - 본문·제목: `Galmuri11` (굵게는 Galmuri11-Bold)
+  - TV에서 멀리서 읽는 큰 이름표: `Galmuri14`
+- 등록: 진입점 4곳(`src/main.tsx`, `src/display/main.tsx`, `src/operator/main.tsx`, `src/join/main.tsx`)이 시작할 때 `loadFonts()`를 부른다. 새 화면·새 스테이지는 따로 부르지 않아도 된다.
+- CSS: `:root`의 `--font-pixel`(= Galmuri11)을 상속한다. 새 화면에서 다른 글꼴을 지정하지 않는다. 큰 글씨가 필요하면 `var(--font-pixel-large)`를 쓴다.
+- 예외: 운영자 조작 패널(`.host` 등)은 읽기 편한 시스템 글꼴을 쓴다. 단, 운영자 화면 안의 공개 화면 미리보기(방 그림 등)는 Galmuri다.
+- 검사: `src/shared/fonts.test.ts` (진입점 등록, `:root` 글꼴, 게임 화면 CSS에 다른 글꼴 없음)
+
 ## 6. Visual Hierarchy
 
 ### Recommended Priority

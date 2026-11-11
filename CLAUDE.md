@@ -103,6 +103,8 @@ Maintain deterministic calculations and consistent state transitions.
 
 Use original 2D pixel-art assets.
 
+All game screens use the Galmuri pixel font (`Galmuri11`; `Galmuri14` for large name tags). This covers the projector display, participant phones, every stage and escape room, and dev previews. The four entry points register it with `loadFonts()` (`src/shared/fonts.ts`), and CSS inherits `var(--font-pixel)` from `:root`. Do not introduce another font for game screens. Only operator control panels may use the system font. `src/shared/fonts.test.ts` enforces this. See `docs/UI_UX.md` (글꼴).
+
 DAVE THE DIVER may be used as a benchmark for quality and atmosphere, not as a source for copying protected artwork.
 
 ## 8. Design References

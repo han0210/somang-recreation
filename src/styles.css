@@ -6,7 +6,11 @@
   --accent: #3fa7d6;
   --danger: #e8554e;
   --ok: #5cb85c;
-  font-family: Galmuri11, system-ui, sans-serif;
+  /* 게임 화면 공통 글꼴 = Galmuri 픽셀 폰트 (진입점에서 loadFonts로 등록). 새 화면은 이 값을 상속하거나 var(--font-pixel)을 쓴다.
+     운영자 조작 패널(.host 등)만 읽기 편한 시스템 글꼴. 큰 이름표는 var(--font-pixel-large) */
+  --font-pixel: Galmuri11, system-ui, sans-serif;
+  --font-pixel-large: Galmuri14, Galmuri11, system-ui, sans-serif;
+  font-family: var(--font-pixel);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
