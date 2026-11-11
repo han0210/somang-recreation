@@ -76,12 +76,12 @@ describe.skipIf(!HAS)('공식 Stage 3 「사라진 종착역」', () => {
     m2({ kind: 'unlock' });
     adv(); adv(); adv(); adv(); // 해결 → 이동 → 장애물 → ROOM 3
     const m3 = (action: unknown) => run({ type: 'ESCAPE_MECH', roomId: room3.id, action } as GameCommand);
-    for (const l of room3.locks) { [...l.code].forEach((d, i) => { for (let k = 0; k < Number(d); k++) m3({ kind: 'ring', lock: l.id, index: i, delta: 1 }); }); }
+    for (const l of room3.locks) { [...l.code].forEach((d, i) => { for (let k = 0; k < Number(d); k++) m3({ kind: 'valve', lock: l.id, index: i, from: k }); }); }
     noSecrets();
-    for (const l of room3.locks) m3({ kind: 'unlock', lock: l.id });
-    for (const t of room3.tileAnswer) m3({ kind: 'tile', lock: t.lock, index: t.index });
-    m3({ kind: 'confirmTiles' });
-    expect(pub().escape!.finalRoom).toMatchObject({ solved: true, finalNumber: '21' });
+    for (const l of room3.locks) m3({ kind: 'power', lock: l.id });
+    expect(pub().escape!.finalRoom).toMatchObject({ solved: false, invitation: null, hope: { active: true } });
+    (['inner', 'inner', 'outer'] as const).forEach((ring, click) => m3({ kind: 'hopeRing', ring, attempt: 0, click }));
+    expect(pub().escape!.finalRoom).toMatchObject({ solved: true, invitation: { title: '11월 21일 — 소망부 마지막 교제' } });
     adv(); // 엔딩 광장
     expect(pub().escape!.plaza!.invitation!.title).toBe('11월 21일 — 소망부 마지막 교제');
     expect(participantLocation(pub(), p0)).toBe('ending');

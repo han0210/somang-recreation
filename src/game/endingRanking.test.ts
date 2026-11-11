@@ -16,8 +16,7 @@ import { participantLocation, toPublicView } from './publicView';
 import type { GameCommand } from './types';
 
 const mech = (action: FinalAction): GameCommand => ({ type: 'ESCAPE_MECH', roomId: ROOM.id, action });
-const ring = (lock: string, index: number) => mech({ kind: 'ring', lock, index, delta: 1 });
-const dial = (lock: string, code: string): GameCommand[] => [...code].flatMap((d, i) => Array.from({ length: Number(d) }, () => ring(lock, i)));
+const dial = (lock: string, code: string): GameCommand[] => [...code].flatMap((d, i) => Array.from({ length: Number(d) }, (_, k) => mech({ kind: 'valve', lock, index: i, from: k })));
 const room2 = (a: unknown) => ({ type: 'ESCAPE_MECH', roomId: 'room2', action: a }) as GameCommand;
 const RANK_ON: GameCommand = { type: 'ESCAPE_RANKING', visible: true };
 const RANK_OFF: GameCommand = { type: 'ESCAPE_RANKING', visible: false };
@@ -38,8 +37,8 @@ const toPlaza: GameCommand[] = [
   ...[[0, 1], [1, 2], [2, 1], [3, 3]].flatMap(([i, n]) => Array.from({ length: n! }, () => room2({ kind: 'ring', index: i, delta: 1 }))),
   room2({ kind: 'unlock' }),
   ...[7, 8, 9, 10].map((toStep) => ({ type: 'ESCAPE_ADVANCE', toStep }) as GameCommand),
-  ...dial('hope', '4526'), mech({ kind: 'unlock', lock: 'hope' }), ...dial('start', '3521'), mech({ kind: 'unlock', lock: 'start' }),
-  mech({ kind: 'tile', lock: 'start', index: 1 }), mech({ kind: 'tile', lock: 'hope', index: 2 }), mech({ kind: 'confirmTiles' }),
+  ...dial('hope', '4526'), mech({ kind: 'power', lock: 'hope' }), ...dial('start', '3521'), mech({ kind: 'power', lock: 'start' }),
+  ...(['inner', 'outer', 'inner'] as const).map((ring, click) => mech({ kind: 'hopeRing', ring, attempt: 0, click })),
   { type: 'ESCAPE_ADVANCE', toStep: 11 },
 ];
 

@@ -2,13 +2,14 @@
  * 운영자 FINAL STAGE · ROOM 3 「마지막 약속」 패널 + 엔딩 광장 패널.
  *
  * - ROOM 3: 공개 화면과 같은 그림(FinalRoomBoard)을 클릭해 조작 → ESCAPE_MECH. 판정은 서버 엔진.
+ *   (양옆 8단 밸브 회로 2개 → 가운데 HOPE 이중 고리 3클릭. 클릭에는 화면이 본 상태를 함께 보내 늦게 온 클릭은 서버가 거부)
  *   풀리면 초대장이 공개되고, 운영자가 「엔딩 광장으로」(ESCAPE_ADVANCE → 엔딩 단계)를 눌러야 광장으로 간다 (자동 이동 없음).
  * - 엔딩 광장: 참가자는 휴대폰으로 움직이고, 운영자는 관찰자(캐릭터 없음).
  *   단체 사진 카운트다운 시작 / 재개(ESCAPE_PHOTO), 그리고 「최종 순위 표시」 ON/OFF(ESCAPE_RANKING):
  *   순위는 엔딩 광장 위에 겹쳐 보일 뿐 장면이 바뀌지 않는다 (2026-11-10, 예전 FINISH_GAME 화면 전환 대체).
  */
 import { useState } from 'react';
-import { type FinalAction, type FinalRoom, finalPuzzleIds, type PublicFinalRoom, validateFinalRoom } from '../game/finalRoom';
+import { type FinalAction, type FinalRoom, finalPuzzleIds, HOPE_START, type PublicFinalRoom, validateFinalRoom } from '../game/finalRoom';
 import type { PublicView } from '../game/publicView';
 import type { GameCommand, GameContext, GameState } from '../game/types';
 import { FinalRoomBoard } from '../projector/FinalRoomBoard';
@@ -38,18 +39,19 @@ export function FinalRoomPanel({ room, view, state, ctx, send }: { room: FinalRo
   return (
     <section className="xw-op sr-op">
       <div className="xw-op-progress">
-        FINAL STAGE · ROOM 3 {room.title} · {view.solved ? <b>완료 · 초대장 공개 중</b> : view.tilesActive ? <b>3-C 기억의 조각</b> : <b>3-A·3-B 봉인</b>}
+        FINAL STAGE · ROOM 3 {room.title} · {view.solved ? <b>완료 · 초대장 공개 중</b> : view.hope.active ? <b>가운데 HOPE 이중 고리 · 남은 회전 {view.hope.clicksLeft}</b> : <b>양옆 회로 (소망의 기록 · 시작의 기록)</b>}
       </div>
       {report.errors.length > 0 && <div className="lib-op-guide pr-op-pending"><b>설정 오류</b><ul>{report.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
       <div className="sr-op-stage"><FinalRoomBoard room={view} onAction={act} busy={busy} /></div>
       <div className="xw-op-actions sr-op-meta">
-        {room.locks.map((l) => hint(ids.lock(l.id), room.hints.locks[l.id] ?? [], l.title, true))}
-        {hint(ids.tiles, room.hints.tiles, '기억의 조각', view.tilesActive)}
+        {room.locks.map((l) => hint(ids.lock(l.id), room.hints.locks[l.id] ?? [], l.recordLabel, true))}
+        {hint(ids.rings, room.hints.hope ?? [], 'HOPE 고리', view.hope.active)}
         <label className="hint"><input type="checkbox" checked={showAnswers} onChange={(e) => setShowAnswers(e.target.checked)} /> 정답 보기 (운영자만)</label>
       </div>
       {showAnswers && (
         <div className="hint">
-          {room.locks.map((l) => `${l.title} ${l.code}`).join(' · ')} · 조각 순서 {room.tileAnswer.map((t) => `${room.locks.find((l) => l.id === t.lock)?.recordLabel} ${t.index + 1}번째`).join(' → ')} = {room.finalNumber}
+          {room.locks.map((l) => `${l.recordLabel} [${[...l.code].join(', ')}]`).join(' · ')}
+          {' · '}HOPE: 안쪽 {(8 - HOPE_START.inner) % 8}번 + 바깥쪽 {(8 - HOPE_START.outer) % 8}번 (순서 자유)
         </div>
       )}
       <div className="xw-op-actions">
@@ -57,7 +59,7 @@ export function FinalRoomPanel({ room, view, state, ctx, send }: { room: FinalRo
           onClick={() => void run({ type: 'ESCAPE_ADVANCE', toStep: es.stepIndex + 1 }, '엔딩 광장으로 이동')}>
           엔딩 광장으로 ▶
         </button>
-        <span className="hint">{view.solved ? '초대장을 충분히 보여 준 뒤 눌러 주세요 (자동으로 넘어가지 않음).' : '마지막 장치를 열면 초대장이 나옵니다.'}</span>
+        <span className="hint">{view.solved ? '초대장을 충분히 보여 준 뒤 눌러 주세요 (자동으로 넘어가지 않음).' : '가운데 HOPE를 바로 세우면 문이 열리고 초대장이 나옵니다.'}</span>
       </div>
     </section>
   );
