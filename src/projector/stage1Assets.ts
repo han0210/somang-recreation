@@ -1,5 +1,6 @@
 /**
- * STAGE 1 화면 에셋 연결 (v3 승인본, 2026-11-05).
+ * STAGE 1 화면 에셋 연결 (v3 승인본 2026-11-05 + 승인 시안 approved-concept-v1 2026-11-11).
+ * 시안 판 그림(제목·미션·봉인·덩굴·완료·안내 판, 숲 배경 2종)은 approved-concept-v1, 탑·틀·문제판·진행도판·칸·보기는 v3 그대로.
  *
  * 파일은 public/assets/stage1/v3/에 있는 Codex 제작 그림의 바이트 그대로 사본이다
  * (원본: design-references/stage1/revision-v2|v3/assets). 그림은 다시 그리지 않고, 배치(stage1Layout.ts)에 맞춰
@@ -10,7 +11,18 @@
 export const STAGE1_ASSET_BASE = '/assets/stage1/v3/';
 
 export interface Stage1Assets {
-  background?: string; // 숲 배경 1920 × 1080
+  background?: string; // 십자말 숲 배경 1920 × 1080 (풀·흙 앞쪽 포함)
+  pathBackground?: string; // 열린 숲길 배경 (도착·완료) 1920 × 1080
+  titlePlate?: string; // 제목 판
+  contactShadow?: string; // 탑·틀·열차 바닥 그림자
+  legendPlate?: string; // 칸 상태 안내 판
+  missionPlate?: string; // 미션 브리핑 판
+  sealPlate?: string; // 「봉인」 판
+  vinesLeft?: string; // 덩굴 왼쪽 반
+  vinesRight?: string; // 덩굴 오른쪽 반
+  completionPlate?: string; // 완료 문구 판
+  transitionProgress?: string; // 완료 화면 진행도 판
+  train?: string; // 구원열차 (로비와 같은 승인 그림)
   boardFrame?: string; // 석재 판 틀 980 × 716
   questionPanel?: string; // 문제·보기 판 1200 × 255
   progressPanel?: string; // 완성 진행도 판 560 × 125
@@ -20,9 +32,23 @@ export interface Stage1Assets {
 }
 
 const at = (file: string) => `${STAGE1_ASSET_BASE}${file}`;
+/** 승인 시안 (2026-11-11): public/assets/stage1/approved-concept-v1 (배치는 같은 폴더 layout.json → stage1Layout.ts) */
+export const STAGE1_CONCEPT_BASE = '/assets/stage1/approved-concept-v1/';
+const concept = (file: string) => `${STAGE1_CONCEPT_BASE}${file}`;
 
 export const STAGE1_ASSETS: Stage1Assets = {
-  background: at('stage1-forest-background-v2-1920x1080.png'),
+  background: concept('crossword-forest.png'),
+  pathBackground: concept('forest-path.png'),
+  titlePlate: concept('title-plate.png'),
+  contactShadow: concept('contact-shadow.png'),
+  legendPlate: concept('tile-legend-plate.png'),
+  missionPlate: concept('mission-plate.png'),
+  sealPlate: concept('seal-plate.png'),
+  vinesLeft: concept('seal-vines-left.png'),
+  vinesRight: concept('seal-vines-right.png'),
+  completionPlate: concept('completion-plate.png'),
+  transitionProgress: concept('transition-progress-plate.png'),
+  train: '/assets/lobby/train/salvation-train.png',
   boardFrame: at('stage1-crossword-frame-v2.png'),
   questionPanel: at('stage1-question-panel-v2.png'),
   progressPanel: at('stage1-progress-panel-v2.png'),

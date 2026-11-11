@@ -100,8 +100,10 @@ export const STAGE1_ID = 1 as const;
  * 원본 puzzle-definition.json(20개)은 Codex 검증 스크립트 재현용으로만 보존한다.
  * 콘텐츠 도구·테스트는 이 경로와 아래 기대 지표를 함께 써서, 이전 20개 판으로 조용히 되돌아가지 않게 한다.
  */
-export const STAGE1_ACTIVE_DEFINITION = 'design-references/stage1/crossword/puzzle-definition-habakkuk.json';
-export const STAGE1_EXPECTED = { answers: 21, people: 15, bible: 6, cols: 19, rows: 11, intersections: 15, clusters: 6, isolated: 0 } as const;
+// 2026-11-11 압축 판 v5 (12×9): 하박국 개정판(puzzle-definition-habakkuk.json, 19×11)의 21개 정답·문제를 그대로 두고 좌표·번호만 다시 배치.
+// 교차 15·묶음 6은 이 21개 정답으로 만들 수 있는 최대·최소 (validate-layout-v5.mjs의 연결 상한 증명).
+export const STAGE1_ACTIVE_DEFINITION = 'design-references/stage1/crossword/puzzle-definition-v5-compact.json';
+export const STAGE1_EXPECTED = { answers: 21, people: 15, bible: 6, cols: 12, rows: 9, intersections: 15, clusters: 6, isolated: 0 } as const;
 
 /** 승인된(활성) 판인지 확인: 낱말 수·인명/성경 수·판 크기·교차·묶음·고립이 기대 지표와 같은지. @returns 오류 목록 */
 export function checkActiveStage1(def: PuzzleDefinition): string[] {

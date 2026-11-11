@@ -525,6 +525,60 @@ html:has(.join), body:has(.join) { margin: 0; height: 100%; overflow: hidden; ov
 .s1-score-badge { display: flex; align-items: center; justify-content: center; background: rgba(16, 28, 32, 0.92); border: calc(var(--px) * 1) solid #f2c94c; border-radius: calc(var(--px) * 3); color: #fff5a6; font-size: calc(var(--px) * 10.5); font-weight: 700; white-space: nowrap; text-shadow: calc(var(--px) * 0.5) calc(var(--px) * 0.5) 0 #000; z-index: 3; animation: s1-badge 2.6s steps(13) both; }
 .s1-briefing { left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(var(--px) * 460); padding: calc(var(--px) * 12) calc(var(--px) * 16); background: #f7ead2; border: calc(var(--px) * 3) solid #d9bb78; border-radius: calc(var(--px) * 4); box-shadow: 0 0 0 calc(var(--px) * 3) #0a5660; color: #2a1a10; text-align: center; }
 .s1-briefing p { margin: calc(var(--px) * 3) 0; font-size: calc(var(--px) * 13); }
+/* ── STAGE 1 승인 시안 approved-concept-v1 (2026-11-11): 판 그림 위 글자 · 판 바탕 · 바닥 그림자 · 도착·완료 ──
+   그림 자리는 stage1Layout.ts(layout.json ÷ 2). 여기서는 그림 위 글자·색·연출만. */
+.s1-img { display: block; image-rendering: pixelated; pointer-events: none; user-select: none; }
+.s1-train { image-rendering: auto; } /* 열차 그림(2172 px)은 크게 줄여 쓰므로 부드럽게 축소 */
+.s1-stage-title.art { background-color: transparent; border: 0; border-radius: 0; padding-bottom: calc(var(--px) * 2); color: #fff4d6; font-size: calc(var(--px) * 18); text-shadow: 0 calc(var(--px) * 1) 0 #062a2c; }
+.s1-progress { padding: 0; }
+.s1-progress-text { display: flex; align-items: center; justify-content: center; color: #fff; font-size: calc(var(--px) * 12.5); text-shadow: 0 calc(var(--px) * 1) 0 #062a2c; }
+.s1-question .s1-clue-row { background: none; border: 0; border-radius: 0; padding: 0; gap: calc(var(--px) * 6); }
+.s1-clue-row.tagline .s1-clue-tag { height: auto; padding: 0; background: none; border: 0; color: #7c5134; font-size: calc(var(--px) * 12.5); }
+.s1-clue-row.big { align-items: center; }
+.s1-clue-row.center { justify-content: center; text-align: center; }
+.s1-question .s1-clue-text { flex: 1 1 auto; min-width: 0; }
+.s1-clue-text.l1 { white-space: nowrap; text-overflow: ellipsis; }
+.s1-clue-text.l2 { line-height: 1.08; word-break: keep-all; }
+.s1-choice-text { font-size: calc(var(--px) * 11); }
+/* 보기 한 줄: 문제판 바로 밑, 석재 틀 윗부분 위 (1920에서 글자 28px). 틀 장식 위에서도 읽히게 진한 테두리·그림자 */
+.s1-choices.under { z-index: 3; }
+.s1-choices.under .s1-choice { gap: calc(var(--px) * 5); padding: 0 calc(var(--px) * 6); border-width: calc(var(--px) * 2); border-radius: calc(var(--px) * 3); justify-content: center;
+  box-shadow: 0 0 0 calc(var(--px) * 1) #1a1008, 0 calc(var(--px) * 2) calc(var(--px) * 3) rgba(0, 0, 0, 0.45); }
+.s1-choices.under .s1-choice-no { width: calc(var(--px) * 17); height: calc(var(--px) * 17); font-size: calc(var(--px) * 10.5); }
+.s1-choices.under .s1-choice-text { font-size: calc(var(--px) * 14); }
+.s1-choices.under .s1-choice.correct { box-shadow: 0 0 0 calc(var(--px) * 1.5) #ffe49a, 0 calc(var(--px) * 2) calc(var(--px) * 3) rgba(0, 0, 0, 0.45); }
+.s1-clue-row.tagline .s1-clue-tag { font-size: calc(var(--px) * 12); }
+.s1-board-backing { background: #0f2226; box-shadow: inset 0 0 calc(var(--px) * 5) rgba(0, 0, 0, 0.65); }
+.s1v3 .s1-board { outline: none; }
+.s1-shadow { opacity: 0.9; }
+.s1-team { z-index: 2; border: calc(var(--px) * 1.5) solid #e3c27a; border-radius: calc(var(--px) * 2); font-size: calc(var(--px) * 12); text-shadow: 0 calc(var(--px) * 1) 0 #000; box-shadow: inset 0 0 0 calc(var(--px) * 1) rgba(0, 0, 0, 0.35); }
+.s1-team.left { background: #1f5a66; } .s1-team.right { background: #7a3352; }
+.s1-legend.art { background-color: transparent; border: 0; border-radius: 0; gap: calc(var(--px) * 14); padding-bottom: calc(var(--px) * 1); font-size: calc(var(--px) * 10); }
+.s1-legend.art .s1-legend-swatch { width: calc(var(--px) * 12); height: calc(var(--px) * 12); }
+/* 도착(미션 브리핑) */
+.s1-seal { display: flex; align-items: center; justify-content: center; color: #fff4d6; font-size: calc(var(--px) * 12.5); font-weight: 700; text-shadow: 0 calc(var(--px) * 1) 0 #062a2c; }
+.s1-mission.plain { background: #f7ead2; border: calc(var(--px) * 3) solid #8a6a3a; }
+.s1-mission-text { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #3b2a1a; }
+.s1-mission-text .xw-brief-head { margin: 0 0 calc(var(--px) * 7); font-size: calc(var(--px) * 23); color: #3b2a1a; }
+.s1-mission-text p { margin: calc(var(--px) * 3) 0; font-size: calc(var(--px) * 12.5); font-weight: 700; line-height: 1.4; word-break: keep-all; }
+.s1-mission-text .xw-brief-wait { margin-top: calc(var(--px) * 9); font-size: calc(var(--px) * 10); font-weight: 700; color: #4f6d3a; }
+/* 완료: 덩굴이 좌우로 열리며 사라짐 → 문구 → 열차 출발 (전체 시간은 useStageClear 6.5초 그대로) */
+.s1-complete-plate.plain { background: #f7ead2; border: calc(var(--px) * 3) solid #8a6a3a; }
+.s1-complete-text { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #3b2a1a; animation: s1-fade-in 0.6s 0.4s steps(4) both; }
+.s1-complete-text .xw-clear-head { font-size: calc(var(--px) * 26); color: #1f3d33; text-shadow: none; margin-bottom: calc(var(--px) * 9); }
+.s1-complete-text p { margin: calc(var(--px) * 4) 0; font-size: calc(var(--px) * 13); font-weight: 700; }
+.s1-complete-text .s1-complete-go { color: #4f6d3a; }
+.s1-vine-open { animation: s1c-vine-left 1.6s steps(8) forwards; }
+.s1-vine-open.right { animation-name: s1c-vine-right; }
+@keyframes s1c-vine-left { to { transform: translateX(-70%); opacity: 0; } }
+@keyframes s1c-vine-right { to { transform: translateX(70%); opacity: 0; } }
+.s1-depart { animation: s1-depart 4.8s 1.4s steps(48) forwards; }
+@keyframes s1-depart { to { transform: translateX(calc(var(--px) * 1000)); } }
+@keyframes s1-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .s1-vine-open { animation: none; opacity: 0; }
+  .s1-depart, .s1-complete-text { animation: none; }
+}
 .s1v3.xw-clear .xw-clear-text { top: 6%; }
 .s1v3.xw-clear .xw-vines { opacity: 0.55; }
 .s1v3 .xw-forest.open .xw-vines.left { transform: none; animation: s1-vine-left 1.6s steps(8) 1s both; }

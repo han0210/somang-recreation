@@ -22,7 +22,7 @@ for (const q of DEMO_QUESTIONS) [q.answer, q.prompt, ...(q.hints ?? [])].forEach
 for (const p of STAGE3_SAMPLE_SCRIPT.puzzles) [...p.acceptedAnswers, ...p.hints, ...p.solutionPath, p.prompt].forEach(add);
 for (const e of STAGE3_SAMPLE_SCRIPT.evidence) add(e.content);
 // Stage 1 실제 십자말(검증된 정의): 정답·문제 문장·연관 회원 이름은 비공개 콘텐츠로만 서버에 등록한다 → 번들에 있으면 유출
-const STAGE1_DEFS = ['design-references/stage1/crossword/puzzle-definition.json', 'design-references/stage1/crossword/puzzle-definition-habakkuk.json'];
+const STAGE1_DEFS = ['design-references/stage1/crossword/puzzle-definition.json', 'design-references/stage1/crossword/puzzle-definition-habakkuk.json', 'design-references/stage1/crossword/puzzle-definition-v5-compact.json'];
 const STAGE1_DEF = STAGE1_DEFS[0];
 for (const path of STAGE1_DEFS.filter((p) => existsSync(p))) {
   const def = JSON.parse(readFileSync(path, 'utf8'));

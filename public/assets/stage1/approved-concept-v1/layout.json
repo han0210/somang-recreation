@@ -1,0 +1,281 @@
+{
+  "canvas": [
+    1920,
+    1080
+  ],
+  "references": [
+    "design-references/stage1-concept-v1/stage1-arrival-concept.png",
+    "design-references/stage1-concept-v1/stage1-crossword-concept.png",
+    "design-references/stage1-concept-v1/stage1-complete-concept.png"
+  ],
+  "common": {
+    "title": {
+      "url": "/assets/stage1/approved-concept-v1/title-plate.png",
+      "rect": [
+        619,
+        24,
+        687,
+        92
+      ]
+    }
+  },
+  "crossword": {
+    "background": {
+      "url": "/assets/stage1/approved-concept-v1/crossword-forest.png",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    "contactShadows": [
+      {
+        "url": "/assets/stage1/approved-concept-v1/contact-shadow.png",
+        "rect": [
+          19,
+          960,
+          377,
+          20
+        ]
+      },
+      {
+        "url": "/assets/stage1/approved-concept-v1/contact-shadow.png",
+        "rect": [
+          1524,
+          960,
+          377,
+          20
+        ]
+      },
+      {
+        "url": "/assets/stage1/approved-concept-v1/contact-shadow.png",
+        "rect": [
+          415,
+          952,
+          1090,
+          30
+        ]
+      }
+    ],
+    "towers": [
+      {
+        "url": "/assets/stage1/v3/stage1-participant-tower-v2.png",
+        "rect": [
+          30,
+          246,
+          355,
+          730
+        ]
+      },
+      {
+        "url": "/assets/stage1/v3/stage1-participant-tower-v2.png",
+        "rect": [
+          1535,
+          246,
+          355,
+          730
+        ]
+      }
+    ],
+    "teamPlaques": [
+      [
+        97,
+        275,
+        223,
+        37
+      ],
+      [
+        1601,
+        275,
+        223,
+        37
+      ]
+    ],
+    "question": {
+      "url": "/assets/stage1/v3/stage1-question-panel-v2.png",
+      "rect": [
+        402,
+        123,
+        1116,
+        153
+      ]
+    },
+    "progress": {
+      "url": "/assets/stage1/v3/stage1-progress-panel-v2.png",
+      "rect": [
+        1511,
+        24,
+        361,
+        90
+      ]
+    },
+    "frame": {
+      "url": "/assets/stage1/v3/stage1-crossword-frame-v2.png",
+      "rect": [
+        385,
+        268,
+        1150,
+        707
+      ]
+    },
+    "boardOpening": [
+      502,
+      368,
+      916,
+      532
+    ],
+    "tileGrid": [
+      504,
+      370,
+      912,
+      528
+    ],
+    "tiles": "/assets/stage1/v3/stage1-rectangular-tile-states-v3.png",
+    "choices": "/assets/stage1/v3/stage1-answer-choice-states-v3.png",
+    "legend": {
+      "url": "/assets/stage1/approved-concept-v1/tile-legend-plate.png",
+      "rect": [
+        583,
+        980,
+        759,
+        75
+      ]
+    }
+  },
+  "arrival": {
+    "background": {
+      "url": "/assets/stage1/approved-concept-v1/forest-path.png",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    "vines": [
+      {
+        "url": "/assets/stage1/approved-concept-v1/seal-vines-left.png",
+        "rect": [
+          710,
+          428,
+          258,
+          310
+        ]
+      },
+      {
+        "url": "/assets/stage1/approved-concept-v1/seal-vines-right.png",
+        "rect": [
+          968,
+          428,
+          258,
+          310
+        ]
+      }
+    ],
+    "seal": {
+      "url": "/assets/stage1/approved-concept-v1/seal-plate.png",
+      "rect": [
+        891,
+        522,
+        143,
+        81
+      ]
+    },
+    "mission": {
+      "url": "/assets/stage1/approved-concept-v1/mission-plate.png",
+      "rect": [
+        60,
+        130,
+        690,
+        294
+      ]
+    },
+    "train": {
+      "url": "/assets/lobby/train/salvation-train.png",
+      "rect": [
+        28,
+        744,
+        742,
+        247
+      ]
+    },
+    "contactShadow": {
+      "url": "/assets/stage1/approved-concept-v1/contact-shadow.png",
+      "rect": [
+        38,
+        960,
+        700,
+        24
+      ]
+    }
+  },
+  "complete": {
+    "background": {
+      "url": "/assets/stage1/approved-concept-v1/forest-path.png",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    "frame": {
+      "url": "/assets/stage1/v3/stage1-crossword-frame-v2.png",
+      "rect": [
+        0,
+        194,
+        778,
+        539
+      ]
+    },
+    "frameBacking": [
+      75,
+      268,
+      631,
+      411
+    ],
+    "tileGrid": [
+      78,
+      273,
+      627,
+      363
+    ],
+    "message": {
+      "url": "/assets/stage1/approved-concept-v1/completion-plate.png",
+      "rect": [
+        1100,
+        290,
+        743,
+        289
+      ]
+    },
+    "progress": {
+      "url": "/assets/stage1/approved-concept-v1/transition-progress-plate.png",
+      "rect": [
+        1510,
+        24,
+        366,
+        99
+      ]
+    },
+    "train": {
+      "url": "/assets/lobby/train/salvation-train.png",
+      "rect": [
+        48,
+        767,
+        654,
+        218
+      ]
+    },
+    "contactShadow": {
+      "url": "/assets/stage1/approved-concept-v1/contact-shadow.png",
+      "rect": [
+        58,
+        961,
+        610,
+        22
+      ]
+    }
+  }
+}

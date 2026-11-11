@@ -7,8 +7,8 @@ import { type PuzzleDefinition, STAGE1_ACTIVE_DEFINITION, withStage1Crossword } 
 import type { GameContext } from '../game/types';
 import type { PublicCrossword } from '../game/publicView';
 import {
-  boardRect, boardTiles, cellPixels, clueFontSize, detectSolveFeedback, feedbackBadgeRect, type Rect, SIDE_MAX, splitSides,
-  STAGE1_V3, TILE_STATES, tileFrameX, TOWER_CHARACTER, towerCharacterClip, towerCharacterRect, TOWER_HEADER, TOWER_IMAGE, towerImageRect, towerSlots,
+  boardRect, boardTiles, cellPixels, fitBoard, clueFontSize, detectSolveFeedback, feedbackBadgeRect, promptFont, type Rect, SIDE_MAX, splitSides,
+  STAGE1_ARRIVAL, STAGE1_COMPLETE, STAGE1_V3, TILE_STATES, tileFrameX, TOWER_CHARACTER, towerCharacterClip, towerCharacterRect, TOWER_HEADER, TOWER_IMAGE, towerImageRect, towerSlots,
 } from './stage1Layout';
 
 const DEF_PATH = STAGE1_ACTIVE_DEFINITION; // 게임에 쓰는 승인된 21개 판 (콘텐츠 도구와 같은 상수)
@@ -18,33 +18,107 @@ const inside = (a: Rect, b: Rect) => a.x >= b.x - 1e-9 && a.y >= b.y - 1e-9 && a
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const SCREEN: Rect = { x: 0, y: 0, w: 960, h: 540 };
 
-describe('v3 배치 (게임 좌표 960 × 540 = 1920 × 1080 ÷ 2)', () => {
-  it('판 19 × 11 = 456 × 264, 칸은 정사각형 24 (1920×1080에서 48px, 1366×768에서 34.15px ≥ 34)', () => {
-    expect(boardRect()).toEqual({ x: 252, y: 202, w: 456, h: 264 });
-    expect(cellPixels(1920)).toBe(48);
-    expect(cellPixels(1366)).toBeCloseTo(34.15, 2);
-    expect(Math.floor(cellPixels(1366))).toBeGreaterThanOrEqual(34);
+describe('승인 시안 배치 (layout.json ÷ 2 = 게임 좌표 960 × 540)', () => {
+  const MANIFEST = 'public/assets/stage1/approved-concept-v1/layout.json';
+  const half = ([x, y, w, h]: number[]): Rect => ({ x: x! / 2, y: y! / 2, w: w! / 2, h: h! / 2 });
+  it('활성 판 12 × 9: 판 자리(tileGrid 456 × 264) 안 가운데, 정사각형 칸 29 (1920에서 58px, 1366에서 41.3px, 1280에서 38.7px)', () => {
+    expect(fitBoard(12, 9)).toEqual({ x: 306, y: 186.5, cell: 29 });
+    expect(boardRect()).toEqual({ x: 306, y: 186.5, w: 348, h: 261 });
+    expect(cellPixels(1920)).toBe(58);
+    expect(cellPixels(1366)).toBeCloseTo(41.26, 2);
+    expect(cellPixels(1280)).toBeCloseTo(38.67, 2);
+    const b = boardRect(), a = STAGE1_V3.board;
+    expect(b.x - a.x).toBeCloseTo(a.x + a.w - b.x - b.w, 9); // 가로 가운데
+    expect(b.y - a.y).toBeCloseTo(a.y + a.h - b.y - b.h, 9); // 세로 가운데
+    expect(fitBoard(19, 11).cell).toBe(24); // 예전 19 × 11 판도 그대로 들어간다 (자리 = tileGrid)
   });
-  it('모든 영역이 화면 안에 있고, 판은 석재 틀 안, 안내는 판 아래 (시안처럼 틀 아래 석재에 걸침)', () => {
+  it('완료 화면 판도 자리 안 가운데 (12 × 9 → 칸 20 = 1920에서 40px)', () => {
+    const b = fitBoard(12, 9, STAGE1_COMPLETE.board);
+    expect(b.cell).toBe(20);
+    expect(inside({ x: b.x, y: b.y, w: 12 * b.cell, h: 9 * b.cell }, STAGE1_COMPLETE.frameBacking)).toBe(true);
+  });
+  it.skipIf(!existsSync(MANIFEST))('그림 자리는 layout.json 그대로 (틀·탑·문제판·진행도·안내·그림자·도착·완료)', () => {
+    const m = JSON.parse(readFileSync(MANIFEST, 'utf8'));
     const L = STAGE1_V3;
-    for (const r of [L.brand, L.stageTitle, L.progress, L.question, L.towerLeft, L.towerRight, L.frame, L.legend, boardRect()]) expect(inside(r, SCREEN)).toBe(true);
-    expect(inside(boardRect(), L.frame)).toBe(true);
-    expect(L.legend.x >= L.frame.x && L.legend.x + L.legend.w <= L.frame.x + L.frame.w).toBe(true);
-    expect(L.legend.y).toBeGreaterThanOrEqual(boardRect().y + boardRect().h);
-    expect(inside(L.progressBar, L.progress)).toBe(true);
-    expect(inside({ ...L.clueRow }, L.question)).toBe(true);
-    expect(inside({ x: L.choices.x, y: L.choices.y, w: L.choices.w, h: L.choices.h }, L.question)).toBe(true);
+    expect(STAGE1_V3.board).toEqual(half(m.crossword.tileGrid));
+    expect(L.boardOpening).toEqual(half(m.crossword.boardOpening));
+    expect(L.frame).toEqual(half(m.crossword.frame.rect));
+    expect(L.towerLeft).toEqual(half(m.crossword.towers[0].rect));
+    expect(L.towerRight).toEqual(half(m.crossword.towers[1].rect));
+    expect([L.teamLeft, L.teamRight]).toEqual(m.crossword.teamPlaques.map(half));
+    expect(L.question).toEqual(half(m.crossword.question.rect));
+    expect(L.progress).toEqual(half(m.crossword.progress.rect));
+    expect(L.legend).toEqual(half(m.crossword.legend.rect));
+    expect(L.stageTitle).toEqual(half(m.common.title.rect));
+    expect([...L.contactShadows]).toEqual(m.crossword.contactShadows.map((c: { rect: number[] }) => half(c.rect)));
+    const A = STAGE1_ARRIVAL;
+    expect([A.vineLeft, A.vineRight, A.seal, A.mission, A.train, A.trainShadow]).toEqual(
+      [m.arrival.vines[0].rect, m.arrival.vines[1].rect, m.arrival.seal.rect, m.arrival.mission.rect, m.arrival.train.rect, m.arrival.contactShadow.rect].map(half));
+    const C = STAGE1_COMPLETE;
+    expect([C.frame, C.frameBacking, C.message, C.progress, C.train, C.trainShadow]).toEqual(
+      [m.complete.frame.rect, m.complete.frameBacking, m.complete.message.rect, m.complete.progress.rect, m.complete.train.rect, m.complete.contactShadow.rect].map(half));
+    expect(C.board).toEqual(half(m.complete.tileGrid));
   });
-  it('겹치면 안 되는 영역: 탑 ↔ 문제판·판·틀, 문제판 ↔ 판, 머리 영역끼리', () => {
+  it('탑 바닥과 석재 틀 바닥이 같은 높이 (1920 화면 1px 이내, y ≈ 976), 바닥 그림자가 그 아래에 걸친다', () => {
+    const L = STAGE1_V3;
+    const bottom = (r: Rect) => (r.y + r.h) * 2;
+    const tl = towerImageRect(L.towerLeft);
+    const tr = towerImageRect(L.towerRight);
+    for (const t of [tl, tr]) expect(Math.abs(bottom(t) - bottom(L.frame))).toBeLessThanOrEqual(1);
+    expect(bottom(L.frame)).toBeCloseTo(975, 0);
+    for (const [shadow, base] of [[L.contactShadows[0], tl], [L.contactShadows[1], tr], [L.contactShadows[2], L.frame]] as const) {
+      expect(shadow.y * 2).toBeLessThanOrEqual(bottom(base));
+      expect((shadow.y + shadow.h) * 2).toBeGreaterThan(bottom(base));
+    }
+  });
+  it('판 자리(tileGrid)는 틀의 뚫린 자리(판 바탕) 안 가장자리 2px, 판은 그 안 (판 바탕·칸은 틀 위에 그려 잘리지 않는다)', () => {
+    const L = STAGE1_V3;
+    expect(inside(L.board, L.boardOpening)).toBe(true);
+    expect((L.board.x - L.boardOpening.x) * 2).toBe(2);
+    expect((L.boardOpening.x + L.boardOpening.w - L.board.x - L.board.w) * 2).toBe(2);
+    expect(inside(boardRect(), L.board)).toBe(true);
+    expect(inside(boardRect(), L.frame)).toBe(true);
+  });
+  it('모든 영역이 화면 안, 글자 자리는 판 그림 안, 안내 판은 판 아래', () => {
+    const L = STAGE1_V3;
+    for (const r of [L.stageTitle, L.progress, L.question, L.towerLeft, L.towerRight, L.frame, L.legend, boardRect(), ...L.contactShadows]) expect(inside(r, SCREEN)).toBe(true);
+    expect(L.legend.y).toBeGreaterThanOrEqual(boardRect().y + boardRect().h);
+    expect(inside(L.progressBar, L.progress) && inside(L.progressText, L.progress)).toBe(true);
+    for (const r of [L.clueRow, L.cluePrompt]) expect(inside(r, L.question)).toBe(true);
+    // 보기 한 줄은 문제판 바로 밑(석재 틀 윗부분 위), 판 위쪽 — 문제판·판·탑·안내 판과 겹치지 않음
+    const ch = { x: L.choices.x, y: L.choices.y, w: L.choices.w, h: L.choices.h };
+    expect(ch.y).toBeGreaterThanOrEqual(L.question.y + L.question.h);
+    expect(ch.y + ch.h).toBeLessThanOrEqual(boardRect().y);
+    expect(overlaps(ch, L.legend)).toBe(false);
+    expect(overlaps(ch, boardRect()) || overlaps(ch, towerImageRect(L.towerLeft)) || overlaps(ch, towerImageRect(L.towerRight))).toBe(false);
+    expect(inside(STAGE1_ARRIVAL.missionText, STAGE1_ARRIVAL.mission)).toBe(true);
+    expect(inside(STAGE1_COMPLETE.messageText, STAGE1_COMPLETE.message)).toBe(true);
+    expect(inside(STAGE1_COMPLETE.board, STAGE1_COMPLETE.frameBacking)).toBe(true);
+  });
+  it('겹치면 안 되는 영역: 탑 ↔ 문제판·판·틀·안내, 문제판 ↔ 판, 제목 ↔ 진행도', () => {
     const L = STAGE1_V3;
     for (const t of [towerImageRect(L.towerLeft), towerImageRect(L.towerRight)]) {
       for (const r of [L.question, boardRect(), L.frame, L.legend]) expect(overlaps(t, r)).toBe(false);
     }
     expect(overlaps(L.question, boardRect())).toBe(false);
-    expect(overlaps(L.brand, L.stageTitle) || overlaps(L.stageTitle, L.progress)).toBe(false);
+    expect(overlaps(L.stageTitle, L.progress)).toBe(false);
   });
-  it('문제 문장: 승인 문장 길이(최대 약 50자)도 7.5–9.5 사이 글자 크기', () => {
-    expect(clueFontSize('하나님께 악인의 형통함과 불의에 관해 질문하고, 의인이 믿음으로 살 것을 전한 선지자는?')).toBeGreaterThanOrEqual(9);
+  it('문제 문장 (보기 있음): 짧으면 한 줄 11–14, 승인 문장 길이(약 50자)는 두 줄 8.5–10.5 (두 줄이 첫 줄 높이 24 안)', () => {
+    const w = STAGE1_V3.clueRow.w - 74;
+    expect(promptFont('하나님께서 야곱에게 새로 주신 이름은?', w, true)).toEqual({ size: 14, lines: 1 });
+    const long = promptFont('하나님께 악인의 형통함과 불의에 관해 질문하고, 의인이 믿음으로 살 것을 전한 선지자는?', w, true);
+    expect(long.lines).toBe(2);
+    expect(long.size).toBeGreaterThanOrEqual(8.5);
+    expect(long.size).toBeLessThanOrEqual(10.5);
+    expect(long.size * 1.08 * 2).toBeLessThanOrEqual(STAGE1_V3.clueRow.h);
+    expect(promptFont('가'.repeat(200), w, true)).toEqual({ size: 8.5, lines: 2 });
+    expect(promptFont('짧은 문제', STAGE1_V3.cluePrompt.w, false)).toEqual({ size: 22, lines: 1 });
+    // 문제판 = 문제 문장만: 승인 문장 길이(약 50자)도 두 줄 16 이상(1920에서 32px), 두 줄이 문장 칸 높이 안
+    const big = promptFont('하나님께 악인의 형통함과 불의에 관해 질문하고, 의인이 믿음으로 살 것을 전한 선지자는?', STAGE1_V3.cluePrompt.w, false);
+    expect(big.size).toBeGreaterThanOrEqual(16);
+    expect(big.size * 1.08 * big.lines).toBeLessThanOrEqual(STAGE1_V3.cluePrompt.h);
+  });
+  it('기존 문제 글자 크기 계산(clueFontSize)은 그대로', () => {
     expect(clueFontSize('가'.repeat(80))).toBe(7.5);
     expect(clueFontSize('짧은 문제')).toBe(9.5);
   });
@@ -103,7 +177,7 @@ describe('참가자 탑 10칸 (승인 그림의 아치·이름판 실측 위치)
   });
 });
 
-describe('209칸 직사각형 판: 칸 상태 (v3 우선순위)', () => {
+describe('직사각형 판: 칸 상태 (v3 우선순위)', () => {
   // 3 × 4 작은 판: A 가로 (0,0)–(0,2), B 세로 (0,1)–(2,1), 나머지는 비활성
   const xw = (solved: string[], letters: Record<string, string>): PublicCrossword => ({
     rows: 3, cols: 4, solved: solved.length, total: 2,
@@ -213,24 +287,27 @@ describe.skipIf(!HAS_DEF)('참가자 좌우 배치·정답 연출 (공식 명단
     const v3 = toPublicView(e.state, c);
     expect([...detectSolveFeedback(v1, v2), ...detectSolveFeedback(v2, v3)]).toEqual([]);
   });
-  it('실제 판: 19 × 11 = 209칸 (활성 52 · 비활성 157), 처음엔 글자 없음, 하박국 선택 시 3칸 선택', () => {
+  it('실제 판: 12 × 9 = 108칸 (활성 52 · 비활성 56), 처음엔 글자 없음, 하박국 선택 시 3칸 선택', () => {
     const c = content();
     const e = playing(c);
     const v = toPublicView(e.state, c);
     const tiles = boardTiles(v.crossword!, null);
-    expect(tiles).toHaveLength(209);
+    expect(tiles).toHaveLength(108);
     expect(tiles.filter((t) => t.active)).toHaveLength(52);
-    expect(tiles.filter((t) => !t.active)).toHaveLength(157);
+    expect(tiles.filter((t) => !t.active)).toHaveLength(56);
     expect(tiles.some((t) => t.letter)).toBe(false);
     e.dispatch({ type: 'SELECT_QUESTION', questionId: 's1-B06' });
     const sel = boardTiles(toPublicView(e.state, c).crossword!, 's1-B06');
-    expect(sel.filter((t) => t.state === 'selected').map((t) => `${t.row},${t.col}`)).toEqual(['7,16', '7,17', '7,18']);
+    const b06 = def.placements.find((p) => p.id === 'B06')!; // 하박국 (좌표는 활성 정의에서)
+    const b06Cells = [0, 1, 2].map((k) => (b06.direction === 'across' ? `${b06.start.row},${b06.start.col + k}` : `${b06.start.row + k},${b06.start.col}`));
+    expect(sel.filter((t) => t.state === 'selected').map((t) => `${t.row},${t.col}`)).toEqual(b06Cells);
     // 박재윤을 먼저 풀면 하박국의 「박」은 교차 공개
     e.dispatch({ type: 'SOLVE_CLUE', questionId: 's1-B06', participantId: null });
     e.dispatch({ type: 'SELECT_QUESTION', questionId: 's1-P12' });
     e.dispatch({ type: 'SOLVE_CLUE', questionId: 's1-P12', participantId: null });
     const after = boardTiles(toPublicView(e.state, c).crossword!, null);
     expect(after.filter((t) => t.state === 'solved').length).toBe(5); // 3 + 3 − 교차 1
-    expect(after.find((t) => t.row === 7 && t.col === 17)!.letter).toBe('박');
+    const bak = def.intersections.find((i) => i.answerIds.join() === 'B06,P12')!;
+    expect(after.find((t) => t.row === bak.row && t.col === bak.col)!.letter).toBe('박');
   });
 });

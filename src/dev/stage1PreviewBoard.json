@@ -1,0 +1,196 @@
+{
+ "_comment": "STAGE 1 활성 판(21개, v5 12×9)의 모양만 (번호·방향·위치·길이·묶음). 정답·문제 문장 없음 — 미리보기 전용. stage1PreviewState.test.ts가 활성 정의와 같은지 검사한다.",
+ "rows": 9,
+ "cols": 12,
+ "entries": [
+  {
+   "id": "P11",
+   "number": 1,
+   "direction": "down",
+   "row": 0,
+   "col": 1,
+   "length": 3,
+   "cluster": 1
+  },
+  {
+   "id": "B06",
+   "number": 2,
+   "direction": "across",
+   "row": 0,
+   "col": 5,
+   "length": 3,
+   "cluster": 2
+  },
+  {
+   "id": "P12",
+   "number": 3,
+   "direction": "down",
+   "row": 0,
+   "col": 6,
+   "length": 3,
+   "cluster": 2
+  },
+  {
+   "id": "P13",
+   "number": 4,
+   "direction": "down",
+   "row": 0,
+   "col": 9,
+   "length": 3,
+   "cluster": 3
+  },
+  {
+   "id": "P05",
+   "number": 5,
+   "direction": "down",
+   "row": 1,
+   "col": 11,
+   "length": 3,
+   "cluster": 3
+  },
+  {
+   "id": "B05",
+   "number": 6,
+   "direction": "across",
+   "row": 2,
+   "col": 0,
+   "length": 4,
+   "cluster": 1
+  },
+  {
+   "id": "B04",
+   "number": 7,
+   "direction": "down",
+   "row": 2,
+   "col": 3,
+   "length": 4,
+   "cluster": 1
+  },
+  {
+   "id": "P02",
+   "number": 8,
+   "direction": "across",
+   "row": 2,
+   "col": 5,
+   "length": 3,
+   "cluster": 2
+  },
+  {
+   "id": "B01",
+   "number": 9,
+   "direction": "across",
+   "row": 2,
+   "col": 9,
+   "length": 3,
+   "cluster": 3
+  },
+  {
+   "id": "P03",
+   "number": 10,
+   "direction": "down",
+   "row": 3,
+   "col": 8,
+   "length": 3,
+   "cluster": 4
+  },
+  {
+   "id": "B03",
+   "number": 11,
+   "direction": "across",
+   "row": 4,
+   "col": 1,
+   "length": 4,
+   "cluster": 1
+  },
+  {
+   "id": "P04",
+   "number": 11,
+   "direction": "down",
+   "row": 4,
+   "col": 1,
+   "length": 3,
+   "cluster": 1
+  },
+  {
+   "id": "B02",
+   "number": 12,
+   "direction": "across",
+   "row": 4,
+   "col": 6,
+   "length": 4,
+   "cluster": 4
+  },
+  {
+   "id": "P08",
+   "number": 13,
+   "direction": "down",
+   "row": 5,
+   "col": 11,
+   "length": 3,
+   "cluster": 5
+  },
+  {
+   "id": "P01",
+   "number": 14,
+   "direction": "across",
+   "row": 6,
+   "col": 0,
+   "length": 3,
+   "cluster": 1
+  },
+  {
+   "id": "P14",
+   "number": 14,
+   "direction": "down",
+   "row": 6,
+   "col": 0,
+   "length": 3,
+   "cluster": 1
+  },
+  {
+   "id": "P10",
+   "number": 15,
+   "direction": "across",
+   "row": 6,
+   "col": 4,
+   "length": 3,
+   "cluster": 6
+  },
+  {
+   "id": "P09",
+   "number": 15,
+   "direction": "down",
+   "row": 6,
+   "col": 4,
+   "length": 3,
+   "cluster": 6
+  },
+  {
+   "id": "P07",
+   "number": 16,
+   "direction": "across",
+   "row": 6,
+   "col": 9,
+   "length": 3,
+   "cluster": 5
+  },
+  {
+   "id": "P15",
+   "number": 16,
+   "direction": "down",
+   "row": 6,
+   "col": 9,
+   "length": 3,
+   "cluster": 5
+  },
+  {
+   "id": "P06",
+   "number": 17,
+   "direction": "across",
+   "row": 8,
+   "col": 3,
+   "length": 3,
+   "cluster": 6
+  }
+ ]
+}

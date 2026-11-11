@@ -1,9 +1,10 @@
 /**
  * STAGE 1 프로젝터 화면의 배치 기준과 순수 계산 (테스트 대상) — v3 시안 기준 (2026-11-05).
  *
- * - 배치 수치는 게임 좌표(960 × 540, 1 = var(--px))로 한 곳에만 둔다. v3 명세(stage1-layout-spec-v3.json)의
- *   1920 × 1080 디자인 좌표를 정확히 1/2로 옮긴 값이다 → 1920×1080에서 칸 48px, 1366×768에서 약 34.15px (정사각형).
- * - 판: 19 × 11의 모든 위치(209칸)를 한 직사각형으로 그린다. 낱말이 지나지 않는 위치는 비활성 칸.
+ * - 배치 수치는 게임 좌표(960 × 540, 1 = var(--px))로 한 곳에만 둔다. 승인 시안(approved-concept-v1/layout.json)의
+ *   1920 × 1080 좌표를 정확히 1/2로 옮긴 값이다 → 1920×1080에서 칸 48px, 1366×768에서 약 34.15px (정사각형).
+ * - 판: 활성 정의의 모든 위치(12 × 9 = 108칸, 2026-11-11 압축)를 한 직사각형으로 그린다. 낱말이 지나지 않는 위치는 비활성 칸.
+ *   칸 크기는 판 크기에 맞춰 판 자리(tileGrid) 안에서 정사각형으로 가장 크게, 가운데 정렬 (fitBoard).
  *   칸 상태는 boardTiles()가 정한다 (v3 전달서의 우선순위 그대로).
  * - 참가자: 왼쪽 형제, 오른쪽 자매 (각 최대 10명, 입장한 사람만, 좌석 순). 승인된 참가자 탑 그림의 아치 10칸에 차례로.
  * - 정답 연출: 같은 화면에서 직전 공개 상태와 비교해 "새로 풀린 낱말"만 한 번 보여 준다.
@@ -13,34 +14,82 @@ import type { PublicCrossword, PublicParticipant, PublicView } from '../game/pub
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
-/** 게임 좌표 = v3 디자인 좌표(1920 × 1080) ÷ 2 */
+/** 승인 시안 좌표(1920 × 1080, layout.json의 [x, y, w, h]) → 게임 좌표(÷ 2) */
+const d = (x: number, y: number, w: number, h: number): Rect => ({ x: x / 2, y: y / 2, w: w / 2, h: h / 2 });
+
+/**
+ * 십자말 화면 배치 — 승인 시안 approved-concept-v1 (2026-11-11, public/assets/stage1/approved-concept-v1/layout.json ÷ 2).
+ * 그림 자리는 layout.json 그대로, 글자 자리(문제·보기·진행도·팀 이름)는 그 판 그림의 안쪽 영역 실측값.
+ * 탑·틀 바닥은 1920 화면 y ≈ 976 (탑 976 · 틀 975)에서 맞는다.
+ */
 export const STAGE1_V3 = {
-  brand: { x: 21, y: 10, w: 210, h: 46 }, // Patience of hope
-  stageTitle: { x: 300, y: 10, w: 360, h: 46 }, // STAGE 1 · 기도의 숲
-  progress: { x: 695, y: 7, w: 245, h: 55 }, // 완성 n / 21 (진행도 판 그림)
-  progressBar: { x: 725, y: 39, w: 180, h: 9 }, // 진행도 판 안쪽 막대
-  question: { x: 195, y: 60, w: 570, h: 117.5 }, // 문제·보기 판 그림
-  clueRow: { x: 205, y: 66.5, w: 547.5, h: 25 }, // 번호·방향 + 문제 문장
-  choices: { x: 212.5, y: 96, w: 529, h: 59, gapX: 9, gapY: 5 }, // 보기 2 × 2
-  towerLeft: { x: 10, y: 71, w: 180, h: 395 }, // 형제 탑 (그림 비율 유지, 세로 가운데)
-  towerRight: { x: 770, y: 71, w: 180, h: 395 }, // 자매 탑
-  frame: { x: 212.5, y: 169, w: 535, h: 337.5 }, // 석재 판 틀 그림
-  board: { x: 252, y: 202, cell: 24 }, // 19 × 11 칸 (456 × 264)
-  legend: { x: 266, y: 478, w: 428, h: 29 }, // 칸 상태 안내
+  stageTitle: d(619, 24, 687, 92), // 제목 판 (STAGE 1 — CROSSWORD)
+  progress: d(1511, 24, 361, 90), // 완성 n / 21 (진행도 판 그림)
+  progressText: d(1530, 38, 323, 36), // 진행도 판 위쪽 글자 줄
+  progressBar: d(1534, 79, 316, 13), // 진행도 판 안쪽 막대 자리
+  question: d(402, 123, 1116, 153), // 문제·보기 판 그림 (책 아이콘 + 양피지)
+  clueRow: d(560, 147, 856, 48), // (예전) 양피지 1줄: 번호·방향 + 문제 문장 — clueFontSize 기본 폭용
+  cluePrompt: d(560, 152, 880, 102), // 양피지 전체: 문제 문장만 (크게, 두 줄까지, 세로 가운데). 번호·방향 표시는 빼고 판의 선택 칸으로 보여 준다 (2026-11-11)
+  // 보기 4개 한 줄: 문제판 바로 밑, 석재 틀 윗부분 위에 겹쳐 (2026-11-11 사용자 결정 — 문제판은 문제 문장만, 틀 윗장식 일부를 가림)
+  choices: { ...d(500, 283, 920, 50), gapX: 10, gapY: 0 },
+  towerLeft: d(30, 246, 355, 730), // 형제 탑
+  towerRight: d(1535, 246, 355, 730), // 자매 탑
+  teamLeft: d(97, 275, 223, 37), // 형제팀 이름판 (색은 화면에서)
+  teamRight: d(1601, 275, 223, 37), // 자매팀 이름판
+  frame: d(385, 268, 1150, 707), // 석재 판 틀 그림 (판 바탕이 그 위에서 틀 안쪽 테를 덮는다)
+  boardOpening: d(502, 368, 916, 532), // 틀 안쪽 뚫린 자리 = 판 바탕
+  board: d(504, 370, 912, 528), // tileGrid: 판이 들어갈 수 있는 가장 큰 자리. 실제 판은 fitBoard로 가운데 (12 × 9 → 1920에서 칸 58px)
+  legend: d(583, 980, 759, 75), // 칸 상태 안내 판
+  contactShadows: [d(19, 960, 377, 20), d(1524, 960, 377, 20), d(415, 952, 1090, 30)], // 탑·틀 바닥 그림자
 } as const;
 
-export const BOARD_COLS = 19;
-export const BOARD_ROWS = 11;
+/** 미션 브리핑 (도착) 화면 배치 — 같은 layout.json의 arrival */
+export const STAGE1_ARRIVAL = {
+  vineLeft: d(710, 428, 258, 310),
+  vineRight: d(968, 428, 258, 310),
+  seal: d(891, 522, 143, 81),
+  mission: d(60, 130, 690, 294),
+  missionText: d(92, 150, 626, 254), // 미션 판 안쪽 글자 영역
+  train: d(28, 744, 742, 247),
+  trainShadow: d(38, 960, 700, 24),
+} as const;
+
+/** 완료 연출 화면 배치 — 같은 layout.json의 complete */
+export const STAGE1_COMPLETE = {
+  frame: d(0, 194, 778, 539),
+  frameBacking: d(75, 268, 631, 411),
+  board: d(78, 273, 627, 363), // tileGrid: 완성 판 자리 (12 × 9 → 1920에서 칸 40px, 가운데)
+  message: d(1100, 290, 743, 289),
+  messageText: d(1130, 318, 683, 233),
+  progress: d(1510, 24, 366, 99),
+  progressText: d(1530, 38, 326, 36),
+  progressBar: d(1538, 80, 310, 12),
+  train: d(48, 767, 654, 218),
+  trainShadow: d(58, 961, 610, 22),
+} as const;
+
+/** 활성 판 크기 (STAGE1_EXPECTED와 같은 값 — 화면은 공개 상태의 rows·cols를 쓰고, 이 값은 기본값·테스트용) */
+export const BOARD_COLS = 12;
+export const BOARD_ROWS = 9;
 export const SIDE_MAX = 10;
 
+/**
+ * 판 배치: 자리(area) 안에 cols × rows 정사각형 칸을 가장 크게, 가로·세로 가운데.
+ * 칸 한 변은 1920 화면에서 정수 px가 되게 0.5 게임 좌표 단위로 내린다 (픽셀 그림 칸이 흐려지지 않게).
+ */
+export function fitBoard(cols: number, rows: number, area: Rect = STAGE1_V3.board): { x: number; y: number; cell: number } {
+  const cell = Math.floor(Math.min(area.w / cols, area.h / rows) * 2) / 2;
+  return { x: area.x + (area.w - cols * cell) / 2, y: area.y + (area.h - rows * cell) / 2, cell };
+}
+
 /** 판 전체 크기 (게임 좌표) */
-export function boardRect(cols = BOARD_COLS, rows = BOARD_ROWS): Rect {
-  const b = STAGE1_V3.board;
+export function boardRect(cols = BOARD_COLS, rows = BOARD_ROWS, area: Rect = STAGE1_V3.board): Rect {
+  const b = fitBoard(cols, rows, area);
   return { x: b.x, y: b.y, w: cols * b.cell, h: rows * b.cell };
 }
 
 /** 화면 픽셀에서 칸 한 변 (projector 폭 기준, 960 게임 좌표) */
-export const cellPixels = (screenWidth: number) => (STAGE1_V3.board.cell * screenWidth) / 960;
+export const cellPixels = (screenWidth: number, cols = BOARD_COLS, rows = BOARD_ROWS) => (fitBoard(cols, rows).cell * screenWidth) / 960;
 
 // ─── 칸 상태 ───────────────────────────────────────────────
 
@@ -101,6 +150,19 @@ export const tileFrameX = (state: TileState) => `${(TILE_STATES.indexOf(state) *
 export function clueFontSize(text: string, width = STAGE1_V3.clueRow.w - 80): number {
   const len = [...text].length;
   return Math.max(7.5, Math.min(9.5, Math.floor((width / Math.max(1, len)) * 10) / 10));
+}
+
+/**
+ * 시안 문제판의 문제 문장 글자 크기 (게임 좌표). 보기가 있으면 양피지 첫 줄(높이 24)에 번호 태그와 함께:
+ * 한 줄에 들어가면 11–14, 아니면 두 줄로 8.5–10.5. 보기가 없으면 큰 글자(최대 18, 두 줄까지).
+ */
+export function promptFont(text: string, width: number, withChoices: boolean): { size: number; lines: 1 | 2 } {
+  const len = Math.max(1, [...text].length);
+  const one = Math.floor((width / len) * 10) / 10;
+  // 보기가 있을 때(예전: 문장 + 보기 한 판) 두 줄은 줄 높이 24 안에 (10.5 × 1.08 × 2). 문제판 = 문제 문장만이면 1줄 22, 2줄 20까지 (높이 51 안)
+  const [max1, min1, max2, min2] = withChoices ? [14, 11, 10.5, 8.5] : [22, 15, 20, 11];
+  if (one >= min1) return { size: Math.min(max1, one), lines: 1 };
+  return { size: Math.max(min2, Math.min(max2, Math.floor(((2 * width) / len) * 10) / 10)), lines: 2 };
 }
 
 // ─── 참가자 탑 ─────────────────────────────────────────────

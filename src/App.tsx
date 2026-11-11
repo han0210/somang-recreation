@@ -13,6 +13,7 @@ import { ChibiPreview } from './dev/ChibiPreview';
 import { DesignDemo } from './dev/DesignDemo';
 import { EndingPreview } from './dev/EndingPreview';
 import { Room1Preview } from './dev/Room1Preview';
+import { Stage1Preview } from './dev/Stage1Preview';
 import { Room2Preview } from './dev/Room2Preview';
 import { Room3Preview } from './dev/Room3Preview';
 import { DesignV2 } from './design2/DesignV2';
@@ -56,6 +57,7 @@ function Menu() {
       <a href="#/design">디자인 데모 (배경·효과 비교)</a>
       <a href="#/demo">한 화면 데모 (프로젝터 + 진행자)</a>
       <a href="#/ending?mode=populated">크리스마스 엔딩 광장 검수</a>
+      <a href="#/stage1">STAGE 1 프로젝터 미리보기 (서버 무관, 가상 글자·이름)</a>
       <a href="#/room1">STAGE 3 ROOM 1 디자인 미리보기 (서버 무관)</a>
       <a href="#/room2">STAGE 3 ROOM 2 디자인 미리보기 (서버 무관)</a>
       <a href="#/room3">STAGE 3 ROOM 3 미리보기 (서버 무관)</a>
@@ -72,6 +74,7 @@ export function App() {
   if (route === 'demo') return <DemoPage />;
   if (route === 'design') return <DesignDemo />;
   if (route.startsWith('ending')) return <EndingPreview />;
+  if (route.startsWith('stage1')) return <Stage1Preview />;
   if (route.startsWith('room1')) return <Room1Preview />;
   if (route.startsWith('room2')) return <Room2Preview />;
   if (route.startsWith('room3')) return <Room3Preview />;

@@ -26,10 +26,13 @@ import type { GameCommand, GameContext, GameEvent } from './types';
 const DIR = 'design-references/stage1/crossword';
 /** Codex 원본 (시드 3431, 20개) — 원본 검증 스크립트 재현 확인용 */
 const ORIGINAL_PATH = join(DIR, 'puzzle-definition.json');
-/** 게임에 쓰는 개정판: 원본 + B06 하박국 (2026-11-03 운영 승인) — 콘텐츠 도구와 같은 경로 상수 */
+/** 하박국 개정판: 원본 + B06 하박국 (2026-11-03 운영 승인, 19×11) — 정답·문제의 기준 */
+const HABAKKUK_PATH = join(DIR, 'puzzle-definition-habakkuk.json');
+/** 게임에 쓰는 판: 하박국 개정판을 12×9로 압축한 v5 (2026-11-11) — 콘텐츠 도구와 같은 경로 상수 */
 const DEF_PATH = STAGE1_ACTIVE_DEFINITION;
-const HAS_DEF = existsSync(DEF_PATH) && existsSync(ORIGINAL_PATH);
+const HAS_DEF = existsSync(DEF_PATH) && existsSync(ORIGINAL_PATH) && existsSync(HABAKKUK_PATH);
 const def = (HAS_DEF ? JSON.parse(readFileSync(DEF_PATH, 'utf8')) : null) as PuzzleDefinition;
+const habakkuk = (HAS_DEF ? JSON.parse(readFileSync(HABAKKUK_PATH, 'utf8')) : null) as PuzzleDefinition;
 const original = (HAS_DEF ? JSON.parse(readFileSync(ORIGINAL_PATH, 'utf8')) : null) as PuzzleDefinition;
 
 const content = (): GameContext => withStage1Crossword(officialContent(), def).content;
@@ -52,38 +55,62 @@ const solve = (e: GameEngine, questionId: string, participantId: string | null, 
   return e.dispatch({ type: 'SOLVE_CLUE', questionId, participantId, ...extra } as GameCommand);
 };
 const cell = (v: PublicView, row: number, col: number) => v.crossword!.cells.find((c) => c.row === row && c.col === col)!;
+/** 활성 정의에서 낱말의 칸 (좌표는 판마다 다르므로 정의에서 읽는다) */
+const placed = (id: string) => def.placements.find((p) => p.id === id)!;
+const cellsOfId = (id: string) => { const p = placed(id); return cellsOf({ row: p.start.row, col: p.start.col, direction: p.direction, answer: p.answer }).map((x, i) => ({ ...x, ch: [...p.answer][i]! })); };
+const letters = (v: PublicView, id: string) => cellsOfId(id).map((x) => cell(v, x.row, x.col).letter);
 
-describe.skipIf(!HAS_DEF)('검증된 퍼즐 정의 (Codex 설계 시드 3431 + 하박국 개정판)', () => {
-  it('정의 파일 자체 검사 통과: 판·교차점·묶음·번호·지표가 배치와 일치', () => {
+describe.skipIf(!HAS_DEF)('검증된 퍼즐 정의 (Codex 설계 시드 3431 + 하박국 개정판 + 12×9 압축 v5)', () => {
+  it('정의 파일 자체 검사 통과: 판·교차점·묶음·번호·지표가 배치와 일치 (활성 v5·하박국 개정판 모두)', () => {
     expect(checkPuzzleDefinition(def)).toEqual([]);
+    expect(checkPuzzleDefinition(habakkuk)).toEqual([]);
   });
   it('원본 기대 지표: 20개(인명 15 + 성경 5), 19열 × 11행, 교차 14, 묶음 6, 고립 0', () => {
     expect(checkPuzzleDefinition(original)).toEqual([]);
     expect(original.metrics).toEqual({ answerCount: 20, intersections: 14, clusterCount: 6, isolatedAnswerCount: 0 });
   });
   it('개정판(하박국 추가): 21개(인명 15 + 성경 6), 같은 19열 × 11행, 교차 15, 묶음 6, 고립 0', () => {
-    expect(def.board).toMatchObject({ width: 19, height: 11 });
-    expect(def.metrics).toEqual({ answerCount: 21, intersections: 15, clusterCount: 6, isolatedAnswerCount: 0 });
-    expect(def.placements.filter((p) => p.id.startsWith('P'))).toHaveLength(15);
-    expect(def.placements.filter((p) => p.id.startsWith('B'))).toHaveLength(6);
-    expect(new Set(def.placements.map((p) => p.id)).size).toBe(21);
-    expect(new Set(def.placements.map((p) => p.answer)).size).toBe(21);
+    expect(habakkuk.board).toMatchObject({ width: 19, height: 11 });
+    expect(habakkuk.metrics).toEqual({ answerCount: 21, intersections: 15, clusterCount: 6, isolatedAnswerCount: 0 });
+    expect(habakkuk.placements.filter((p) => p.id.startsWith('P'))).toHaveLength(15);
+    expect(habakkuk.placements.filter((p) => p.id.startsWith('B'))).toHaveLength(6);
+    expect(new Set(habakkuk.placements.map((p) => p.id)).size).toBe(21);
+    expect(new Set(habakkuk.placements.map((p) => p.answer)).size).toBe(21);
   });
-  it('하박국: 11 가로 (7,16)–(7,18), 12 세로 박재윤의 「박」과 교차, 기존 20개의 좌표·정답·방향은 그대로', () => {
-    const b06 = def.placements.find((p) => p.id === 'B06')!;
+  it('압축 판 v5 (활성): 하박국 개정판의 21개 정답·문제·연관 회원·난이도·분류·성경 구절 그대로, 12열 × 9행 = 108칸 (활성 52), 빈 줄·빈 열 없음', () => {
+    expect(def.board).toMatchObject({ width: 12, height: 9 });
+    expect(def.metrics).toMatchObject({ answerCount: 21, intersections: 15, clusterCount: 6, isolatedAnswerCount: 0, totalCells: 108, playableCells: 52, inactiveCells: 56 });
+    const KEPT = ['answer', 'category', 'clue', 'associatedMember', 'difficulty', 'scripture', 'sourceUrl', 'context'] as const;
+    expect(def.placements.map((p) => p.id).sort()).toEqual(habakkuk.placements.map((p) => p.id).sort());
+    for (const h of habakkuk.placements) {
+      const n = def.placements.find((p) => p.id === h.id) as unknown as Record<string, unknown>;
+      for (const k of KEPT) expect(n[k]).toEqual((h as unknown as Record<string, unknown>)[k]);
+    }
+    const grid = def.board.solutionGrid;
+    for (let r = 0; r < 9; r++) expect(grid[r]!.some((x) => x)).toBe(true);
+    for (let c = 0; c < 12; c++) expect(grid.some((row) => row[c])).toBe(true);
+    // 하박국 「박」 = 박재윤 「박」 교차는 그대로 (자리만 이동)
+    expect(def.intersections.some((i) => i.syllable === '박' && i.answerIds.join() === 'B06,P12')).toBe(true);
+    // 교차하는 묶음은 하박국 개정판과 같다 (교차 상대가 같은 낱말)
+    const partners = (d: PuzzleDefinition) => d.intersections.map((i) => `${i.syllable}:${[...i.answerIds].sort().join('-')}`).sort();
+    expect(partners(def).length).toBe(15);
+  });
+  it('하박국 개정판: 11 가로 (7,16)–(7,18), 12 세로 박재윤의 「박」과 교차, 기존 20개의 좌표·정답·방향은 그대로', () => {
+    const b06 = habakkuk.placements.find((p) => p.id === 'B06')!;
     expect(b06).toMatchObject({ answer: '하박국', direction: 'across', start: { row: 7, col: 16 }, end: { row: 7, col: 18 }, clueNumber: 11 });
-    expect(def.intersections).toContainEqual({ row: 7, col: 17, syllable: '박', answerIds: ['B06', 'P12'] });
+    expect(habakkuk.intersections).toContainEqual({ row: 7, col: 17, syllable: '박', answerIds: ['B06', 'P12'] });
     for (const o of original.placements) {
-      const n = def.placements.find((p) => p.id === o.id)!;
+      const n = habakkuk.placements.find((p) => p.id === o.id)!;
       expect([n.answer, n.direction, n.start, n.end]).toEqual([o.answer, o.direction, o.start, o.end]);
       // 일반 번호 규칙: 새 시작 칸(7,16) 뒤의 번호만 1씩 밀린다
       expect(n.clueNumber).toBe(o.clueNumber >= 11 ? o.clueNumber + 1 : o.clueNumber);
     }
   });
   it('활성 판 고정: 콘텐츠 도구가 쓰는 정의는 21개 판이고, 원본 20개 판은 활성 판 검사에서 거부된다 (조용히 되돌아가지 않음)', () => {
-    expect(DEF_PATH).toBe(join(DIR, 'puzzle-definition-habakkuk.json'));
-    expect(STAGE1_EXPECTED).toEqual({ answers: 21, people: 15, bible: 6, cols: 19, rows: 11, intersections: 15, clusters: 6, isolated: 0 });
+    expect(DEF_PATH).toBe(join(DIR, 'puzzle-definition-v5-compact.json'));
+    expect(STAGE1_EXPECTED).toEqual({ answers: 21, people: 15, bible: 6, cols: 12, rows: 9, intersections: 15, clusters: 6, isolated: 0 });
     expect(checkActiveStage1(def)).toEqual([]);
+    expect(checkActiveStage1(habakkuk).join()).toMatch(/cols 19 \(기대 12\).*rows 11 \(기대 9\)/); // 넓은 예전 판으로 조용히 되돌아가지 않음
     expect(checkActiveStage1(original).join()).toMatch(/answers 20 \(기대 21\).*bible 5 \(기대 6\).*intersections 14 \(기대 15\)/);
     const { questions, stage } = buildStage1(def, officialContent().participants);
     expect(questions).toHaveLength(21);
@@ -151,34 +178,44 @@ describe.skipIf(!HAS_DEF)('Stage 1 진행 (실제 판, 공식 명단)', () => {
   });
   it('처음에는 모든 칸이 비어 있고, 21개 낱말의 번호·위치·길이는 처음부터 있다 (문제 문장은 선택한 것만)', () => {
     const v = toPublicView(playing().state, content());
-    expect(v.crossword).toMatchObject({ rows: 11, cols: 19, solved: 0, total: 21 });
+    expect(v.crossword).toMatchObject({ rows: def.board.height, cols: def.board.width, solved: 0, total: 21 });
     expect(v.crossword!.entries).toHaveLength(21);
     expect(v.crossword!.cells).toHaveLength(def.board.solutionGrid.flat().filter(Boolean).length);
     expect(v.crossword!.cells.every((c) => c.letter === null)).toBe(true);
-    expect(cell(v, 0, 6).number).toBe(2); // 2 가로·2 세로 공유 번호
+    // 같은 칸에서 시작하는 가로·세로 낱말은 번호를 공유한다 (읽는 순서 번호)
+    for (const p of def.placements) expect(cell(v, p.start.row, p.start.col).number).toBe(p.clueNumber);
+    const byId = (a: (string | number)[], b: (string | number)[]) => String(a[0]).localeCompare(String(b[0]));
+    expect(v.crossword!.entries.map((x) => [x.id.slice(3), x.number, x.direction, x.row, x.col, x.length]).sort(byId)).toEqual(
+      def.placements.map((p) => [p.id, p.clueNumber, p.direction, p.start.row, p.start.col, [...p.answer].length]).sort(byId));
     expect(v.question).toBeNull(); // 선택 전에는 문제 문장도 없음
   });
   it('정답 처리: +100점, 그 낱말 칸 공개, 교차 칸은 다른 낱말에도 보이고 나머지 칸은 비어 있음', () => {
     const c = content();
     const e = playing(c);
-    expect(solve(e, 's1-P01', 'b02').ok).toBe(true); // 김민정 (세로 0,6 ~ 2,6)
+    expect(solve(e, 's1-P01', 'b02').ok).toBe(true); // 김민정
     expect(e.state.exp.b02).toBe(100);
     const v = toPublicView(e.state, c);
-    expect([cell(v, 0, 6), cell(v, 1, 6), cell(v, 2, 6)].map((x) => x.letter)).toEqual(['김', '민', '정']);
-    expect(cell(v, 0, 7).letter).toBeNull(); // 김지혜의 '지'는 아직
-    expect(cell(v, 1, 5).letter).toBeNull(); // 이영민의 '영'은 아직
-    expect(v.crossword!.entries.find((x) => x.id === 's1-P14')!.solved).toBe(false); // 교차만 보이고 풀린 건 아님
+    expect(letters(v, 'P01')).toEqual(['김', '민', '정']);
+    // 김민정과 교차하는 낱말: 교차 칸만 보이고 나머지 칸은 비어 있으며 풀린 것은 아님
+    const partners = def.intersections.filter((i) => i.answerIds.includes('P01')).flatMap((i) => i.answerIds.filter((x) => x !== 'P01'));
+    expect(partners.length).toBeGreaterThan(0);
+    const shared = new Set(cellsOfId('P01').map((x) => `${x.row},${x.col}`));
+    for (const id of partners) {
+      for (const x of cellsOfId(id)) expect(cell(v, x.row, x.col).letter).toBe(shared.has(`${x.row},${x.col}`) ? x.ch : null);
+      expect(v.crossword!.entries.find((x) => x.id === `s1-${id}`)!.solved).toBe(false);
+    }
     expect(v.crossword!.entries.find((x) => x.id === 's1-P01')).toMatchObject({ solved: true, solvedBy: 'b02' });
     expect(v.crossword!.solved).toBe(1);
   });
   it('이미 보이는 교차 글자는 다른 낱말이 풀려도 그대로 유지', () => {
     const c = content();
     const e = playing(c);
+    const partner = def.intersections.find((i) => i.answerIds.includes('P01'))!.answerIds.find((x) => x !== 'P01')!; // 김민정과 교차하는 낱말
     solve(e, 's1-P01', null);
-    solve(e, 's1-P14', 'b05'); // 김지혜: (0,6) 김 공유
+    solve(e, `s1-${partner}`, 'b05');
     const v = toPublicView(e.state, c);
-    expect([0, 6, 7, 8].slice(1).map((col) => cell(v, 0, col).letter)).toEqual(['김', '지', '혜']);
-    expect(cell(v, 1, 6).letter).toBe('민');
+    expect(letters(v, partner)).toEqual([...placed(partner).answer]);
+    expect(letters(v, 'P01')).toEqual(['김', '민', '정']);
   });
   it('연관 회원 본인은 자기 낱말 점수 불가, 다른 낱말·성경 문제는 가능', () => {
     const e = playing();
@@ -231,7 +268,7 @@ describe.skipIf(!HAS_DEF)('Stage 1 진행 (실제 판, 공식 명단)', () => {
     for (const q of c.questions.filter((x) => x.stageId === 1 && x.id !== 's1-P11')) expect(JSON.stringify(v)).not.toContain(q.prompt);
     expect(JSON.stringify(v)).not.toMatch(/associatedMember|ineligible/);
     const letters = new Set(v.crossword!.cells.filter((x) => x.letter).map((x) => `${x.row},${x.col}`));
-    const solvedCells = new Set(cellsOf({ row: 0, col: 6, direction: 'down', answer: '김민정' }).map((x) => `${x.row},${x.col}`));
+    const solvedCells = new Set(cellsOfId('P01').map((x) => `${x.row},${x.col}`));
     expect(letters).toEqual(solvedCells);
   });
   it('21개를 모두 풀면 완료 → 단계 사이 로비로 (출구 조작 없이, 정확히 한 번)', () => {
@@ -254,7 +291,7 @@ describe.skipIf(!HAS_DEF)('Stage 1 진행 (실제 판, 공식 명단)', () => {
     // 완료 연출용 완성 판: 완료 뒤에만, 모든 칸 글자 (이미 모두 풀린 정답뿐)
     const done = toPublicView(e.state, c);
     expect(done.question).toBeNull(); // 로비에서는 문제 없음
-    expect(done.clearedCrossword).toMatchObject({ rows: 11, cols: 19, solved: 21, total: 21 });
+    expect(done.clearedCrossword).toMatchObject({ rows: def.board.height, cols: def.board.width, solved: 21, total: 21 });
     expect(done.clearedCrossword!.cells).toHaveLength(52);
     expect(done.clearedCrossword!.cells.every((x) => x.letter)).toBe(true);
     // 다시 불러와도(재접속·새로고침) 같은 상태, 출발도 한 번
@@ -277,13 +314,15 @@ describe.skipIf(!HAS_DEF)('Stage 1 진행 (실제 판, 공식 명단)', () => {
     const c = content();
     const e = playing(c);
     solve(e, 's1-B05', 'b02');
-    solve(e, 's1-P11', null); // 서용호: (1,2) 호 공유
+    solve(e, 's1-P11', null); // 서용호: 여호수아(B05)와 「호」 공유
     expect(e.dispatch({ type: 'BOARD', participantId: 's10' }).ok).toBe(true); // 늦은 입장
     const restored = createGameEngine(c, e.events);
     const v = toPublicView(restored.state, c);
     expect(v).toEqual(toPublicView(e.state, c));
     expect(v.crossword!.solved).toBe(2);
-    expect(cell(v, 1, 2).letter).toBe('호');
+    const ho = def.intersections.find((i) => i.answerIds.includes('B05') && i.answerIds.includes('P11'))!;
+    expect(ho.syllable).toBe('호');
+    expect(cell(v, ho.row, ho.col).letter).toBe('호');
     expect(solve(restored, 's1-B03', 's10').ok).toBe(true);
   });
 });
@@ -500,17 +539,17 @@ describe.skipIf(!HAS_V3)('v3 디자인 정의 호환', () => {
   type V3Placement = PuzzleDefinition['placements'][number] & { choices: string[] };
   const v3 = (HAS_V3 ? JSON.parse(readFileSync(V3_PATH, 'utf8')) : null) as Omit<PuzzleDefinition, 'placements'> & { placements: V3Placement[] };
   const KEYS = ['id', 'clueNumber', 'answer', 'category', 'clue', 'associatedMember', 'difficulty', 'direction', 'cluster', 'start', 'end', 'intersections'] as const;
-  it('21개 ID·정답·문제 문장·번호·방향·좌표·교차·묶음·판이 활성 정의와 같다 (보기만 추가됨)', () => {
-    expect(v3.placements.map((p) => p.id).sort()).toEqual(def.placements.map((p) => p.id).sort());
-    for (const p of def.placements) {
+  it('21개 ID·정답·문제 문장·번호·방향·좌표·교차·묶음·판이 하박국 개정판(19×11)과 같다 (보기만 추가됨)', () => {
+    expect(v3.placements.map((p) => p.id).sort()).toEqual(habakkuk.placements.map((p) => p.id).sort());
+    for (const p of habakkuk.placements) {
       const q = v3.placements.find((x) => x.id === p.id)!;
       for (const k of KEYS) expect([p.id, k, (q as Record<string, unknown>)[k]]).toEqual([p.id, k, (p as Record<string, unknown>)[k]]);
     }
-    expect(v3.board).toEqual(def.board);
-    expect(v3.intersections).toEqual(def.intersections);
-    expect(v3.clusters).toEqual(def.clusters);
+    expect(v3.board).toEqual(habakkuk.board);
+    expect(v3.intersections).toEqual(habakkuk.intersections);
+    expect(v3.clusters).toEqual(habakkuk.clusters);
     expect(checkPuzzleDefinition(v3)).toEqual([]);
-    expect(checkActiveStage1(v3)).toEqual([]);
+    expect(checkActiveStage1(v3).join()).toMatch(/cols 19/); // 활성 판은 12×9 압축 판 (v5)
   });
   it('v3에 들어 있는 보기는 승인된 보기 규칙과 맞지 않아 콘텐츠 도구가 거부한다 (실명 오답·글자 수 다름·정답이 항상 1번)', () => {
     expect(() => buildStage1(v3, officialContent().participants)).toThrow();
@@ -520,8 +559,8 @@ describe.skipIf(!HAS_V3)('v3 디자인 정의 호환', () => {
     expect(v3.placements.some((p) => p.choices.some((x) => [...x].length !== [...p.answer].length))).toBe(true);
     expect(v3.placements.every((p) => p.choices[0] === p.answer)).toBe(true);
   });
-  it('v3의 보기를 빼면 활성 정의와 완전히 같은 게임 콘텐츠가 된다 (판 그대로, 보기는 승인된 생성기)', () => {
+  it('v3의 보기를 빼면 하박국 개정판과 완전히 같은 게임 콘텐츠가 된다 (판 그대로, 보기는 승인된 생성기)', () => {
     const stripped = { ...v3, placements: v3.placements.map(({ choices: _c, ...p }) => p) } as PuzzleDefinition;
-    expect(buildStage1(stripped, officialContent().participants).questions).toEqual(buildStage1(def, officialContent().participants).questions);
+    expect(buildStage1(stripped, officialContent().participants).questions).toEqual(buildStage1(habakkuk, officialContent().participants).questions);
   });
 });
