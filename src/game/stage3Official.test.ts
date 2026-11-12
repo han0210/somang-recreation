@@ -47,7 +47,7 @@ describe.skipIf(!HAS)('공식 Stage 3 「사라진 종착역」', () => {
     if (e.state.stagePhase === 'briefing') run({ type: 'BEGIN_STAGE' });
     expect(pub().escape!.step.kind).toBe('travel');
     expect(participantLocation(pub(), p0)).toBe('stage'); // 방탈출 중 이동 없음
-    const secrets = ['26816', room2.password, ...room3.locks.map((l) => l.code), '"21"'];
+    const secrets = ['26816', room2.password, ...room3.circuits.map((c) => c.code), '"21"'];
     const noSecrets = () => { const j = JSON.stringify(pub()); for (const s of secrets) expect(j).not.toContain(s); };
     noSecrets();
     adv(); adv(); // 장애물 → ROOM 1
@@ -76,11 +76,12 @@ describe.skipIf(!HAS)('공식 Stage 3 「사라진 종착역」', () => {
     m2({ kind: 'unlock' });
     adv(); adv(); adv(); adv(); // 해결 → 이동 → 장애물 → ROOM 3
     const m3 = (action: unknown) => run({ type: 'ESCAPE_MECH', roomId: room3.id, action } as GameCommand);
-    for (const l of room3.locks) { [...l.code].forEach((d, i) => { for (let k = 0; k < Number(d); k++) m3({ kind: 'valve', lock: l.id, index: i, from: k }); }); }
+    const [ca, cb] = room3.circuits as [FinalRoom['circuits'][number], FinalRoom['circuits'][number]];
+    m3({ kind: 'auth', circuit: ca.id, code: ca.code });
     noSecrets();
-    for (const l of room3.locks) m3({ kind: 'power', lock: l.id });
-    expect(pub().escape!.finalRoom).toMatchObject({ solved: false, invitation: null, hope: { active: true } });
-    (['inner', 'inner', 'outer'] as const).forEach((ring, click) => m3({ kind: 'hopeRing', ring, attempt: 0, click }));
+    expect(pub().escape!.finalRoom).toMatchObject({ solved: false, invitation: null });
+    expect(pub().escape!.finalRoom!.circuits[1]).toMatchObject({ active: true, restored: false });
+    m3({ kind: 'auth', circuit: cb.id, code: cb.code });
     expect(pub().escape!.finalRoom).toMatchObject({ solved: true, invitation: { title: '11월 21일 — 소망부 마지막 교제' } });
     adv(); // 엔딩 광장
     expect(pub().escape!.plaza!.invitation!.title).toBe('11월 21일 — 소망부 마지막 교제');

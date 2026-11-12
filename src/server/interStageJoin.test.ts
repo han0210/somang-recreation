@@ -8,7 +8,7 @@ import { officialContent } from '../data/officialRoster';
 import { createGameEngine } from '../game/engine';
 import { participantLocation, toPublicView } from '../game/publicView';
 import type { GameCommand, GameContext, GameEvent } from '../game/types';
-import { PORTAL_X, TRANSIT_PORTAL_X } from '../lobby/geometry';
+import { BOARDING_DOOR_X as PORTAL_X, TRANSIT_PORTAL_X } from '../lobby/geometry'; // 처음 로비 탑승 자리 = 객차 문
 import { type AppendInput, type GameRepository, handleGameCommand } from './commandService';
 import { handleParticipantJoin } from './participantJoin';
 import { memoryJoinRepo } from './testing/memoryJoinRepo';

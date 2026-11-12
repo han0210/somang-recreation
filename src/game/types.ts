@@ -205,6 +205,10 @@ export interface GameState {
   clearedStageIds: StageId[]; // 완료(장애물 개방)한 스테이지. 완료 연출·단계 사이 로비 전환은 한 번만
   transitTo: StageId | null; // 단계 사이 로비의 목적지(다음 스테이지). 로비가 아니면 null
   transitEntered: Record<ParticipantId, boolean>; // 단계 사이 로비에서 오른쪽 입구로 입장한 참가자 (다음 스테이지 시작 시 비움)
+  /** 지금 스테이지에 들어온 이벤트 시각 (ms, 이벤트 at). 화면 연출 위치용일 뿐 규칙에 쓰지 않는다. 예전 상태에는 없다 */
+  stageEnteredAt?: number | null;
+  /** 지금 스테이지의 「게임 시작」(브리핑 없으면 진입) 이벤트 시각. 화면 전환 연출용. 예전 상태에는 없다 */
+  stageBegunAt?: number | null;
   commandIds: Record<string, { seq: number; type: GameCommandBody['type'] }>; // 처리한 commandId (멱등성)
   lastSeq: number;
 }
@@ -264,7 +268,7 @@ type DerivedEventBody =
   | { type: 'START_TIMER'; durationMs: number }
   | { type: 'RESET_TIMER'; durationMs: number }
   | { type: 'ENTER_STAGE'; participantId: ParticipantId; stageId: StageId } // stageId: 입장한 목적지 (검증 시 고정)
-  | Extract<EscapeEventBody, { type: 'ESCAPE_INVESTIGATE' | 'ESCAPE_SUBMIT_ANSWER' | 'ESCAPE_MECH' | 'ESCAPE_PHOTO' | 'ESCAPE_ROOM_HINT' }>;
+  | Extract<EscapeEventBody, { type: 'ESCAPE_INVESTIGATE' | 'ESCAPE_SUBMIT_ANSWER' | 'ESCAPE_MECH' | 'ESCAPE_PHOTO' | 'ESCAPE_ROOM_HINT' | 'ESCAPE_DUO_HINT' }>;
 
 /** 검증을 통과해 로그에 기록되는 이벤트 본문 */
 export type GameEventBody =

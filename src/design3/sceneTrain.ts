@@ -1,6 +1,6 @@
 import { legacyLevel } from '../game/level';
 /**
- * 구원열차(열차) 데모 씬 (기존 게임 BusScene과 별도).
+ * 소망호(열차) 데모 씬 (기존 게임 BusScene과 별도).
  * - 기관차 1량 + 객차 N량(5명씩), 오른쪽으로 달리는 횡스크롤
  * - 출발: 기적 증기 → 기관차부터 객차 순서로 덜컹(연결기 유격) / 정차: 브레이크 불꽃 + 증기 + 앞으로 쏠림
  * - 카메라: whole(전체 고정) / focus(정답자 객차를 정수 2배로 잠깐 확대, 깜빡임 없이 바로 전환)
@@ -265,7 +265,7 @@ export class SceneTrain extends Phaser.Scene {
     this.rod = this.add.image(DRIVE_X[0]! - 3 + CRANK, l.driveY - 2, 't-rod').setOrigin(0);
     this.loco.add(this.rod);
     this.loco.add(this.add.text(25, 99, '소망부', { fontFamily: FONT.base, fontStyle: 'bold', fontSize: '12px', color: TRAIN_PAL.brass[0], stroke: '#3a0c10', strokeThickness: 2 }).setOrigin(0.5));
-    this.loco.add(this.add.text(92, 94, '구원열차', { fontFamily: FONT.base, fontStyle: 'bold', fontSize: '12px', color: '#5a2a00' }).setOrigin(0.5));
+    this.loco.add(this.add.text(92, 94, '소망호', { fontFamily: FONT.base, fontStyle: 'bold', fontSize: '12px', color: '#5a2a00' }).setOrigin(0.5));
 
     // 굴뚝 연기
     this.smoke = this.add.particles(ox + l.locoX + 123, oy + 14, 't-smoke', {

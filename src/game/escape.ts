@@ -19,7 +19,7 @@ import {
   toPublicSeasonsRoom, validateSeasonsRoom,
 } from './seasonsRoom';
 import {
-  buildFinalPuzzles, type FinalAction, type FinalRoom, isFinalRoomFinal, type PublicFinalRoom, reduceFinal, finalStateOf,
+  buildFinalPuzzles, duoHintCost, duoHintError, type FinalAction, type FinalRoom, isFinalRoomFinal, type PublicFinalRoom, reduceFinal, finalStateOf,
   toPublicFinalRoom, validateFinalRoom,
 } from './finalRoom';
 
@@ -113,7 +113,9 @@ export function validateEscapeScript(script: EscapeScript): ScriptReport {
     if (!p.acceptedAnswers.some((a) => normalizeAnswer(a).length > 0)) errors.push(`퍼즐 ${p.id}: 정답이 없습니다`);
     if (p.solutionPath.length === 0) errors.push(`퍼즐 ${p.id}: 풀이 경로가 없습니다`);
     const minHints = p.major === false ? 1 : 3;
-    if (p.hints.length < minHints) errors.push(`퍼즐 ${p.id}: ${p.major === false ? '힌트가 1개 이상' : '주요 퍼즐은 힌트가 3개 이상'} 필요합니다`);
+    // ROOM 3 회로 퍼즐: 힌트는 퍼즐이 아니라 방 설정의 추가 힌트(두 사람 점수 기부)로만 공개 → 개수는 validateFinalRoom이 검사
+    const duoHinted = (script.finalRooms ?? []).some((r) => buildFinalPuzzles(r).some((q) => q.id === p.id));
+    if (!duoHinted && p.hints.length < minHints) errors.push(`퍼즐 ${p.id}: ${p.major === false ? '힌트가 1개 이상' : '주요 퍼즐은 힌트가 3개 이상'} 필요합니다`);
   }
   for (const c of script.chapters) {
     if (!script.puzzles.some((p) => p.chapterId === c.id && p.required !== false)) errors.push(`챕터 ${c.order}: 필수 퍼즐이 없습니다`);
@@ -168,12 +170,6 @@ export function validateEscapeScript(script: EscapeScript): ScriptReport {
     const r = validateFinalRoom(room);
     errors.push(...r.errors.map((e) => `마지막 방 ${room.id}: ${e}`));
     warnings.push(...r.warnings.map((w) => `마지막 방 ${room.id}: ${w}`));
-    for (const lock of room.locks) {
-      if (!lock.sameAsRoomId) continue;
-      const prev = (script.seasonsRooms ?? []).find((x) => x.id === lock.sameAsRoomId);
-      if (!prev) errors.push(`마지막 방 ${room.id}: 자물쇠 ${lock.id}가 가리키는 방 ${lock.sameAsRoomId}이(가) 없습니다`);
-      else if (prev.password !== lock.code) errors.push(`마지막 방 ${room.id}: 자물쇠 ${lock.id} 번호가 ${prev.id}의 비밀번호와 다릅니다`);
-    }
     for (const p of buildFinalPuzzles(room)) {
       const inScript = puzzleById.get(p.id);
       if (!inScript) errors.push(`마지막 방 ${room.id}: 퍼즐 ${p.id}이(가) 대본에 없습니다`);
@@ -420,6 +416,15 @@ export function validateEscapeCommand(es: EscapeState, cmd: EscapeCommand, scrip
       if (typeof cmd.participantId !== 'string' || !cmd.participantId) return fail('힌트를 요청한 참가자를 선택해 주세요.');
       return { ok: true, body: { type: cmd.type, roomId: room.id, hintNo: cmd.hintNo, participantId: cmd.participantId, cost: photoRoomScoring(room).hint } };
     }
+    case 'ESCAPE_DUO_HINT': {
+      // ROOM 3 추가 힌트: 두 사람 점수 기부 + 힌트 공개를 한 이벤트로 (참가자 등록·입장·잔여 점수는 엔진이 확인)
+      const room = (script.finalRooms ?? []).find((r) => r.id === cmd.roomId);
+      if (!room) return fail('없는 방입니다.');
+      if (!investigating(room.chapterId)) return fail('지금 조사 중인 방이 아닙니다.');
+      const error = duoHintError(room, finalStateOf(room, es), es, cmd);
+      if (error) return fail(error);
+      return { ok: true, body: { type: cmd.type, roomId: room.id, circuit: cmd.circuit, hintNo: cmd.hintNo, participantIds: [cmd.participantIds[0], cmd.participantIds[1]], cost: duoHintCost(room) } };
+    }
     case 'ESCAPE_RANKING': {
       // 엔딩 광장에서만. 같은 상태로 다시 보내면 거부 (기록이 쌓이지 않게, 화면은 이미 그 상태)
       if (step.kind !== 'ending') return fail('엔딩 광장에서만 최종 순위를 표시할 수 있습니다.');
@@ -450,7 +455,7 @@ export function applyEscapeEvent(es: EscapeState, event: EscapeEventBody & { seq
   const addUnique = (list: string[], ids: string[]) => [...list, ...ids.filter((id) => !list.includes(id))];
   switch (event.type) {
     case 'ESCAPE_ADVANCE':
-      return { ...es, stepIndex: event.toStep, activePuzzleId: null };
+      return { ...es, stepIndex: event.toStep, activePuzzleId: null, stepEnteredAt: event.at ?? null };
     case 'ESCAPE_INVESTIGATE':
       return {
         ...es,
@@ -481,14 +486,20 @@ export function applyEscapeEvent(es: EscapeState, event: EscapeEventBody & { seq
       return { ...es, rankingVisible: event.visible };
     case 'ESCAPE_ROOM_HINT':
       return { ...es, roomHints: { ...(es.roomHints ?? {}), [`${event.roomId}-hint-${event.hintNo}`]: { by: event.participantId, cost: event.cost, seq: event.seq } } };
+    case 'ESCAPE_DUO_HINT':
+      return { ...es, duoHints: { ...(es.duoHints ?? {}), [`${event.roomId}-${event.circuit}-hint-${event.hintNo}`]: { by: [event.participantIds[0], event.participantIds[1]], cost: event.cost, seq: event.seq } } };
     case 'ESCAPE_PHOTO':
       return { ...es, photo: event.action === 'start' ? { startedAt: event.at ?? 0, countdownMs: event.countdownMs ?? DEFAULT_PHOTO_COUNTDOWN_MS } : null };
-    case 'ESCAPE_MECH':
+    case 'ESCAPE_MECH': {
+      // 처음 해결된 순간의 시각만 남긴다 (연출 기준, 규칙과 무관)
+      const nowSolved = !!(event.next as { solved?: boolean } | undefined)?.solved && es.mechSolvedAt?.[event.roomId] === undefined && event.at !== undefined;
       return {
         ...es,
         mech: { ...es.mech, [event.roomId]: event.next },
         solvedPuzzleIds: addUnique(es.solvedPuzzleIds, event.solves),
+        ...(nowSolved ? { mechSolvedAt: { ...es.mechSolvedAt, [event.roomId]: event.at! } } : {}),
       };
+    }
   }
 }
 
@@ -496,6 +507,8 @@ export function applyEscapeEvent(es: EscapeState, event: EscapeEventBody & { seq
 
 export interface PublicEscapeView {
   step: { index: number; total: number; id: string; kind: EscapeStepKind; title: string; narration: string };
+  /** 지금 단계에 들어간 서버 기록 시각 (화면 연출 기준). 없으면 null */
+  stepEnteredAt: number | null;
   chapter: { id: string; order: 1 | 2 | 3; title: string; obstacle: string; difficultyLabel: string } | null;
   train: 'moving' | 'stopped' | 'arrived';
   obstacleActive: boolean;
@@ -538,6 +551,7 @@ export function toPublicEscape(es: EscapeState, script: EscapeScript): PublicEsc
 
   return {
     step: { index: es.stepIndex, total: script.steps.length, id: step.id, kind: step.kind, title: step.title, narration: step.narration },
+    stepEnteredAt: es.stepEnteredAt ?? null,
     chapter: chapter && {
       id: chapter.id, order: chapter.order, title: chapter.title, obstacle: chapter.obstacle, difficultyLabel: chapter.difficultyLabel,
     },
@@ -578,8 +592,10 @@ export function toPublicEscape(es: EscapeState, script: EscapeScript): PublicEsc
       return room ? toPublicSeasonsRoom(room, es) : null;
     })(),
     finalRoom: (() => {
-      const room = inChapterScene ? (script.finalRooms ?? []).find((r) => r.chapterId === step.chapterId) : undefined;
-      return room ? toPublicFinalRoom(room, es) : null;
+      // ROOM 3는 장애물 단계에서도 화면을 보인다 = 도착·미션 안내 (운영자 시작 대기, 2026-11-12 승인 v4). 조작은 조사 단계에서만
+      const waiting = step.kind === 'obstacle';
+      const room = inChapterScene || waiting ? (script.finalRooms ?? []).find((r) => r.chapterId === step.chapterId) : undefined;
+      return room ? toPublicFinalRoom(room, es, { waiting }) : null;
     })(),
     plaza: step.kind === 'ending'
       ? {

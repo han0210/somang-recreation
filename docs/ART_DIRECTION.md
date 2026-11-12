@@ -275,7 +275,7 @@ The actual project must be inspected before replacing assets or changing animati
 
 - All current graphics are code-generated placeholders (`src/art/*`). There are no PNG assets yet.
 - The production projector scene is still a bus with 24×32 characters (`src/projector/BusScene.ts`).
-- A Salvation Train prototype with 32×40 characters exists only in the demo route `#/train` (`src/design3/*`, `src/art/train.ts`, `src/art/trainLayout.ts`).
+- A 소망호 (SOMANG EXPRESS) train prototype with 32×40 characters exists only in the demo route `#/train` (`src/design3/*`, `src/art/train.ts`, `src/art/trainLayout.ts`).
 - The production scene still uses a screen flash on level-up and stage transitions longer than 3 seconds. Both differ from the proposals above.
 - Phaser `Scale.FIT` produces non-integer scaling on displays that are not 1920×1080 (for example 1366×768). This must be tested on the event display.
 

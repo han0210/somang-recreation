@@ -160,7 +160,7 @@ export function buildStage1(def: PuzzleDefinition, participants: readonly Partic
     board: { rows: def.board.height, cols: def.board.width },
     briefing: {
       headline: '막혀버린 숲길!',
-      lines: ['구원열차가 장애물에 막혀 멈췄습니다.', `${questions.length}개의 낱말퀴즈를 모두 완성해 길을 열어주세요!`],
+      lines: ['소망호가 장애물에 막혀 멈췄습니다.', `${questions.length}개의 낱말퀴즈를 모두 완성해 길을 열어주세요!`],
     },
   };
   return { stage, questions, warnings };

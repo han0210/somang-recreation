@@ -119,6 +119,15 @@ export interface EscapeState {
    * 공개된 힌트는 계속 보이고, 다시 공개하거나 다시 차감하지 않는다. 없음 = 공개된 힌트 없음.
    */
   roomHints?: Record<string, { by: string; cost: number; seq: number }>;
+  /**
+   * ROOM 3 추가 힌트(점수 기부) 공개 기록 (2026-11-12): 힌트 ID(`${roomId}-${circuitId}-hint-${n}`) → 기부한 참가자 두 명·사람당 점수·기록 순번.
+   * 공개된 힌트는 계속 보이고 다시 차감하지 않는다. 없음 = 산 힌트 없음.
+   */
+  duoHints?: Record<string, { by: [string, string]; cost: number; seq: number }>;
+  /** 지금 단계에 들어간 서버 기록 시각 (ESCAPE_ADVANCE). 최종 여정 화면 연출의 기준 시각일 뿐 규칙에는 쓰지 않는다. 없음 = 예전 상태 */
+  stepEnteredAt?: number | null;
+  /** 장치 방이 해결된 서버 기록 시각 (방 id → 시각, 처음 해결된 때 한 번만). ROOM 3 수리 완료 → 자동 출발 연출의 기준 */
+  mechSolvedAt?: Record<string, number>;
 }
 
 /** Stage 3 운영자 명령 */
@@ -134,12 +143,15 @@ export type EscapeCommand =
   | { type: 'ESCAPE_MECH'; roomId: string; action: SeasonsAction | FinalAction } // 장치 방 조작 (운영자 클릭)
   | { type: 'ESCAPE_PHOTO'; action: 'start' | 'resume' } // 엔딩 광장 단체 사진 (운영자)
   | { type: 'ESCAPE_RANKING'; visible: boolean } // 엔딩 광장 최종 순위 오버레이 ON/OFF (운영자)
-  | { type: 'ESCAPE_ROOM_HINT'; roomId: string; hintNo: number; participantId: string }; // 방 힌트 공개 + 요청자 EXP 차감 (운영자)
+  | { type: 'ESCAPE_ROOM_HINT'; roomId: string; hintNo: number; participantId: string } // 방 힌트 공개 + 요청자 EXP 차감 (운영자)
+  /** ROOM 3 추가 힌트: 운영자가 고른 서로 다른 참가자 두 명이 점수를 기부하면 그 회로의 다음 힌트 공개 (운영자) */
+  | { type: 'ESCAPE_DUO_HINT'; roomId: string; circuit: string; hintNo: number; participantIds: [string, string] };
 
 /** 검증 시점에 계산해 이벤트에 고정하는 값이 있는 Stage 3 이벤트 */
 export type EscapeEventBody =
-  | Exclude<EscapeCommand, { type: 'ESCAPE_INVESTIGATE' | 'ESCAPE_SUBMIT_ANSWER' | 'ESCAPE_MECH' | 'ESCAPE_PHOTO' | 'ESCAPE_ROOM_HINT' }>
+  | Exclude<EscapeCommand, { type: 'ESCAPE_INVESTIGATE' | 'ESCAPE_SUBMIT_ANSWER' | 'ESCAPE_MECH' | 'ESCAPE_PHOTO' | 'ESCAPE_ROOM_HINT' | 'ESCAPE_DUO_HINT' }>
   | { type: 'ESCAPE_ROOM_HINT'; roomId: string; hintNo: number; participantId: string; cost: number } // cost: 검증 때 정한 차감 EXP
+  | { type: 'ESCAPE_DUO_HINT'; roomId: string; circuit: string; hintNo: number; participantIds: [string, string]; cost: number } // cost: 사람당 기부 점수 (검증 때 고정)
   | { type: 'ESCAPE_PHOTO'; action: 'start' | 'resume'; countdownMs?: number } // start: 검증 때 정한 카운트다운 길이
   | { type: 'ESCAPE_INVESTIGATE'; objectId: string; evidenceIds: string[] } // 새로 공개되는 단서
   | { type: 'ESCAPE_SUBMIT_ANSWER'; puzzleId: string; answer: string; correct: boolean; participantId?: string; amount?: number } // 제출 시점의 판정, 정답자·지급 EXP

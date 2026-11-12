@@ -317,7 +317,8 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
     case 'ESCAPE_MECH':
     case 'ESCAPE_PHOTO':
     case 'ESCAPE_RANKING':
-    case 'ESCAPE_ROOM_HINT': {
+    case 'ESCAPE_ROOM_HINT':
+    case 'ESCAPE_DUO_HINT': {
       if (!playing || !inEscape || !ctx.escape || !state.escape) return fail('Stage 3 진행 중이 아닙니다.');
       const { commandId: _cid, ...escapeCmd } = cmd;
       const r = validateEscapeCommand(state.escape, escapeCmd as EscapeCommand, ctx.escape);
@@ -328,6 +329,16 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
         if (!exists(who)) return fail('등록되지 않은 참가자입니다.');
         if (!state.boarded[who]) return fail('입장하지 않은 참가자입니다.');
         if ((state.exp[who] ?? 0) < r.body.cost) return fail(`EXP가 부족합니다 (필요 ${r.body.cost}, 현재 ${state.exp[who] ?? 0}). EXP는 0 미만이 될 수 없습니다.`);
+        return r;
+      }
+      // ROOM 3 추가 힌트 (2026-11-12): 기부자 두 명 모두 등록·입장·잔여 점수 확인 → 둘 다 되면만 기록 (한 명이라도 안 되면 아무도 차감되지 않음)
+      if (r.body.type === 'ESCAPE_DUO_HINT') {
+        for (const who of r.body.participantIds) {
+          const name = ctx.participants.find((p) => p.id === who)?.name ?? who;
+          if (!exists(who)) return fail('등록되지 않은 참가자입니다. 운영자는 기부할 수 없습니다.');
+          if (!state.boarded[who]) return fail(`${name} 님은 입장하지 않은 참가자입니다.`);
+          if ((state.exp[who] ?? 0) < r.body.cost) return fail(`${name} 님의 점수가 부족합니다 (필요 ${r.body.cost}점, 현재 ${state.exp[who] ?? 0}점). 점수는 0 미만이 될 수 없습니다.`);
+        }
         return r;
       }
       if (r.body.type === 'ESCAPE_SUBMIT_ANSWER' && cmd.type === 'ESCAPE_SUBMIT_ANSWER' && cmd.participantId !== undefined) {
@@ -364,6 +375,9 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
   /** 스테이지 진입: 첫 문제로, 브리핑이 있으면 브리핑부터. 단계 사이 로비는 끝난다 (남은 사람도 함께 진입) */
   const enterStage = (entry: StageEntry) => {
     next.stageId = entry.stageId;
+    // 연출용 시각 (이벤트 at → 재생해도 같은 값): 브리핑이 있으면 시작 시각은 「게임 시작」 때 기록
+    next.stageEnteredAt = event.at;
+    next.stageBegunAt = entry.briefing ? null : event.at;
     moveTo(entry.toQuestionId);
     next.stagePhase = entry.briefing ? 'briefing' : 'playing';
     if (entry.escape) next.escape = createEscapeState();
@@ -400,6 +414,7 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
       break;
     case 'BEGIN_STAGE':
       next.stagePhase = 'playing';
+      next.stageBegunAt = event.at;
       break;
     case 'ENTER_STAGE':
       // 그 사람의 위치만 바뀐다. 처음 로비에 들어오지 않았던 늦은 참가자는 이때 참가자가 된다 (점수 자격 = boarded)
@@ -483,11 +498,18 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
     case 'ESCAPE_PHOTO':
     case 'ESCAPE_RANKING':
     case 'ESCAPE_ROOM_HINT':
+    case 'ESCAPE_DUO_HINT':
       if (state.escape) next.escape = applyEscapeEvent(state.escape, event);
       // FINAL STAGE 개인 EXP: 정답 지급(+)·힌트 차감(−)을 같은 이벤트 안에서 지급 기록으로 남긴다 (취소·Undo는 기존 REVOKE_GRANT)
       if (event.type === 'ESCAPE_ROOM_HINT' && event.cost > 0) {
         next.grants = [...state.grants, { id: event.seq, questionId: `${event.roomId}-hint-${event.hintNo}`, participantId: event.participantId, amount: -event.cost, revoked: false }];
         addExp(event.participantId, -event.cost);
+      }
+      // ROOM 3 추가 힌트: 두 사람 차감을 지급 기록 두 개로 (id = seq · seq + 0.5 — 다른 이벤트의 seq와 겹치지 않음). 취소·Undo는 기존 REVOKE_GRANT로 한 사람씩
+      if (event.type === 'ESCAPE_DUO_HINT' && event.cost > 0) {
+        const hintId = `${event.roomId}-${event.circuit}-hint-${event.hintNo}`;
+        next.grants = [...next.grants, ...event.participantIds.map((who, k) => ({ id: event.seq + k / 2, questionId: hintId, participantId: who, amount: -event.cost, revoked: false }))];
+        for (const who of event.participantIds) addExp(who, -event.cost);
       }
       if (event.type === 'ESCAPE_SUBMIT_ANSWER' && event.participantId && event.amount) {
         next.grants = [...state.grants, { id: event.seq, questionId: event.puzzleId, participantId: event.participantId, amount: event.amount, revoked: false }];
@@ -517,6 +539,7 @@ function toCommand(event: GameEvent): GameCommand {
     case 'ESCAPE_INVESTIGATE': return { type: 'ESCAPE_INVESTIGATE', objectId: event.objectId };
     case 'ESCAPE_SUBMIT_ANSWER': return { type: 'ESCAPE_SUBMIT_ANSWER', puzzleId: event.puzzleId, answer: event.answer, ...(event.participantId !== undefined ? { participantId: event.participantId } : {}) };
     case 'ESCAPE_ROOM_HINT': return { type: 'ESCAPE_ROOM_HINT', roomId: event.roomId, hintNo: event.hintNo, participantId: event.participantId };
+    case 'ESCAPE_DUO_HINT': return { type: 'ESCAPE_DUO_HINT', roomId: event.roomId, circuit: event.circuit, hintNo: event.hintNo, participantIds: event.participantIds };
     case 'ESCAPE_MECH': return { type: 'ESCAPE_MECH', roomId: event.roomId, action: event.action };
     default: return bodyOf(event) as GameCommandBody;
   }

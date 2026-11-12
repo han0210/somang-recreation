@@ -182,5 +182,23 @@ function SeasonIconGroup({ season }: { season: Season }) {
   return <Pixels grid={icon.grid} palette={icon.palette} />;
 }
 
+/** 숫자 자물쇠 상태 표시 (12 × 14 격자). 열리면 고리가 위로 빠진다 */
+export function PadlockIcon({ open, size = 40 }: { open: boolean; size?: number }) {
+  return (
+    <svg viewBox="0 0 12 14" width={size * 12 / 14} height={size} aria-label={open ? '열린 자물쇠' : '잠긴 자물쇠'}>
+      <Pixels
+        grid={open ? [
+          '..aaaa......', '.a....a.....', 'a......a....', 'a......a....', 'a...........', 'a...........',
+          'bbbbbbbbbbbb', 'bccccccccccb', 'bcccckkccccb', 'bcccckkccccb', 'bccccckccccb', 'bccccckccccb', 'bccccccccccb', 'bbbbbbbbbbbb',
+        ] : [
+          '...aaaaaa...', '..a......a..', '.a........a.', '.a........a.', '.a........a.', '.a........a.',
+          'bbbbbbbbbbbb', 'bccccccccccb', 'bcccckkccccb', 'bcccckkccccb', 'bccccckccccb', 'bccccckccccb', 'bccccccccccb', 'bbbbbbbbbbbb',
+        ]}
+        palette={{ a: '#c9c1a8', b: '#5a3a14', c: '#d9a441', k: '#2a1708' }}
+      />
+    </svg>
+  );
+}
+
 /** 메달 홈이 판의 홈과 만나는 높이 (메달 크기 대비, 중심 기준) */
 export const MEDAL_GROOVE_Y = (40 - 32) / 64;

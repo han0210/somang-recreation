@@ -6,7 +6,7 @@ import { DEMO_QUESTIONS } from './questions';
 /** 데모 Stage 1: 십자말 (가상 낱말 6개, 4열 × 7행) + 미션 브리핑 */
 const DEMO_STAGE1: StageMeta = {
   id: 1, title: 'CROSSWORD', subtitle: '함께 푸는 기도의 십자말', mode: 'crossword', board: { rows: 7, cols: 4 },
-  briefing: { headline: '막혀버린 숲길!', lines: ['구원열차가 장애물에 막혀 멈췄습니다.', '6개의 낱말퀴즈를 모두 완성해 길을 열어주세요!'] },
+  briefing: { headline: '막혀버린 숲길!', lines: ['소망호가 장애물에 막혀 멈췄습니다.', '6개의 낱말퀴즈를 모두 완성해 길을 열어주세요!'] },
 };
 
 /**
@@ -15,7 +15,7 @@ const DEMO_STAGE1: StageMeta = {
  */
 const DEMO_STAGE2: StageMeta = {
   id: 2, title: 'SPEED QUIZ', subtitle: '청년회 추억 퀴즈', mode: 'sequence',
-  briefing: { headline: '잠겨버린 기억의 문', lines: ['구원열차가 거대한 도서관의 닫힌 문 앞에 멈췄습니다.', '소망부의 추억이 담긴 퀴즈를 풀어 기억의 문을 열어주세요!'] },
+  briefing: { headline: '잠겨버린 기억의 문', lines: ['소망호가 거대한 도서관의 닫힌 문 앞에 멈췄습니다.', '소망부의 추억이 담긴 퀴즈를 풀어 기억의 문을 열어주세요!'] },
 };
 
 /** 현재 게임에서 사용하는 정적 데이터 묶음 */

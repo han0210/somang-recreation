@@ -68,7 +68,7 @@ function view(over: Partial<PublicView>): PublicView {
     crossword: previewCrossword([]), clearedCrossword: null, transit: null,
     stage: {
       id: 1, title: 'CROSSWORD', subtitle: '함께 푸는 기도의 십자말', mode: 'crossword', board: { rows: BOARD.rows, cols: BOARD.cols },
-      briefing: { headline: '막혀버린 숲길!', lines: ['구원열차가 장애물에 막혀 멈췄습니다.', '21개의 낱말퀴즈를 모두 완성해 길을 열어주세요!'] },
+      briefing: { headline: '막혀버린 숲길!', lines: ['소망호가 장애물에 막혀 멈췄습니다.', '21개의 낱말퀴즈를 모두 완성해 길을 열어주세요!'] },
     },
     ...over,
   } as PublicView;
@@ -84,7 +84,12 @@ const CHOICES = ['김하늘', '이바다', '박구름', '최새벽'];
 const SHORT = '[미리보기] 하늘에서 내려와 길을 비춘 것은?';
 const LONG = '[미리보기] 오래 기다린 끝에 마침내 숲길을 열어 준, 모두가 함께 기도하며 부른 그 이름은 무엇일까요?';
 
-export const STAGE1_PREVIEW_STEPS: { label: string; view: PublicView; clear?: boolean }[] = [
+/**
+ * intro: 도착·시작 전환 연출을 실제 시간대로 튼다 (누른 순간 = 브리핑 진입, 「▶ 게임 시작」 = 시작 시각).
+ * view는 브리핑 상태, 시작 뒤에는 introPlaying을 쓴다.
+ */
+export const STAGE1_PREVIEW_STEPS: { label: string; view: PublicView; clear?: boolean; intro?: boolean }[] = [
+  { label: '도착 → 시작', view: view({ stagePhase: 'briefing' }), intro: true },
   { label: '브리핑', view: view({ stagePhase: 'briefing' }) },
   { label: '진행 · 선택 없음', view: view({ crossword: previewCrossword(EARLY) }) },
   { label: '진행 · 문제 선택', view: view({ crossword: previewCrossword(EARLY), question: { id: SELECTED.id, prompt: SHORT, choices: CHOICES } as PublicView['question'] }) },
@@ -99,5 +104,8 @@ export const STAGE1_PREVIEW_STEPS: { label: string; view: PublicView; clear?: bo
   },
   { label: '완료 연출', view: view({ crossword: previewCrossword(BOARD.entries.map((e) => e.id)) }), clear: true },
 ];
+
+/** 도착 연출 미리보기에서 「게임 시작」 뒤 보여 줄 진행 상태 (아직 선택 없음, 진행도는 미리보기 값) */
+export const STAGE1_PREVIEW_PLAYING = view({ crossword: previewCrossword(EARLY) });
 
 export const STAGE1_PREVIEW_SELECTED = { id: SELECTED.id, number: SELECTED.number, direction: SELECTED.direction, firstAcross: byNo(2, 'across') };

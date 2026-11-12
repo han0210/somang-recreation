@@ -12,7 +12,7 @@ export const STAGE1_ASSET_BASE = '/assets/stage1/v3/';
 
 export interface Stage1Assets {
   background?: string; // 십자말 숲 배경 1920 × 1080 (풀·흙 앞쪽 포함)
-  pathBackground?: string; // 열린 숲길 배경 (도착·완료) 1920 × 1080
+  pathBackground?: string; // 열린 숲길 배경 (도착·완료) 1920 × 1080, 레일 포함 (2026-11-12)
   titlePlate?: string; // 제목 판
   contactShadow?: string; // 탑·틀·열차 바닥 그림자
   legendPlate?: string; // 칸 상태 안내 판
@@ -22,7 +22,7 @@ export interface Stage1Assets {
   vinesRight?: string; // 덩굴 오른쪽 반
   completionPlate?: string; // 완료 문구 판
   transitionProgress?: string; // 완료 화면 진행도 판
-  train?: string; // 구원열차 (로비와 같은 승인 그림)
+  train?: string; // 소망호 (로비와 같은 승인 그림)
   boardFrame?: string; // 석재 판 틀 980 × 716
   questionPanel?: string; // 문제·보기 판 1200 × 255
   progressPanel?: string; // 완성 진행도 판 560 × 125
@@ -35,10 +35,13 @@ const at = (file: string) => `${STAGE1_ASSET_BASE}${file}`;
 /** 승인 시안 (2026-11-11): public/assets/stage1/approved-concept-v1 (배치는 같은 폴더 layout.json → stage1Layout.ts) */
 export const STAGE1_CONCEPT_BASE = '/assets/stage1/approved-concept-v1/';
 const concept = (file: string) => `${STAGE1_CONCEPT_BASE}${file}`;
+/** 레일 없는 원래 숲길 배경 (같은 1920 × 1080 캔버스). 화면에서는 쓰지 않고 원본으로 남겨 둔다 */
+export const STAGE1_ORIGINAL_PATH_BACKGROUND = concept('forest-path.png');
 
 export const STAGE1_ASSETS: Stage1Assets = {
   background: concept('crossword-forest.png'),
-  pathBackground: concept('forest-path.png'),
+  // 도착·완료 공통: 레일이 그려진 숲길 (승인 railwayRevision, 2026-11-12). 위쪽 레일 접촉선 y 974 = 소망호 바퀴 아래끝 (stage1Layout.ts 열차 자리 그대로)
+  pathBackground: concept('stage1-forest-background-with-railway.png'),
   titlePlate: concept('title-plate.png'),
   contactShadow: concept('contact-shadow.png'),
   legendPlate: concept('tile-legend-plate.png'),

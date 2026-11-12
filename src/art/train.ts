@@ -1,5 +1,5 @@
 /**
- * 구원열차(이야기 속 열차) — 판타지 증기기관차 1량 + 객차(최대 4량).
+ * 소망호(SOMANG EXPRESS, 이야기 속 열차) — 판타지 증기기관차 1량 + 객차(최대 4량).
  * 모든 부품을 같은 픽셀 크기로 그리고, 움직이는 부품(바퀴·연결봉·연기)은 따로 떼어 프레임/정수 이동으로 움직인다.
  * 좌표는 trainLayout.ts 기준.
  */
@@ -136,7 +136,7 @@ export function drawLoco(l: TrainLayout): PixelBuffer {
   for (let y = 66; y <= runY; y++) for (let x = 48; x <= 134; x++) b.set(x, y, pickTone(P.iron, (y - 66) / 60, x, y, 0.4));
   b.rect(52, 68, 130, 69, '#9aa0bc');
   for (const x of [62, 92, 122]) b.rect(x, 66, x + 1, runY, P.brass[1]);
-  // 이름판(구원열차)
+  // 이름판(소망호)
   b.rect(66, 86, 118, 102, P.brass[2]);
   b.rect(67, 87, 117, 101, P.brass[1]);
   b.rect(67, 87, 117, 87, P.brass[0]);

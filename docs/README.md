@@ -18,7 +18,7 @@ This directory contains the product, visual, technical, and operational specific
 | DEPLOYMENT.md | Supabase and Vercel setup, migration, content seeding, verification |
 | LOBBY_GAME_FLOW.md | Approved lobby and game flow, audit, phased plan |
 | LOBBY_ASSETS.md | Lobby asset contract and manifest requested from the art owner |
-| TRAIN_REVIEW.md | Review report: bus concept vs Salvation Train concept (non-normative; findings and proposals only) |
+| TRAIN_REVIEW.md | Review report: bus concept vs train concept (historical; the train is now 소망호 (SOMANG EXPRESS); non-normative) |
 
 ## Source-of-Truth Policy
 
@@ -68,7 +68,7 @@ Existing implemented behavior that the project owner asked to keep for now. It i
 - Official title (approved 2026-10-30, final): **Patience of hope** — exact spelling, lowercase "hope".
 - Official Korean subtitle: **소망으로 이어지는 우리의 여정** — exact wording, never paraphrased.
 - Title hierarchy on major screens: English title first (primary, warm gold), Korean subtitle directly below (smaller). Small functional screens may show "Patience of hope" alone. Source of truth in code: `src/shared/branding.ts`.
-- Previous working title: 소망부 구원열차 (Somang Salvation Train). It is no longer the game title. "구원열차" may still name the train inside the story.
+- Previous working title: 소망부 구원열차 (Somang Salvation Train). It is no longer the game title. The official train name is 소망호 (SOMANG EXPRESS) (2026-11-11); "구원열차" is retired.
 - The repository, Vercel project, Supabase project, routes, APIs, and environment variables keep their existing names.
 - The application is a pure 2D pixel-art quiz adventure.
 - The main transportation concept is a train rather than a bus.

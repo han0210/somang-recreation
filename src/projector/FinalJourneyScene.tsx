@@ -1,0 +1,130 @@
+/**
+ * FINAL STAGE 최종 여정 화면 (공개 화면 전용, 조작 없음) — 승인 final-journey-concept-v1 그림을 층별로 쌓는다.
+ *
+ * - FinalStageScreen: ROOM 3가 있는 단계에서 프로젝터가 그리는 것. 공개 상태(phase·서버 기록 시각)로 연출 구간을 골라
+ *   A 도착·고장 → ROOM 3 화면(미션 안내·진행·복구) → B 수리 완료·자동 출발 → C 종착역 도착 → 기존 초대장 순서로 보인다.
+ * - PlazaEntryBanner: D. 운영자가 연 엔딩 광장 위에 잠깐 「종착역에서 크리스마스 광장으로」.
+ * - 층: 배경(터널·승강장) → 신호 → [열차 묶음: 전조등 넓은 빛 → 열차 → 경고등 → 전조등 중심 → 복구 입자] → 문구 판 → 초대장.
+ *   열차 묶음은 가로로만 움직이므로 바퀴는 언제나 레일 위 (finalJourney.trainBox).
+ * - 애니메이션은 CSS. 구간 안에서 지난 시간만큼 음수 지연을 주어 새로고침·재접속 때 같은 지점부터 이어 그린다.
+ * - 열차 그림·방향(오른쪽)·도착 감속 곡선은 기존 Stage 1·2와 같다. 출발 버튼·확인·보상은 없다.
+ */
+import { type CSSProperties, useEffect, useReducer, useRef } from 'react';
+import type { PublicFinalRoom } from '../game/finalRoom';
+import type { PublicView } from '../game/publicView';
+import { FinalInvitation, FinalRoomBoard } from './FinalRoomBoard';
+import {
+  BANNER, type Box, FINAL_JOURNEY_ASSETS as A, finalJourneyBeat, JOURNEY_TEXT, JOURNEY_TIMING as T, type JourneyBeat, type JourneyScene,
+  plazaBannerState, SIGNAL, STOP_X, trainBox, trainEffects,
+} from './finalJourney';
+import { px } from './room3Layout';
+
+const ms = (v: number) => `${Math.round(v)}ms`;
+const at = (b: Box): CSSProperties => ({ left: px(b.x), top: px(b.y), width: px(b.w), height: px(b.h) });
+
+/**
+ * 연출 기준 시각: 이 화면이 바뀌는 순간을 직접 봤으면 이 컴퓨터 시각(서버와 시계 차이 없음),
+ * 처음 연 화면·재접속이면 공개 상태의 서버 기록 시각 (지난 연출은 건너뛰고 지금 구간부터).
+ */
+function useLiveAnchor(key: string | null, serverAt: number | null): number | null {
+  const ref = useRef<{ key: string | null; at: number | null } | null>(null);
+  if (!ref.current || ref.current.key !== key) {
+    const live = !!ref.current && key !== null;
+    ref.current = { key, at: key === null ? null : live ? Date.now() : serverAt };
+  }
+  return ref.current.at;
+}
+
+/** 다음 구간이 오면 다시 그린다 */
+function useTickAfter(waitMs: number | null, dep: string) {
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (waitMs === null) return undefined;
+    const t = window.setTimeout(tick, waitMs + 16);
+    return () => window.clearTimeout(t);
+  }, [waitMs, dep]);
+}
+
+export function useFinalJourney(view: PublicView, room: PublicFinalRoom) {
+  const stepAt = useLiveAnchor(room.phase === 'waiting' ? `step:${view.escape?.step.id ?? ''}` : null, view.escape?.stepEnteredAt ?? null);
+  const solvedAt = useLiveAnchor(room.solved ? `solved:${room.id}` : null, room.solvedAt);
+  const state = finalJourneyBeat({ phase: room.phase, stepEnteredAt: stepAt, solvedAt }, Date.now());
+  useTickAfter(state.nextChangeMs, state.beat);
+  return state;
+}
+
+/** ROOM 3 단계의 프로젝터 화면 */
+export function FinalStageScreen({ view, room, names }: { view: PublicView; room: PublicFinalRoom; names?: Record<string, string> }) {
+  const { beat, t } = useFinalJourney(view, room);
+  if (beat === 'board' || beat === 'restored') return <FinalRoomBoard room={room} names={names} showInvitation={false} />;
+  return <FinalJourneyScene key={beat} beat={beat} t={t} room={room} />;
+}
+
+/** 열차 연출 장면 하나 (beat가 바뀌면 key로 새로 그려 애니메이션을 처음부터 — t만큼 지난 지점에서) */
+export function FinalJourneyScene({ beat, t, room }: { beat: Exclude<JourneyBeat, 'board' | 'restored'>; t: number; room?: PublicFinalRoom }) {
+  const scene: JourneyScene = beat === 'terminal' || beat === 'invitation' ? 'terminal' : 'tunnel';
+  const train = trainBox(scene);
+  const fx = trainEffects(train.w, train.h);
+  // 구간 안 시각 → CSS 지연 (음수 = 이미 지난 만큼)
+  const fade = beat === 'terminal' ? T.sceneFadeMs : 0;
+  const stopAt = beat === 'malfunction' || beat === 'terminal' ? fade + T.arriveMs : 0;
+  const text = beat === 'malfunction' ? JOURNEY_TEXT.malfunction : beat === 'repair' || beat === 'departure' ? JOURNEY_TEXT.repair : JOURNEY_TEXT.terminal;
+  // 문구: 도착 장면은 멈춘 뒤, 수리 장면은 바로 뒤, 출발·초대장 구간은 이어지는 장면이라 처음부터 보임
+  const bannerAt = beat === 'malfunction' || beat === 'terminal' ? stopAt + T.bannerAfterStopMs : beat === 'repair' ? 500 : 0;
+  const bannerInstant = beat === 'departure' || beat === 'invitation';
+  const style = {
+    '--fj-t': ms(-t),
+    '--fj-fade': ms(fade),
+    '--fj-arrive': ms(T.arriveMs),
+    '--fj-arrive-from': px(-(STOP_X[scene] + train.w)),
+    '--fj-depart': ms(T.departMs),
+    '--fj-depart-to': px(1920 - STOP_X.tunnel + 40),
+    '--fj-stop-at': ms(stopAt),
+    '--fj-banner-at': ms(bannerAt),
+    '--fj-sparks-at': ms(T.sparksFromMs),
+    '--fj-sparks': ms(T.sparksToMs - T.sparksFromMs),
+  } as CSSProperties;
+  const signal = scene === 'tunnel' ? (beat === 'malfunction' ? 'stop' : 'clear') : null;
+  const headlights = beat === 'repair' || beat === 'departure';
+  return (
+    <div className={`fj-screen beat-${beat} scene-${scene}`} style={style} aria-label="소망호 최종 여정">
+      <img className="fj-layer fj-bg" src={scene === 'tunnel' ? A.tunnel : A.terminal} alt="" style={at({ x: 0, y: 0, w: 1920, h: 1080 })} />
+      {signal && (
+        <img className={`fj-layer fj-signal ${signal}`} src={signal === 'stop' ? A.signalStop : A.signalClear} alt={signal === 'stop' ? '정지 신호' : '진행 신호'} style={at(SIGNAL)} />
+      )}
+      <div className="fj-layer fj-train" style={at(train)} data-motion={beat === 'departure' ? 'depart' : beat === 'malfunction' || beat === 'terminal' ? 'arrive' : 'stop'}>
+        {headlights && <img className="fj-fx fj-bloom" src={A.headlightBloom} alt="" style={at(fx.bloom)} />}
+        <img className="fj-train-img" src={A.train} alt="소망호" style={at({ x: 0, y: 0, w: train.w, h: train.h })} />
+        {beat === 'malfunction' && <img className="fj-fx fj-warning" src={A.warning} alt="" style={at(fx.warning)} />}
+        {headlights && <img className="fj-fx fj-core" src={A.headlightCore} alt="" style={at(fx.core)} />}
+        {beat === 'repair' && <img className="fj-fx fj-sparks" src={A.sparks} alt="" style={at(fx.sparks)} />}
+      </div>
+      <Banner text={text} kind={beat === 'repair' || beat === 'departure' ? 'ok' : 'info'} instant={bannerInstant} />
+      {beat === 'invitation' && room?.invitation && <FinalInvitation room={room} animating={t < 1500} delayMs={0} />}
+    </div>
+  );
+}
+
+function Banner({ text, kind, instant }: { text: { tag: string; main: string; sub: string | null }; kind: 'info' | 'ok'; instant?: boolean }) {
+  const h = text.sub ? BANNER.h3 : BANNER.h2;
+  return (
+    <section className={`fj-layer fj-banner ${kind}${instant ? ' instant' : ''}`} style={at({ x: BANNER.x, y: BANNER.y, w: BANNER.w, h })} role="status">
+      <span className="fj-tag" style={{ fontSize: px(24) }}>{text.tag}</span>
+      <span className="fj-main" style={{ fontSize: px(text.sub ? 46 : 44) }}>{text.main}</span>
+      {text.sub && <span className="fj-sub" style={{ fontSize: px(32) }}>{text.sub}</span>}
+    </section>
+  );
+}
+
+/** D: 엔딩 광장(기존 장면) 위에 들어간 직후 잠깐 보이는 안내 문구. 광장 장면·순위·단체 사진은 그대로 */
+export function PlazaEntryBanner({ view }: { view: PublicView }) {
+  const enteredAt = useLiveAnchor(view.escape?.plaza ? `plaza:${view.escape.step.id}` : null, view.escape?.stepEnteredAt ?? null);
+  const s = plazaBannerState(enteredAt, Date.now());
+  useTickAfter(s?.leftMs ?? null, s ? 'on' : 'off');
+  if (!s) return null;
+  return (
+    <div className="fj-plaza-entry" style={{ '--fj-t': ms(-s.t), '--fj-plaza': ms(T.plazaBannerMs) } as CSSProperties} aria-live="polite">
+      <Banner text={JOURNEY_TEXT.plaza} kind="info" />
+    </div>
+  );
+}

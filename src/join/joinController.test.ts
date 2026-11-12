@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { ctx } from '../game/testFixtures';
 import type { GameEvent } from '../game/types';
-import { PORTAL_X } from '../lobby/geometry';
+import { BOARDING_DOOR_X as PORTAL_X } from '../lobby/geometry'; // 처음 로비 탑승 자리 = 객차 문 (2026-11-12)
 import { handleParticipantJoin } from '../server/participantJoin';
 import { memoryJoinRepo } from '../server/testing/memoryJoinRepo';
 import { createJoinController, type TokenStore } from './joinController';
@@ -122,7 +122,7 @@ describe('포털 입장', () => {
     const c = s.controller();
     await toLobby(c);
     await c.enter(PORTAL_X - 300);
-    expect(c.getState()).toMatchObject({ kind: 'lobby', message: expect.stringMatching(/포털/) });
+    expect(c.getState()).toMatchObject({ kind: 'lobby', message: expect.stringMatching(/소망호 문/) });
     expect(s.server.events).toHaveLength(0);
   });
   it('네트워크 오류: 로비에 머물고 다시 누를 수 있다', async () => {

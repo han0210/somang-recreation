@@ -12,7 +12,7 @@ export const STAGE3_SAMPLE_SCRIPT: EscapeScript = {
   id: 'stage3-sample',
   title: '[샘플] 사라진 종착역',
   steps: [
-    { id: 'step01', kind: 'travel', title: '열차 이동 (프롤로그)', narration: '구원열차가 마지막 목적지를 향해 출발합니다.' },
+    { id: 'step01', kind: 'travel', title: '열차 이동 (프롤로그)', narration: '소망호가 마지막 목적지를 향해 출발합니다.' },
     { id: 'step02', kind: 'obstacle', chapterId: 'ch1', title: '첫 번째 장애물', narration: '열차가 멈춰 섭니다. 신호등이 붉게 빛나고 역무원이 보이지 않습니다.' },
     { id: 'step03', kind: 'investigation', chapterId: 'ch1', title: '챕터 1. 사라진 역무원의 기록', narration: '역에 남겨진 흔적을 조사해 신호를 복구할 방법을 찾으세요.' },
     { id: 'step04', kind: 'resolution', chapterId: 'ch1', title: '신호 복구', narration: '신호가 초록색으로 바뀌었습니다.' },
@@ -23,7 +23,7 @@ export const STAGE3_SAMPLE_SCRIPT: EscapeScript = {
     { id: 'step09', kind: 'travel', title: '열차 이동', narration: '종착역이 가까워집니다. 그러나 마지막 구간에서 모든 신호가 사라집니다.' },
     { id: 'step10', kind: 'obstacle', chapterId: 'ch3', title: '마지막 장애물', narration: '종착역이 눈앞에 있지만 모든 선로가 봉쇄되어 있습니다.' },
     { id: 'step11', kind: 'investigation', chapterId: 'ch3', title: '챕터 3. 종착역의 비밀', narration: '지금까지 발견한 모든 단서를 연결해 종착역의 이름을 되찾으세요.' },
-    { id: 'step12', kind: 'ending', title: '종착역 도착', narration: '모든 신호가 회복되고 구원열차가 종착역에 도착합니다.' },
+    { id: 'step12', kind: 'ending', title: '종착역 도착', narration: '모든 신호가 회복되고 소망호가 종착역에 도착합니다.' },
   ],
   chapters: [
     { id: 'ch1', order: 1, title: '사라진 역무원의 기록', obstacle: '고장 난 신호기', difficultyLabel: '초급~중급' },

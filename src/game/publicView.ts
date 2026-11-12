@@ -112,6 +112,12 @@ export interface PublicView {
    * 모든 낱말이 풀린 뒤에만 들어간다 → 이미 공개된 글자뿐. 예전 서버 상태에는 없을 수 있다(없으면 null로 취급).
    */
   clearedCrossword?: PublicCrossword | null;
+  /**
+   * 지금 스테이지 진입·「게임 시작」 서버 시각 (ms, 2026-11-11). STAGE 1 도착·전환 연출을 새로고침해도 처음부터 다시 틀지 않게 쓴다.
+   * 연출용일 뿐 권한·규칙과 무관. 예전 서버 상태에는 없을 수 있다(없으면 이미 지난 일로 취급).
+   */
+  stageEnteredAt?: number | null;
+  stageBegunAt?: number | null;
 }
 
 const BOSS_STAGE = 3;
@@ -243,6 +249,8 @@ export function toPublicView(state: GameState, ctx: GameContext): PublicView {
     clearedStageIds: [...(state.clearedStageIds ?? [])],
     crossword: stage ? toPublicCrossword(state, ctx, stage) : null,
     clearedCrossword: clearedCrosswordOf(state, ctx),
+    stageEnteredAt: state.phase === 'playing' ? state.stageEnteredAt ?? null : null,
+    stageBegunAt: state.phase === 'playing' ? state.stageBegunAt ?? null : null,
     transit: state.phase === 'playing' && state.stagePhase === 'transit' && state.transitTo !== null && state.stageId !== null
       ? { fromStageId: state.stageId, toStageId: state.transitTo, toTitle: approvedStageTitle(state.transitTo, ctx.stages.find((s) => s.id === state.transitTo)?.title) }
       : null,

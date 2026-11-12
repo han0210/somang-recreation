@@ -13,11 +13,15 @@
  * - 판 글자는 공개 상태의 풀린 칸만. 정답 문자열은 이 화면에 오지 않는다 (보기의 정답 표시는 view.answer가 생긴 뒤에만).
  * - 점수는 서버가 기록한 값만 표시한다. 정답 연출(+점수 배지·방금 해결 칸)은 표시일 뿐 점수에 영향이 없다.
  * - 미션 브리핑(도착: 숲길·덩굴 봉인·열차·미션 판)과 완료 연출(완성된 판 → 덩굴 열림 → 열차 출발 → 단계 사이 로비)도 여기서 그린다.
+ * - 도착·시작 전환 (2026-11-11): 열차 이동 → 정차 → 봉인 → 브리핑 판 → (운영자 「게임 시작」) → 검은 화면 → 십자말.
+ *   단계는 useStage1Intro(공개 상태 + 기준 시각)가 정하고, 움직임은 CSS 애니메이션을 그 지점부터 이어 튼다 (stage1Intro.ts).
  */
 import { stageHeading } from '../game/stageNames';
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { PublicCrossword, PublicParticipant, PublicView } from '../game/publicView';
 import { isSafeIdleSpritePath } from '../lobby/assets/idleSprites';
+import { STAGE1_BLACKOUT, stage1IntroTotalMs } from './stage1Intro';
+import type { Stage1IntroView } from './useStage1Intro';
 import { PixelAvatar } from '../shared/PixelAvatar';
 import { imageFill, spriteFrame, STAGE1_ASSETS, type Stage1Assets } from './stage1Assets';
 import {
@@ -31,14 +35,24 @@ const u = (n: number) => `calc(var(--px) * ${n})`;
 export const FEEDBACK_MS = 2600;
 const box = (r: Rect): CSSProperties => ({ left: u(r.x), top: u(r.y), width: u(r.w), height: u(r.h) });
 
-export function Stage1Screen({ view, assets = STAGE1_ASSETS }: { view: PublicView; assets?: Stage1Assets }) {
+/**
+ * @param intro 도착·시작 전환 연출 단계 (ProjectorScreen의 useStage1Intro). 없으면(미리보기 등) 연출 없이 끝 상태
+ */
+export function Stage1Screen({ view, assets = STAGE1_ASSETS, intro = null }: { view: PublicView; assets?: Stage1Assets; intro?: Stage1IntroView | null }) {
   const feedback = useSolveFeedback(view);
   const xw = view.crossword;
   if (!xw || !view.stage) return null;
-  if (view.stagePhase === 'briefing') return <Stage1Briefing view={view} assets={assets} />;
+  // 「게임 시작」 직후 검게 닫히는 동안은 브리핑 화면을 그대로 두고, 완전히 검어진 뒤 십자말로 바꾼다
+  if (view.stagePhase === 'briefing' || intro?.phase === 'blackoutOut') {
+    return <Stage1Briefing key={intro?.enterAnchor ?? 'settled'} view={view} assets={assets} intro={intro} />;
+  }
   const L = STAGE1_V3;
   return (
     <div className="xw-screen s1v3">
+      {intro?.phase === 'blackoutIn' && (
+        <div className="s1-blackout in" aria-hidden
+          style={{ '--s1-b': `${STAGE1_BLACKOUT.outMs + STAGE1_BLACKOUT.holdMs - intro.elapsedMs}ms` } as CSSProperties} />
+      )}
       <ForestBackdrop assets={assets} />
       {L.contactShadows.map((r, i) => <Img key={i} url={assets.contactShadow} r={r} className="s1-shadow" />)}
       <Stage1Header view={view} xw={xw} assets={assets} />
@@ -277,25 +291,37 @@ function useSolveFeedback(view: PublicView): SolveFeedback | null {
   return current;
 }
 
-/** 미션 브리핑 (도착): 열린 숲길 배경 + 덩굴 봉인 + 열차 + 미션 판. 「게임 시작」은 운영자 화면에만 있다 */
-function Stage1Briefing({ view, assets }: { view: PublicView; assets: Stage1Assets }) {
+/**
+ * 미션 브리핑 (도착): 열린 숲길 배경 + 열차 + 열차 위 덩굴 봉인 + 미션 판. 「게임 시작」은 운영자 화면에만 있다.
+ * 도착 연출: 열차가 왼쪽 밖에서 들어와 멈춤 → 덩굴 두 쪽이 열차를 감싸고 「봉인」 판이 붙음 → 미션 판이 나타남 (stage1Intro.ts 시간).
+ * 처음 그릴 때 이미 지난 시간(t0)만큼 애니메이션을 앞당겨 틀어서, 새로고침해도 처음부터 다시 틀지 않는다.
+ * 「게임 시작」 뒤(blackoutOut)에는 미션 판이 닫히고 화면 전체가 검게 덮인다.
+ */
+function Stage1Briefing({ view, assets, intro }: { view: PublicView; assets: Stage1Assets; intro: Stage1IntroView | null }) {
   const b = view.stage!.briefing;
   const A = STAGE1_ARRIVAL;
+  // 이 화면을 처음 그린 순간의 도착 연출 위치 (이후 다시 계산하지 않음 → 다시 그려도 애니메이션이 처음부터 시작되지 않음)
+  const [t0] = useState(() => (intro && view.stagePhase === 'briefing' ? intro.elapsedMs : Number.POSITIVE_INFINITY));
+  const settled = t0 >= stage1IntroTotalMs();
+  const closing = intro?.phase === 'blackoutOut';
   return (
-    <div className="xw-screen s1v3 s1-arrival">
+    <div className={`xw-screen s1v3 s1-arrival ${settled ? 'settled' : 'arriving'}${closing ? ' closing' : ''}`}
+      style={settled ? undefined : ({ '--s1-t': `${-t0}ms` } as CSSProperties)}>
+      {/* 겹침 순서: 그림자 → 열차 → 열차 위 봉인(덩굴 두 쪽 → 「봉인」 판) */}
       <ForestBackdrop assets={assets} path />
-      <Img url={assets.vinesLeft} r={A.vineLeft} />
-      <Img url={assets.vinesRight} r={A.vineRight} />
-      <div className={`s1-seal ${assets.sealPlate ? 'art' : ''}`} style={{ ...box(A.seal), ...imageFill(assets.sealPlate) }}>봉인</div>
-      <Img url={assets.contactShadow} r={A.trainShadow} className="s1-shadow" />
-      <Img url={assets.train} r={A.train} className="s1-train" />
-      <div className={`s1-mission ${assets.missionPlate ? 'art' : 'plain'}`} style={{ ...box(A.mission), ...imageFill(assets.missionPlate) }} />
-      <div className="s1-mission-text" style={box(A.missionText)}>
+      <Img url={assets.contactShadow} r={A.trainShadow} className="s1-shadow s1-arrive" />
+      <Img url={assets.train} r={A.train} className="s1-train s1-arrive" />
+      <Img url={assets.vinesLeft} r={A.vineLeft} className="s1-seal-close left" />
+      <Img url={assets.vinesRight} r={A.vineRight} className="s1-seal-close right" />
+      <div className={`s1-seal s1-seal-pop ${assets.sealPlate ? 'art' : ''}`} style={{ ...box(A.seal), ...imageFill(assets.sealPlate) }}>봉인</div>
+      <div className={`s1-mission s1-brief-in ${assets.missionPlate ? 'art' : 'plain'}`} style={{ ...box(A.mission), ...imageFill(assets.missionPlate) }} />
+      <div className="s1-mission-text s1-brief-in" style={box(A.missionText)}>
         <div className="xw-brief-head">{b?.headline ?? view.stage!.title}</div>
         {(b?.lines ?? []).map((l, i) => <p key={i}>{l}</p>)}
         <div className="xw-brief-wait">운영자가 「게임 시작」을 누르면 시작합니다</div>
       </div>
       <TitlePlate view={view} assets={assets} />
+      {closing && <div className="s1-blackout out" aria-hidden style={{ '--s1-b': `${-intro!.elapsedMs}ms` } as CSSProperties} />}
     </div>
   );
 }
@@ -338,12 +364,10 @@ export function useStageClear(view: PublicView, durationMs = 6500): PublicCrossw
  */
 export function StageClearOverlay({ title, board = null, assets = STAGE1_ASSETS }: { title: string; board?: PublicCrossword | null; assets?: Stage1Assets }) {
   const C = STAGE1_COMPLETE;
-  const A = STAGE1_ARRIVAL;
   return (
     <div className="xw-screen xw-clear s1v3 s1-complete">
       <ForestBackdrop assets={assets} path />
-      <Img url={assets.vinesLeft} r={A.vineLeft} className="s1-vine-open left" />
-      <Img url={assets.vinesRight} r={A.vineRight} className="s1-vine-open right" />
+
       <div className={`s1-stage-title ${assets.titlePlate ? 'art' : ''}`} style={{ ...box(STAGE1_V3.stageTitle), ...imageFill(assets.titlePlate) }}>{stageHeading(1, title)}</div>
       {board && (
         <>
@@ -357,10 +381,13 @@ export function StageClearOverlay({ title, board = null, assets = STAGE1_ASSETS 
       <div className="s1-complete-text" style={box(C.messageText)}>
         <div className="xw-clear-head">숲길이 열렸습니다!</div>
         <p>낱말퀴즈를 모두 완성했습니다.</p>
-        <p className="s1-complete-go">구원열차가 곧 출발합니다</p>
+        <p className="s1-complete-go">소망호가 곧 출발합니다</p>
       </div>
       <Img url={assets.contactShadow} r={C.trainShadow} className="s1-shadow s1-depart" />
       <Img url={assets.train} r={C.train} className="s1-train s1-depart" />
+      {/* 열차 위 봉인 덩굴이 좌우로 열리며 사라진 뒤 열차가 떠난다 (기존 연출·시간 그대로, 자리만 열차 위) */}
+      <Img url={assets.vinesLeft} r={C.vineLeft} className="s1-vine-open left" />
+      <Img url={assets.vinesRight} r={C.vineRight} className="s1-vine-open right" />
     </div>
   );
 }

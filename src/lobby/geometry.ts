@@ -4,10 +4,19 @@
  * - 프로젝터는 월드 전체(960 × 540)를 2배로 그려 1920 × 1080을 채운다. (열차 그림과 같은 해상도)
  * - 포털은 가운데에 있고, PORTAL_RANGE 안에서만 입장 버튼이 켜진다.
  */
+import { DOOR_X, REF_TO_GAME, WALK_Y } from './orangeRoof';
+
 export const WORLD_W = 960;
 export const WORLD_H = 540;
-/** 캐릭터 발이 닿는 바닥 높이 */
+/** 캐릭터 발이 닿는 바닥 높이 (단계 사이 로비·엔딩 광장) */
 export const GROUND_Y = 362; // 에셋 지형 윗면(1672×941 기준 y 623) 바로 아래 = 630 / K
+/** 처음 로비(주황색 지붕 소망역, 2026-11-12) 발 기준선: 시안 1920 기준 y 903 */
+export const INITIAL_GROUND_Y = WALK_Y * REF_TO_GAME;
+/**
+ * 처음 로비 탑승 목적지 = 소망호 객차 문(계단 가운데, 2026-11-12). 예전 가운데 포털(PORTAL_X) 대신.
+ * 서버(participant-join)도 같은 값으로 BOARD 거리를 검사한다. 범위(PORTAL_RANGE)·명령(BOARD)은 그대로.
+ */
+export const BOARDING_DOOR_X = Math.round(DOOR_X * REF_TO_GAME);
 export const PORTAL_X = WORLD_W / 2;
 /** 휴대폰에서 입장 버튼이 켜지는 거리 (캐릭터 중심 ↔ 포털 중심) */
 export const PORTAL_RANGE = 54;
@@ -50,7 +59,9 @@ export interface LobbyScene {
   /** 엔딩 광장 가운데 현수막 (kind 'ending'만) */
   banner?: { title: string; message: string; call: string } | null;
 }
-export const INITIAL_SCENE: LobbyScene = { key: 'initial', kind: 'initial', portalX: PORTAL_X, destination: null };
+export const INITIAL_SCENE: LobbyScene = { key: 'initial', kind: 'initial', portalX: BOARDING_DOOR_X, destination: null };
+/** 장면의 발 기준선 (게임 좌표) */
+export const groundYOf = (scene: Pick<LobbyScene, 'kind'>) => (scene.kind === 'initial' ? INITIAL_GROUND_Y : GROUND_Y);
 /** 단계 사이 로비 입구(포털) 중심: 오른쪽. 포털 그림(폭 약 313)이 화면 안에 들어오는 가장 오른쪽 근처 */
 export const TRANSIT_PORTAL_X = 790;
 

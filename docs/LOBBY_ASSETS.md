@@ -7,7 +7,7 @@ Status (2026-10-30, final): **approved Codex assets integrated** from `public/as
 | Asset | Size | Used as |
 |---|---|---|
 | `background/night-station-background.png` | 1672 × 941, opaque | Layer 1, full canvas |
-| `train/salvation-train.png` | 2172 × 724 | Layer 2, scale 0.49, right side (text "구원열차" drawn by the app) |
+| `train/salvation-train.png` | 2172 × 724 | Layer 2, scale 0.49, right side (text "SOMANG EXPRESS" drawn by the app) |
 | `terrain/station-platform-layer.png` | 1672 × 941 | Layer 3, full canvas; walk line y 630 (platform top y 623) |
 | `decor/station-decorations-sheet.png` | 1536 × 1024 | Lamps (row ends), 소망역 sign (text by the app), planters, two vines. Window unused |
 | `portal/central-portal.png` | 1536 × 1024 | Layer 5, centred on the server portal x (836 = 480 × K), scale 0.4; "입장하기" drawn by the app |

@@ -4,6 +4,7 @@
  *   아래 왼쪽: 접속 방법 안내 / 아래 오른쪽: 함께 떠나는 여정 / 포털 오른쪽: 말풍선 안내
  * 틀 그림은 에셋, 글자·숫자·QR은 앱이 렌더링한다 (그림에 굽지 않음).
  * 지도 아이콘·휴대폰 그림·인원 아이콘은 납품 에셋에 없어 글자만 표시한다.
+ * 처음 로비(2026-11-12): 승인 「주황색 지붕 소망역」 UI(OrangeRoofHud)로 바뀌었다. 아래 기존 틀은 단계 사이 로비에서만 쓴다.
  * transit(2026-11-06): 단계 사이 로비에서는 같은 틀로 「STAGE n 입장」 인원, 오른쪽 입구 안내, 지도 위치를 바꿔 보여 준다.
  */
 import { APPROVED_STAGE_TITLES, stageLabel } from '../game/stageNames';
@@ -13,6 +14,7 @@ import { HUD_TOP, K, QR_PANEL } from '../lobby/assets/lobbyArt';
 import { useLobbyFrames } from '../lobby/assets/useLobbyFrames';
 import { GAME_SUBTITLE, GAME_TITLE } from '../shared/branding';
 import { JoinQr } from '../shared/JoinQr';
+import { OrangeRoofHud } from './OrangeRoofHud';
 
 const px = (artPx: number) => `calc(var(--px) * ${(artPx / K).toFixed(2)})`;
 /** 가로 중앙 정렬은 left 50% + translateX(-50%)로 해상도와 무관하게 유지, 위 여백·크기는 승인 값 */
@@ -26,6 +28,12 @@ const STOPS = [
 ] as const;
 
 export function LobbyHud({ view, qrVisible, transit = null }: { view: PublicView; qrVisible: boolean; transit?: PublicTransit | null }) {
+  if (!transit) return <OrangeRoofHud view={view} qrVisible={qrVisible} />;
+  return <TransitLobbyHud view={view} qrVisible={qrVisible} transit={transit} />;
+}
+
+/** 단계 사이 로비 UI (기존 승인 틀, 변경 없음) */
+function TransitLobbyHud({ view, qrVisible, transit }: { view: PublicView; qrVisible: boolean; transit: PublicTransit | null }) {
   const f = useLobbyFrames();
   if (!f) return null; // 틀을 불러오기 전에는 그리지 않는다 (임시 도형 없음)
   const src = (url: string): CSSProperties => ({ borderImageSource: `url(${url})` });

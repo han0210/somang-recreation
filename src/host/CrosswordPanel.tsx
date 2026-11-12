@@ -7,10 +7,11 @@
  * 버튼 비활성화는 편의일 뿐, 규칙(득점 제외·중복·권한)은 엔진·서버가 다시 검사한다.
  */
 import { stageHeading } from '../game/stageNames';
-import { useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { isIneligible } from '../game/engine';
 import type { PublicView } from '../game/publicView';
 import type { GameCommand, GameContext, GameState, Question } from '../game/types';
+import { stage1BlackoutTotalMs } from '../projector/stage1Intro';
 
 interface Props {
   view: PublicView;
@@ -24,8 +25,34 @@ interface Props {
 const DIR = { across: '가로', down: '세로' } as const;
 export const clueLabel = (q: Pick<Question, 'crossword'>) => (q.crossword ? `${q.crossword.number} ${DIR[q.crossword.direction]}` : '');
 
+/**
+ * 「게임 시작」 직후 공개 화면이 검게 바뀌는 동안(약 0.7초)인가. 이 동안 운영자 낱말 선택을 잠깐 막아
+ * 전환이 끝난 뒤에 십자말이 움직이게 한다 (편의일 뿐, 서버 규칙은 그대로).
+ * 화면이 켜진 채 시작을 봤으면 이 기기 시각부터, 새로 연 화면이면 서버 시각 기준(이미 지났으면 바로 해제).
+ */
+function useStartTransition(begunAt: number | null | undefined): boolean {
+  const seen = useRef<{ begunAt: number | null; anchor: number | null } | null>(null);
+  const value = begunAt ?? null;
+  if (!seen.current || seen.current.begunAt !== value) {
+    const live = !!seen.current && value !== null;
+    seen.current = { begunAt: value, anchor: live ? Date.now() : value };
+  }
+  const anchor = seen.current.anchor;
+  const total = stage1BlackoutTotalMs();
+  const since = anchor === null ? Number.POSITIVE_INFINITY : Date.now() - anchor;
+  const remaining = since >= 0 && since < total ? total - since : 0;
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (remaining <= 0) return undefined;
+    const t = window.setTimeout(tick, remaining + 16);
+    return () => window.clearTimeout(t);
+  }, [remaining > 0, anchor]); // eslint-disable-line react-hooks/exhaustive-deps
+  return remaining > 0;
+}
+
 export function CrosswordPanel({ view, state, ctx, send, respondent, setRespondent }: Props) {
   const [busy, setBusy] = useState(false);
+  const switching = useStartTransition(state.stagePhase === 'playing' ? state.stageBegunAt : null);
   const [confirmLast, setConfirmLast] = useState<'award' | 'reveal' | null>(null);
   const run = async (cmd: GameCommand, success?: string) => {
     if (busy) return; // 연타 방지 (서버도 중복을 거부한다)
@@ -66,7 +93,7 @@ export function CrosswordPanel({ view, state, ctx, send, respondent, setResponde
 
   return (
     <section className="xw-op">
-      <div className="xw-op-progress">진행 <b>{clues.length - remaining} / {clues.length}</b> · 남은 낱말 {remaining}개 (모두 풀면 숲길이 열리고 단계 사이 로비로 이동)</div>
+      <div className="xw-op-progress">진행 <b>{clues.length - remaining} / {clues.length}</b> · 남은 낱말 {remaining}개 (모두 풀면 숲길이 열리고 단계 사이 로비로 이동){switching && <> · <b>공개 화면 전환 중…</b></>}</div>
       <div className="xw-op-main">
         <div className="xw-op-list">
           {(['across', 'down'] as const).map((dir) => (
@@ -74,7 +101,7 @@ export function CrosswordPanel({ view, state, ctx, send, respondent, setResponde
               <div className="log-title">{DIR[dir]}</div>
               {clues.filter((q) => q.crossword!.direction === dir).map((q) => (
                 <button key={q.id} className={`xw-op-clue ${q.id === current?.id ? 'selected' : ''} ${solved.has(q.id) ? 'solved' : ''}`}
-                  disabled={busy || q.id === current?.id}
+                  disabled={busy || switching || q.id === current?.id}
                   onClick={() => { setConfirmLast(null); setRespondent(null); void run({ type: 'SELECT_QUESTION', questionId: q.id }); }}>
                   <span className="xw-op-no">{clueLabel(q)}</span>
                   <span className="xw-op-text">{q.prompt}</span>

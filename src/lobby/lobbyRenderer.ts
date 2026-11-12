@@ -1,8 +1,10 @@
 /**
  * 로비 그리기 (Canvas 2D, 휴대폰·프로젝터 공용).
- * 승인된 에셋(public/assets/lobby/, lobbyArt.ts)을 층으로 쌓는다:
+ * 처음 로비(2026-11-12 승인 「주황색 지붕 소망역」, lobby/orangeRoof.ts): 역 배경 → 기존 소망호 → 객차 문 계단 → 앱 글자(소망역·SOMANG STATION·SOMANG EXPRESS)
+ *   → 캐릭터 → 이름표. 포털 없음: 탑승 목적지는 객차 문(계단), 탑승하면 계단을 올라 문으로 들어가며 사라진다. 열차는 움직이지 않는다.
+ * 단계 사이 로비는 예전 승인 에셋(public/assets/lobby/, lobbyArt.ts)을 층으로 쌓는다:
  *   밤 배경 → 열차 → 플랫폼·다리(지형) → 장식(가로등·소망역 간판·화분·덩굴) → 포털
- *   → 앱이 쓰는 글자(입장하기·소망역·구원열차) → 캐릭터 → 이름표
+ *   → 앱이 쓰는 글자(입장하기·소망역·열차 이름 SOMANG EXPRESS) → 캐릭터 → 이름표
  * 좌표는 에셋 원본 해상도(1672 × 941) 기준이다. 캔버스 실제 픽셀은 화면의 기기 픽셀 수(CSS 크기 × devicePixelRatio)에 맞춰
  * 브라우저가 다시 늘리지 않게 하고(이중 리샘플링 방지), 모든 그림은 최근접(nearest)으로 그린다.
  * 한 장짜리 Idle PNG는 원본 1픽셀 = 기기 픽셀 정수 n개로 그려 픽셀 폭이 들쭉날쭉하지 않게 한다.
@@ -24,7 +26,8 @@ import { characterRenderMode, drawWalkFrame, resolveFacing, walkFrameIndex, walk
 import { IDLE_SPRITE_SIZE } from './assets/idleSprites';
 import { K, type LobbyArt, PLACE, portalPoints } from './assets/lobbyArt';
 import { drawEndingBackdrop, type EndingArt } from './endingArt';
-import { GROUND_Y, INITIAL_SCENE, type LobbyScene, PORTAL_X, WORLD_W } from './geometry';
+import { groundYOf, INITIAL_SCENE, type LobbyScene, PORTAL_X, WORLD_W } from './geometry';
+import { DOOR_RISE, DOOR_X, REF_H, REF_TO_ART, REF_W, STATION_SIGN, STEPS, TRAIN_NAME, trainBox, WALK_Y } from './orangeRoof';
 
 /** 캐릭터 확대 배율 (에셋 픽셀 기준, 정수 → 픽셀이 고르게 보임) */
 export const CHAR_SCALE = 2;
@@ -101,10 +104,11 @@ export function phoneCameraLeft(selfX: number, viewW: number): number {
  * 위쪽은 포털 십자가, 아래쪽은 돌다리 윗부분까지 들어온다.
  */
 export const PHONE_VIEW_H = 300;
-export function phoneView(cssW: number, cssH: number): { viewW: number; viewH: number; top: number } {
+export function phoneView(cssW: number, cssH: number, scene: Pick<LobbyScene, 'kind'> = INITIAL_SCENE): { viewW: number; viewH: number; top: number } {
   const viewH = PHONE_VIEW_H;
   const viewW = Math.round(Math.min(WORLD_W, (viewH * cssW) / Math.max(1, cssH)));
-  return { viewW, viewH, top: GROUND_Y - 236 };
+  // 발 기준선 위 236까지 보인다 (처음 로비는 승강장이 더 아래라 그 장면의 기준선 기준)
+  return { viewW, viewH, top: groundYOf(scene) - 236 };
 }
 /** 휴대폰 이름표 글자 (에셋 픽셀): 넓어진 화면에서도 예전과 비슷한 글자 크기로 보이게 */
 export const PHONE_TAG_FONT = 19;
@@ -148,7 +152,8 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
   const ctx = canvas.getContext('2d')!;
   const smooth = new Map<string, number>(); // 표시 위치 (작은 보정을 부드럽게)
   const points = portalPoints();
-  const walkY = PLACE.walkY;
+  /** 이번 프레임 장면의 발 기준선 (에셋 픽셀). 처음 로비 = 주황색 지붕 소망역 903 × REF_TO_ART, 그 밖 = 기존 630 */
+  let walkY: number = PLACE.walkY;
   let lastNow = 0;
   // 이번 프레임의 기기 배율·카메라 위치 (기기 픽셀). Idle PNG를 기기 픽셀 격자에 맞출 때 쓴다
   let dev = { s: 1, offX: 0, offY: 0 };
@@ -285,6 +290,36 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
     ctx.restore();
   }
 
+  /** 처음 로비 배경층: 역 배경 → 소망호(정차) → 객차 문 계단 → 앱 글자. 1920 기준 좌표를 REF_TO_ART배 */
+  function drawOrangeRoof() {
+    const o = art.orange;
+    const f = REF_TO_ART;
+    const t = trainBox();
+    ctx.save();
+    ctx.imageSmoothingEnabled = true; // 원본 해상도가 화면(1920)과 같은 그림: 부드럽게 (계단 현상 없이)
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(o.background, 0, 0, REF_W * f, REF_H * f);
+    ctx.drawImage(o.train, t.x * f, t.y * f, t.w * f, t.h * f);
+    ctx.drawImage(o.steps, STEPS.x * f, STEPS.y * f, STEPS.w * f, STEPS.h * f);
+    ctx.restore();
+    label('소망역', STATION_SIGN.cx * f, STATION_SIGN.ko.y * f, Math.round(STATION_SIGN.ko.size * f), '#fff1c8', '#3a1a0c');
+    label('SOMANG STATION', STATION_SIGN.cx * f, STATION_SIGN.en.y * f, Math.round(STATION_SIGN.en.size * f), '#fbe6b4', '#3a1a0c');
+    label('SOMANG EXPRESS', TRAIN_NAME.cx * f, TRAIN_NAME.y * f, Math.round(TRAIN_NAME.size * f), '#f2c94c', '#3a1408');
+  }
+
+  /** 탑승 연출 (처음 로비): 앞 절반 동안 객차 문 앞까지 걷고, 뒤 절반 동안 계단을 올라 문 안으로 사라진다 */
+  function boardTrain(e: EnteringActor, now: number) {
+    const k = Math.min(1, (now - e.startedAt) / ENTER_FX_MS);
+    const fromX = e.fromX * K;
+    const doorX = DOOR_X * REF_TO_ART;
+    const x = fromX + (doorX - fromX) * Math.min(1, k * 2);
+    const rise = Math.max(0, k * 2 - 1) * DOOR_RISE * REF_TO_ART;
+    const base = walkY;
+    walkY = base - rise;
+    character(e.avatar, x, k < 0.5 ? (doorX >= fromX ? 1 : -1) : 0, now, 0, 1 - Math.max(0, (k - 0.6) / 0.4), CHAR_SCALE, e.id);
+    walkY = base;
+  }
+
   return {
     /**
      * 한 프레임 그리기.
@@ -304,7 +339,10 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
       ctx.setTransform(s, 0, 0, s, -dev.offX, -dev.offY);
 
       const scene = frame.scene ?? INITIAL_SCENE;
-      if (scene.kind === 'ending') {
+      walkY = scene.kind === 'initial' ? WALK_Y * REF_TO_ART : PLACE.walkY;
+      if (scene.kind === 'initial') {
+        drawOrangeRoof();
+      } else if (scene.kind === 'ending') {
         // Stage 3 엔딩 광장: 크리스마스 환경 + 앱 렌더링 초대장 (포털·열차·역 간판 없음)
         drawEndingBackdrop(ctx, scene.banner, frame.now, options.endingArt ?? null);
       } else {
@@ -340,11 +378,12 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
       }
       const sign = art.stationSign;
       label('소망역', sign.x + sign.canvas.width * 0.6, sign.y + sign.canvas.height * 0.5, 26, '#fbe6b4', '#2a1408');
-      label('구원열차', art.train.x + art.train.canvas.width * 0.6, art.train.y + art.train.canvas.height * 0.68, 24, '#f2c94c', '#3a1408');
+      label('SOMANG EXPRESS', art.train.x + art.train.canvas.width * 0.6, art.train.y + art.train.canvas.height * 0.68, 24, '#f2c94c', '#3a1408');
       }
 
-      // 7. 들어가는 중인 캐릭터: 포털 쪽으로 빨려 들어가며 작아짐 + 반짝임
-      for (const e of frame.entering ?? []) {
+      // 7. 들어가는 중인 캐릭터. 처음 로비: 객차 문으로 걸어가 계단을 올라 사라짐 / 그 밖: 포털로 빨려 들어가며 작아짐 + 반짝임
+      for (const e of scene.kind === 'initial' ? frame.entering ?? [] : []) boardTrain(e, frame.now);
+      for (const e of scene.kind === 'initial' ? [] : frame.entering ?? []) {
         const k = Math.min(1, (frame.now - e.startedAt) / ENTER_FX_MS);
         const fromX = e.fromX * K;
         const x = fromX + (points.swirl.x + Math.round((scene.portalX - PORTAL_X) * K) - fromX) * Math.min(1, k * 1.6);

@@ -8,7 +8,7 @@ import { ctx } from '../game/testFixtures';
 import type { GameEvent } from '../game/types';
 import { handleParticipantJoin, hashToken, type JoinRepository, normalizeName } from './participantJoin';
 import { memoryJoinRepo } from './testing/memoryJoinRepo';
-import { PORTAL_ENTER_RANGE, PORTAL_X } from '../lobby/geometry';
+import { BOARDING_DOOR_X as PORTAL_X, PORTAL_ENTER_RANGE, PORTAL_X as OLD_PORTAL_X } from '../lobby/geometry'; // 처음 로비 탑승 자리 = 객차 문 (2026-11-12)
 
 const SESSION = '11111111-1111-4111-8111-111111111111';
 
@@ -141,6 +141,15 @@ describe('포털 입장 (enter)', () => {
     const rs = await Promise.all([t1, t2, t3].map((deviceToken) => call(repo, { action: 'enter', deviceToken, x: PORTAL_X })));
     expect(rs.map((r) => r.status)).toEqual([200, 200, 200]);
     expect(events.map((e) => (e as { participantId?: string }).participantId).sort()).toEqual(['p1', 'p2', 'p3']);
+  });
+  it('처음 로비 탑승 = 소망호 객차 문 앞 (예전 가운데 포털 자리에서 멀리 왼쪽은 거절)', async () => {
+    const { repo, events } = memoryJoinRepo();
+    const deviceToken = await identify(repo);
+    expect(PORTAL_X).toBeGreaterThan(OLD_PORTAL_X); // 문은 예전 포털보다 오른쪽
+    expect((await call(repo, { action: 'enter', deviceToken, x: PORTAL_X - PORTAL_ENTER_RANGE - 1 })).status).toBe(422);
+    expect(events).toHaveLength(0);
+    expect((await call(repo, { action: 'enter', deviceToken, x: PORTAL_X + PORTAL_ENTER_RANGE - 1 })).status).toBe(200);
+    expect(events).toHaveLength(1);
   });
   it('포털에서 멀면 거절 (위치 누락·형식 오류 포함)', async () => {
     const { repo, events } = memoryJoinRepo();

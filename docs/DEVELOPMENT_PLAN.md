@@ -228,7 +228,7 @@ The game can be operated reliably through a complete simulated event.
 
 ### P1 — Important
 
-- Salvation Train graphics based on the approved design reference
+- 소망호 (SOMANG EXPRESS) train graphics based on the approved design reference
 - Personalized pixel-art characters
 - EXP and level-up animations
 - Readable projector layout for 20 participants

@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { officialContent } from '../data/officialRoster';
-import { PORTAL_X } from '../lobby/geometry';
+import { BOARDING_DOOR_X as PORTAL_X } from '../lobby/geometry'; // 처음 로비 탑승 자리 = 객차 문
 import { buildSeedSql } from './contentSeed';
 import { handleParticipantJoin } from './participantJoin';
 import { memoryJoinRepo } from './testing/memoryJoinRepo';

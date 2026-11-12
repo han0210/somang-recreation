@@ -1,5 +1,6 @@
 /**
- * 휴대폰 로비 화면 (가로). 내 캐릭터를 ◀ ▶로 움직이고, 포털 가까이에서 "입장하기"를 누른다.
+ * 휴대폰 로비 화면 (가로). 내 캐릭터를 ◀ ▶로 움직이고, 처음 로비는 소망호 객차 문(계단) 앞에서 "탑승하기"(2026-11-12),
+ * 단계 사이 로비는 입구 가까이에서 "입장하기"를 누른다.
  *
  * 흐름: 버튼 누름 → createLobbyPlayer(로컬 이동, 즉시 반응) → 방향이 바뀔 때만 공개 화면에 전송
  *       공개 화면의 1초 스냅샷 → createLobbyMirror → 다른 참가자 표시
@@ -113,7 +114,7 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
         const near = playing && nearPortal(selfX, undefined, sc.portalX);
         if (near !== readyRef.current) { readyRef.current = near; setReady(near); }
         const rect = canvas.getBoundingClientRect();
-        const { viewW, viewH, top } = phoneView(rect.width, rect.height);
+        const { viewW, viewH, top } = phoneView(rect.width, rect.height, sc);
         const focusX = playing || since ? selfX : sc.portalX;
         renderer.draw({ now, actors, entering, portalReady: near, scene: sc }, { left: phoneCameraLeft(focusX, viewW), top, viewW, viewH });
         raf = requestAnimationFrame(loop);
@@ -178,7 +179,7 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
             disabled={!ready || busy}
             onClick={() => { const p = playerRef.current; if (p) onEnter?.(p.x()); }}
           >
-            {busy ? '입장 중…' : '입장하기'}
+            {scene.kind === 'initial' ? (busy ? '탑승 중…' : '탑승하기') : busy ? '입장 중…' : '입장하기'}
           </button>}
         </>
       )}

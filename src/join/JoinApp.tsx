@@ -336,7 +336,7 @@ function LobbyHud({ view, name }: { view: PublicView; name: string }) {
         <span className="hud-chip px-frame">{name}</span>
         <span className="hud-chip px-frame">입장 {entered}/{view.participants.length}</span>
       </div>
-      <div className="lobby-guide px-frame">포털로 걸어가 <b>입장하기</b>를 눌러 주세요</div>
+      <div className="lobby-guide px-frame">소망호 문 앞 계단으로 걸어가 <b>탑승하기</b>를 눌러 주세요</div>
     </>
   );
 }
@@ -352,7 +352,7 @@ function EnteredPanel({ name, started, delayMs }: { name: string; started: boole
   return (
     <section className="entered-panel" role="status">
       <p className="join-name">{name} 님, 입장 완료!</p>
-      <p>{started ? '모험이 진행 중이에요! 앞 화면을 봐 주세요.' : '모험의 세계에 들어왔어요. 운영자가 구원열차를 출발시킬 때까지 기다려 주세요.'}</p>
+      <p>{started ? '모험이 진행 중이에요! 앞 화면을 봐 주세요.' : '모험의 세계에 들어왔어요. 운영자가 소망호를 출발시킬 때까지 기다려 주세요.'}</p>
     </section>
   );
 }

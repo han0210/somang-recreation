@@ -91,7 +91,7 @@ Documentation alone must not be treated as evidence that a feature has been impl
 - Implemented and unit-tested: the local rules engine (EXP awards, duplicate-award rejection, Undo, levels, shared ranking, name masking) in `src/game/`.
 - Working on one computer only: operator screen (`#/host`) and projector screen (`#/projector`), synchronized without a backend.
 - Not implemented: backend, operator authentication, QR joining, participant screens, reconnection, operator answer entry.
-- The production projector scene is still a bus. The Salvation Train exists as a design demo (`#/train`).
+- The production projector scene is still a bus. The train 소망호 (SOMANG EXPRESS) exists as a design demo (`#/train`).
 
 Details: `docs/FUNCTIONS.md` Section 10.
 

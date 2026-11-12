@@ -45,17 +45,24 @@ export const STAGE1_V3 = {
 
 /** 미션 브리핑 (도착) 화면 배치 — 같은 layout.json의 arrival */
 export const STAGE1_ARRIVAL = {
-  vineLeft: d(710, 428, 258, 310),
-  vineRight: d(968, 428, 258, 310),
-  seal: d(891, 522, 143, 81),
-  mission: d(60, 130, 690, 294),
-  missionText: d(92, 150, 626, 254), // 미션 판 안쪽 글자 영역
-  train: d(28, 744, 742, 247),
-  trainShadow: d(38, 960, 700, 24),
+  // 2026-11-11 확정: 열차는 숲길 입구 가운데 돌 아치 바로 앞(1920 x 960)에 멈추고, 그 자리에서 봉인된다.
+  // 그림·크기·높이는 layout.json 그대로, 가로 자리만 옮겼다 (layout.json 열차 x 28 → 589).
+  // 봉인(덩굴 두 쪽 + 「봉인」 판)은 열차 가운데(x 960 · y 867)에 맞추고, 덩굴 그림 맨 아래 가로대가 열차 그림자 아래끝(y 984)에 오게 했다
+  vineLeft: d(702, 674, 258, 310),
+  vineRight: d(960, 674, 258, 310),
+  seal: d(889, 826, 143, 81),
+  // 브리핑 판: 좌우만 화면 가운데 (2026-11-11, 높이·크기는 layout.json 그대로 y 130 · 690 × 294, 글자 영역은 판 기준 같은 안쪽 여백)
+  mission: d(615, 130, 690, 294),
+  missionText: d(647, 150, 626, 254), // 미션 판 안쪽 글자 영역
+  train: d(589, 744, 742, 247),
+  trainShadow: d(599, 960, 700, 24),
 } as const;
 
 /** 완료 연출 화면 배치 — 같은 layout.json의 complete */
 export const STAGE1_COMPLETE = {
+  // 완료: 도착 때 봉인된 열차와 같은 자리(가운데 아치 앞, 같은 크기)에서 덩굴이 좌우로 열리며 사라진 뒤 열차 출발 (2026-11-11)
+  vineLeft: d(702, 674, 258, 310),
+  vineRight: d(960, 674, 258, 310),
   frame: d(0, 194, 778, 539),
   frameBacking: d(75, 268, 631, 411),
   board: d(78, 273, 627, 363), // tileGrid: 완성 판 자리 (12 × 9 → 1920에서 칸 40px, 가운데)
@@ -64,8 +71,8 @@ export const STAGE1_COMPLETE = {
   progress: d(1510, 24, 366, 99),
   progressText: d(1530, 38, 326, 36),
   progressBar: d(1538, 80, 310, 12),
-  train: d(48, 767, 654, 218),
-  trainShadow: d(58, 961, 610, 22),
+  train: d(589, 744, 742, 247), // = STAGE1_ARRIVAL.train (layout.json complete.train [48, 767, 654, 218] 대신)
+  trainShadow: d(599, 960, 700, 24), // = STAGE1_ARRIVAL.trainShadow
 } as const;
 
 /** 활성 판 크기 (STAGE1_EXPECTED와 같은 값 — 화면은 공개 상태의 rows·cols를 쓰고, 이 값은 기본값·테스트용) */

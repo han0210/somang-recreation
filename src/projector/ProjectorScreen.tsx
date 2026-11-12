@@ -24,11 +24,12 @@ import { FinalRankingOverlay } from './FinalRankingOverlay';
 import { LobbyHud } from './LobbyHud';
 import { type LobbyFeed, ProjectorLobby } from './ProjectorLobby';
 import { Stage1Screen, StageClearOverlay, useStageClear } from './Stage1Screen';
+import { useStageIntro } from './useStage1Intro';
 import { LibraryClearOverlay, Stage2Screen, useLibraryClear } from './Stage2Screen';
 import { isLibraryStage } from '../game/stage2';
 import { PhotoRoomScreen } from './PhotoRoomScreen';
 import { SeasonsRoomScreen } from './SeasonsRoomBoard';
-import { FinalRoomBoard } from './FinalRoomBoard';
+import { FinalStageScreen, PlazaEntryBanner } from './FinalJourneyScene';
 import { EndingPlazaOverlay } from './EndingPlazaOverlay';
 import { Stage3StepScreen } from './Stage3StepScreen';
 import { usePhotoPhase } from '../shared/photoPhase';
@@ -106,6 +107,8 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
   // Stage 1 십자말: 전용 화면이 기존 문제·순위 패널을 대신한다
   // 단계 사이 로비 (2026-11-06): 완료 연출(약 6.5초)이 끝나면 공유 로비를 보여 준다. 공유 상태만 따르고 첫 입장자를 따라가지 않는다
   const transit = view.phase === 'playing' && view.stagePhase === 'transit' ? view.transit ?? null : null;
+  // ROOM 3 힌트 기부자 이름 표시용 (공개 명단의 화면 이름만)
+  const participantNames = useMemo(() => Object.fromEntries(view.participants.map((p) => [p.id, p.name])), [view.participants]);
   const transitLobby = useMemo(() => (transit ? transitScene(transit.toStageId, transit.toTitle) : null), [transit?.toStageId, transit?.toTitle]); // eslint-disable-line react-hooks/exhaustive-deps
   const crossword = view.phase === 'playing' && view.stageMode === 'crossword' && !transit;
   // Stage 2 기억의 도서관: 전용 퀴즈쇼 화면 (Option A)
@@ -124,6 +127,8 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
   const s3Step = view.phase === 'playing' && !transit && !!view.escape && !photoRoom && !seasons && !finalRoom && !plaza;
   const libraryClear = useLibraryClear(view);
   const clearing = useStageClear(view) ?? (libraryClear ? 'library' as const : null);
+  // STAGE 1·2 도착·시작 전환 연출 단계 (보이는 모습만, 화면이 계속 켜져 있는 이 단계에서 따라가야 로비 → 브리핑 변화를 실시간으로 안다)
+  const stageIntro = useStageIntro(view);
 
   return (
     <div className="projector-frame">
@@ -133,16 +138,17 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
         {transitLobby && <ProjectorLobby view={view} feed={lobby} scene={transitLobby} />}
         {plazaScene && <ProjectorLobby view={view} feed={lobby} scene={plazaScene} frozen={photo.kind === 'frozen'} />}
         <div className="overlay" hidden={!showOverlay}>
-          {crossword && <Stage1Screen view={view} />}
-          {library && <Stage2Screen view={view} />}
+          {crossword && <Stage1Screen view={view} intro={stageIntro?.stage === 'stage1' ? stageIntro : null} />}
+          {library && <Stage2Screen view={view} intro={stageIntro?.stage === 'stage2' ? stageIntro : null} />}
           {photoRoom && <PhotoRoomScreen view={view} />}
           {seasons && <SeasonsRoomScreen room={seasons} />}
-          {finalRoom && <FinalRoomBoard room={finalRoom} />}
+          {finalRoom && <FinalStageScreen view={view} room={finalRoom} names={participantNames} />}
+          {plazaScene && <PlazaEntryBanner view={view} />}
           {plazaScene && <EndingPlazaOverlay phase={photo} />}
           {/* 최종 순위: 엔딩 광장 위에 겹쳐 표시 (운영자 ON/OFF). 광장 장면은 뒤에서 그대로 */}
           {plazaScene && plaza?.rankingVisible && <FinalRankingOverlay ranking={view.ranking} />}
           {s3Step && <Stage3StepScreen view={view} />}
-          {clearing === 'library' && <LibraryClearOverlay />}
+          {clearing === 'library' && <LibraryClearOverlay total={libraryClear?.total ?? 0} />}
           {clearing && clearing !== 'library' && <StageClearOverlay title={APPROVED_STAGE_TITLES[1]!} board={clearing === 'no-board' ? null : clearing} />}
           {view.phase !== 'lobby' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && <Hud view={view} />}
           {view.phase === 'lobby' && <LobbyHud view={view} qrVisible={qrVisible} />}

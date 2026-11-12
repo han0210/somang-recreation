@@ -145,7 +145,7 @@
   },
   "arrival": {
     "background": {
-      "url": "/assets/stage1/approved-concept-v1/forest-path.png",
+      "url": "/assets/stage1/approved-concept-v1/stage1-forest-background-with-railway.png",
       "rect": [
         0,
         0,
@@ -212,7 +212,7 @@
   },
   "complete": {
     "background": {
-      "url": "/assets/stage1/approved-concept-v1/forest-path.png",
+      "url": "/assets/stage1/approved-concept-v1/stage1-forest-background-with-railway.png",
       "rect": [
         0,
         0,
@@ -277,5 +277,28 @@
         22
       ]
     }
+  },
+  "railwayRevision": {
+    "background": {
+      "url": "/assets/stage1/approved-concept-v1/stage1-forest-background-with-railway.png",
+      "rect": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    "views": [
+      "arrival",
+      "complete"
+    ],
+    "wheelContactY": 974,
+    "trainStop": [
+      589,
+      744,
+      742,
+      247
+    ],
+    "alignmentPreview": "design-references/stage1-concept-v1/railway-revision/stage1-railway-alignment-preview.png"
   }
 }

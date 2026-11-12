@@ -6,6 +6,7 @@ import { toPublicView } from '../game/publicView';
 import { type PuzzleDefinition, STAGE1_ACTIVE_DEFINITION, withStage1Crossword } from '../game/stage1Crossword';
 import type { GameContext } from '../game/types';
 import type { PublicCrossword } from '../game/publicView';
+import { STAGE1_ASSETS, STAGE1_ORIGINAL_PATH_BACKGROUND } from './stage1Assets';
 import {
   boardRect, boardTiles, cellPixels, fitBoard, clueFontSize, detectSolveFeedback, feedbackBadgeRect, promptFont, type Rect, SIDE_MAX, splitSides,
   STAGE1_ARRIVAL, STAGE1_COMPLETE, STAGE1_V3, TILE_STATES, tileFrameX, TOWER_CHARACTER, towerCharacterClip, towerCharacterRect, TOWER_HEADER, TOWER_IMAGE, towerImageRect, towerSlots,
@@ -52,11 +53,17 @@ describe('승인 시안 배치 (layout.json ÷ 2 = 게임 좌표 960 × 540)', (
     expect(L.stageTitle).toEqual(half(m.common.title.rect));
     expect([...L.contactShadows]).toEqual(m.crossword.contactShadows.map((c: { rect: number[] }) => half(c.rect)));
     const A = STAGE1_ARRIVAL;
-    expect([A.vineLeft, A.vineRight, A.seal, A.mission, A.train, A.trainShadow]).toEqual(
-      [m.arrival.vines[0].rect, m.arrival.vines[1].rect, m.arrival.seal.rect, m.arrival.mission.rect, m.arrival.train.rect, m.arrival.contactShadow.rect].map(half));
+    // 브리핑 판은 2026-11-11 결정으로 좌우만 화면 가운데 → 높이(y)·크기는 layout.json 그대로
+    expect([A.mission.y, A.mission.w, A.mission.h]).toEqual([half(m.arrival.mission.rect).y, half(m.arrival.mission.rect).w, half(m.arrival.mission.rect).h]);
+    // 열차·그림자는 2026-11-11 결정으로 가운데 아치 바로 앞에 멈춘다 → 가로 위치만 바뀌고 높이·크기는 layout.json 그대로
+    expect([A.train.y, A.train.w, A.train.h, A.trainShadow.y, A.trainShadow.w, A.trainShadow.h]).toEqual(
+      [half(m.arrival.train.rect), half(m.arrival.contactShadow.rect)].flatMap((r) => [r.y, r.w, r.h]));
+    // 봉인(덩굴·「봉인」 판)도 자리만 옮겼다 → 크기는 layout.json 그대로
+    expect([A.vineLeft.w, A.vineLeft.h, A.vineRight.w, A.vineRight.h, A.seal.w, A.seal.h]).toEqual(
+      [m.arrival.vines[0].rect, m.arrival.vines[1].rect, m.arrival.seal.rect].flatMap((r: number[]) => [r[2]! / 2, r[3]! / 2]));
     const C = STAGE1_COMPLETE;
-    expect([C.frame, C.frameBacking, C.message, C.progress, C.train, C.trainShadow]).toEqual(
-      [m.complete.frame.rect, m.complete.frameBacking, m.complete.message.rect, m.complete.progress.rect, m.complete.train.rect, m.complete.contactShadow.rect].map(half));
+    expect([C.frame, C.frameBacking, C.message, C.progress]).toEqual(
+      [m.complete.frame.rect, m.complete.frameBacking, m.complete.message.rect, m.complete.progress.rect].map(half));
     expect(C.board).toEqual(half(m.complete.tileGrid));
   });
   it('탑 바닥과 석재 틀 바닥이 같은 높이 (1920 화면 1px 이내, y ≈ 976), 바닥 그림자가 그 아래에 걸친다', () => {
@@ -92,6 +99,39 @@ describe('승인 시안 배치 (layout.json ÷ 2 = 게임 좌표 960 × 540)', (
     expect(overlaps(ch, L.legend)).toBe(false);
     expect(overlaps(ch, boardRect()) || overlaps(ch, towerImageRect(L.towerLeft)) || overlaps(ch, towerImageRect(L.towerRight))).toBe(false);
     expect(inside(STAGE1_ARRIVAL.missionText, STAGE1_ARRIVAL.mission)).toBe(true);
+  });
+  it('도착 (2026-11-11): 열차는 숲길 입구 가운데 돌 아치 바로 앞에 멈추고, 봉인은 그 열차 가운데에 덩굴 두 쪽이 붙어 있다', () => {
+    const A = STAGE1_ARRIVAL;
+    // 아치 안쪽 통로 (forest-path.png 실측: 왼쪽 기둥 안쪽 x ≈ 770, 오른쪽 기둥 안쪽 x ≈ 1150 → 가운데 960, 숲길 바닥 y ≈ 940)
+    const ARCH_CX = 960 / 2;
+    const ARCH = { x: 770 / 2, y: 470 / 2, w: 380 / 2, h: 470 / 2 };
+    expect(Math.abs(A.train.x + A.train.w / 2 - ARCH_CX)).toBeLessThanOrEqual(1);
+    expect(A.trainShadow.x - A.train.x).toBe((38 - 28) / 2); // 그림자는 layout.json에서 열차와 맞춘 간격 그대로 따라간다
+    expect(Math.abs(A.seal.x + A.seal.w / 2 - ARCH_CX)).toBeLessThanOrEqual(1);
+    for (const r of [A.train, A.vineLeft, A.vineRight, A.seal]) expect(overlaps(r, ARCH)).toBe(true); // 숲길 입구를 막아 선다
+    expect(overlaps(A.train, A.mission)).toBe(false); // 브리핑 판과 겹치지 않음
+    const trainCx = A.train.x + A.train.w / 2;
+    const trainCy = A.train.y + A.train.h / 2;
+    expect(A.vineLeft.x + A.vineLeft.w).toBe(A.vineRight.x); // 두 쪽이 맞닿음
+    expect(Math.abs(A.vineRight.x - trainCx)).toBeLessThanOrEqual(1);
+    expect(Math.abs(A.seal.x + A.seal.w / 2 - trainCx)).toBeLessThanOrEqual(1);
+    expect(Math.abs(A.seal.y + A.seal.h / 2 - trainCy)).toBeLessThanOrEqual(1);
+    // 덩굴 그림 맨 아래 가로대(그림 안 y 289–310)가 열차 그림자 아래로 떠 보이지 않게: 덩굴 아래끝 ≤ 그림자 아래끝
+    expect(A.vineLeft.y + A.vineLeft.h).toBeLessThanOrEqual(A.trainShadow.y + A.trainShadow.h);
+    expect(A.vineRight.y + A.vineRight.h).toBeLessThanOrEqual(A.trainShadow.y + A.trainShadow.h);
+    // 완료 화면: 완료 열차 가운데에 맞춘 같은 덩굴이 열리며 사라진다
+    // 브리핑 판: 좌우만 화면(960) 가운데, 높이는 승인 배치 그대로(1920 y 130), 열차·봉인과 겹치지 않음, 글자 영역은 판 안
+    expect(Math.abs(A.mission.x + A.mission.w / 2 - 480)).toBeLessThanOrEqual(1);
+    expect(A.mission.y).toBe(130 / 2);
+    for (const r of [A.train, A.seal]) expect(overlaps(A.mission, r)).toBe(false);
+    expect(inside(A.missionText, A.mission)).toBe(true);
+    const C = STAGE1_COMPLETE;
+    // 완료 연출 열차는 도착(봉인된) 열차와 같은 자리·크기에서 덩굴이 열리고 출발한다
+    expect([C.train, C.trainShadow, C.vineLeft, C.vineRight]).toEqual([A.train, A.trainShadow, A.vineLeft, A.vineRight]);
+    for (const r of [C.frame, C.message]) expect(overlaps(C.train, r)).toBe(false);
+    expect(Math.abs(C.vineRight.x - (C.train.x + C.train.w / 2))).toBeLessThanOrEqual(1);
+    expect([C.vineLeft.w, C.vineLeft.h]).toEqual([A.vineLeft.w, A.vineLeft.h]);
+    expect(C.vineLeft.y + C.vineLeft.h).toBeLessThanOrEqual(C.trainShadow.y + C.trainShadow.h);
     expect(inside(STAGE1_COMPLETE.messageText, STAGE1_COMPLETE.message)).toBe(true);
     expect(inside(STAGE1_COMPLETE.board, STAGE1_COMPLETE.frameBacking)).toBe(true);
   });
@@ -309,5 +349,26 @@ describe.skipIf(!HAS_DEF)('참가자 좌우 배치·정답 연출 (공식 명단
     expect(after.filter((t) => t.state === 'solved').length).toBe(5); // 3 + 3 − 교차 1
     const bak = def.intersections.find((i) => i.answerIds.join() === 'B06,P12')!;
     expect(after.find((t) => t.row === bak.row && t.col === bak.col)!.letter).toBe('박');
+  });
+});
+
+describe('레일 배경 (2026-11-12 승인 railwayRevision)', () => {
+  const MANIFEST = 'public/assets/stage1/approved-concept-v1/layout.json';
+  it('도착·완료는 레일이 그려진 숲길 배경, 십자말 진행은 기존 crossword-forest 배경, 원래 숲길 그림도 남겨 둠', () => {
+    expect(STAGE1_ASSETS.pathBackground).toBe('/assets/stage1/approved-concept-v1/stage1-forest-background-with-railway.png');
+    expect(STAGE1_ASSETS.background).toBe('/assets/stage1/approved-concept-v1/crossword-forest.png');
+    expect(STAGE1_ORIGINAL_PATH_BACKGROUND).toBe('/assets/stage1/approved-concept-v1/forest-path.png');
+  });
+  it.skipIf(!existsSync(MANIFEST))('layout.json railwayRevision과 같은 배경·정차 자리', () => {
+    const r = JSON.parse(readFileSync(MANIFEST, 'utf8')).railwayRevision;
+    expect(STAGE1_ASSETS.pathBackground).toBe(r.background.url);
+    const t = STAGE1_ARRIVAL.train;
+    expect([t.x * 2, t.y * 2, t.w * 2, t.h * 2]).toEqual(r.trainStop);
+  });
+  it('바퀴 아래끝(열차 그림 724행 중 674행)이 위쪽 레일 접촉선 y 974에 닿는다 — 도착 정차·완료 출발 모두 (가로로만 움직임)', () => {
+    for (const t of [STAGE1_ARRIVAL.train, STAGE1_COMPLETE.train]) {
+      const wheelBottom1920 = t.y * 2 + (674 / 724) * t.h * 2;
+      expect(Math.abs(wheelBottom1920 - 974)).toBeLessThanOrEqual(1.5);
+    }
   });
 });

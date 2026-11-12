@@ -1,179 +1,315 @@
 /**
- * STAGE 3 · ROOM 3 「마지막 약속」 화면 (공개 화면·운영자 공용, onAction이 있으면 운영자 조작).
+ * STAGE 3 · ROOM 3 「마지막 약속」 — 소망호 이중 보안 해킹 화면, 승인 v4 그림 적용 (2026-11-12).
  *
- *  ┌ 소망의 기록 (8단 밸브 4개) ┐  ┌ 가운데 문: 양옆 봉인 → HOPE 이중 고리 ┐  ┌ 시작의 기록 (8단 밸브 4개) ┐
- *  HOPE 정렬 → 문이 열림 → 초대장 (11월 21일 — 소망부 마지막 교제)
+ * 공개 화면(프로젝터)·운영자 화면 공용. 승인 시안 3장과 짝을 이루는 세 단계를 공개 상태(room.phase)로 고른다.
+ *  - waiting  (room3-arrival-matrix-v4):  미션 안내 · 「운영자 시작 대기」 — 챕터 3 장애물 단계
+ *  - active   (room3-hacking-matrix-v4):  지금 회로의 단서 · 암호 인증 칸 · 키패드 · 힌트 요청
+ *  - restored (room3-complete-matrix-v4): SYSTEM RESTORED · 8 / 8 복구 → (기존 흐름) 초대장
  *
- * 공개 상태(PublicFinalRoom)만 그린다: 회로 목표·밸브별 정답 여부는 없다. 판정은 서버 엔진이 하고, 여기 연출은 표시일 뿐이다.
- * - 밸브: 상태 × 45° 로 관 방향(한쪽 팔)이 돈다 → 8칸이 모두 다른 모양 (0과 4도 다름). 회로가 풀리면 관에 흐름이 켜진다.
- * - HOPE: 한 단어를 안쪽 원판·바깥쪽 고리 두 영역으로 잘라 각각 상태 × 45° 로 돌린다 (0 = 바로 섬).
- *   틀린 시도는 마지막 모습을 잠깐 붉게 보여 준 뒤 처음 상태로 돌아간다 (그동안 운영자 클릭 잠금).
- * 그림: 승인된 ROOM 3 제작 그림이 아직 없어 CSS·SVG 임시 디자인 (ROOM 2 v0와 같은 목재·금테 톤). 콘셉트 PNG는 쓰지 않는다.
+ * - 그림: public/assets/stage3/room3/v1/ 개별 PNG (room3Assets). 시안 PNG는 배치 참고용으로만 썼다.
+ *   제목·단서·노드 글자·입력 숫자·진행도·길은 모두 앱이 상태로 그린다 (그림에 글자·정답 없음).
+ * - 배치: 1920 × 1080 기준 좌표(room3Layout) → px()로 화면 크기에 맞춰 함께 줄어든다. 매트릭스 겹층은 같은 좌표의 SVG.
+ * - 프로젝터는 읽기 전용: entry·onStart·onHintRequest가 없으면 칸·키패드·버튼은 그림일 뿐 누를 수 없다.
+ *   운영자 패널만 이것들을 넘겨 실제 조작(기존 운영자 권한 명령)에 연결한다. 입력 중인 숫자는 운영자 화면에만 있다.
+ * - 정답 코드는 공개 상태에 없으므로 이 화면도 모른다. 문구는 「점수」만 쓴다 (EXP라고 쓰지 않음).
  */
-import { type CSSProperties, useEffect, useId, useRef, useState } from 'react';
-import { type FinalAction, HOPE_CLICKS, type HopeRing, type PublicFinalRoom, VALVE_STATES } from '../game/finalRoom';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import type { Cell, PublicFinalCircuit, PublicFinalRoom } from '../game/finalRoom';
+import type { CodeEntry } from './room3CodeEntry';
+import { nodeArt, ROOM3_ASSETS } from './room3Assets';
+import {
+  barText, BRIEFING, type Box, cellCenter, circuitHeading, fitFontSize, junctions, KEYPAD, keyBox, nodeSkin, px, REF_H, REF_W,
+  ROOM3_ART, ROOM3_COLORS as COL, ROOM3_TEXT, routeSegments, slotBox, type TextBlock,
+} from './room3Layout';
 
 interface Props {
   room: PublicFinalRoom;
-  onAction?: (action: FinalAction) => void;
+  /** 참가자 id → 화면 이름 (힌트 기부자 표시). 없으면 id 그대로 */
+  names?: Record<string, string>;
+  /** 운영자만: 네 자리 입력 (없으면 칸·키패드는 읽기 전용 그림) */
+  entry?: CodeEntry;
+  /** 운영자만: 대기 화면의 시작 버튼 (= 기존 「다음 단계」) */
+  onStart?: () => void;
+  /** 운영자만: 힌트 요청 막대 → 운영자 패널의 힌트 기부 선택으로 */
+  onHintRequest?: () => void;
+  /** 운영자만: 보내는 중 (시작·힌트 버튼 잠금) */
   busy?: boolean;
+  /**
+   * 해결 뒤 초대장을 이 화면 위에 띄울지 (기본 true = 운영자 화면). 프로젝터는 false:
+   * 수리 완료 → 자동 출발 → 종착역 도착 뒤에 FinalStageScreen이 같은 초대장을 띄운다 (2026-11-12 사용자 결정).
+   */
+  showInvitation?: boolean;
 }
 
-const STEP_DEG = 360 / VALVE_STATES; // 45°
-/** 틀린 HOPE 모습을 보여 주는 시간 (그동안 클릭 잠금) */
-export const HOPE_WRONG_MS = 1600;
-/** 문 열림 뒤 초대장이 나오기까지 */
-const DOOR_MS = 1800;
+/** 노드 한 개가 켜지는 데 걸리는 시간과, 다음 노드까지의 간격 */
+export const NODE_ACTIVATE_MS = 520;
+export const NODE_STAGGER_MS = 260;
+/** 회로 하나의 노드 4개가 모두 켜지기까지 */
+const CIRCUIT_FX_MS = NODE_STAGGER_MS * 3 + NODE_ACTIVATE_MS;
+/** 마지막 회로 복구 → 초대장이 나오기까지 (노드 연출 + 복구 화면을 잠시 보여 줌) */
+const RESTORE_MS = CIRCUIT_FX_MS + 3000;
+/** 2진수 줄 높이 (1920 기준) — 긴 힌트가 늘어도 2진수는 크게 */
+const ENCODED_H = 62;
 
-export function FinalRoomBoard({ room, onAction, busy }: Props) {
-  const wrongFx = useWrongFlash(room.hope.lastWrong);
-  const operator = !!onAction; // 버튼 자리는 계속 그리고, 보내는 중(busy)에는 누를 수만 없게
-  const act = onAction && !busy ? onAction : undefined;
-  const activeFx = useJustBecameTrue(room.hope.active, 1400);
-  const solvedFx = useJustBecameTrue(room.solved, DOOR_MS + 1200);
-  const [left, right] = room.circuits;
+/** 1920 좌표 상자 → 절대 위치 스타일 */
+const at = (bx: Box): CSSProperties => ({ left: px(bx.x), top: px(bx.y), width: px(bx.w), height: px(bx.h) });
+const fs = (v: number) => px(v); // 글자 크기 (1920 기준 px)
+
+export function FinalRoomBoard({ room, names, entry, onStart, onHintRequest, busy, showInvitation = true }: Props) {
+  const solvedFx = useJustBecameTrue(room.solved, RESTORE_MS + 1200);
+  const fx = useCircuitFx(room.circuits);
   return (
-    <div className={`sr-screen fr-screen${act ? ' operable' : ''}`}>
-      <header className="sr-top">
-        <span className="sr-tag">FINAL STAGE · ROOM 3</span>
-        <span className="sr-title">{room.title}</span>
-        <span className="sr-inv">{room.circuits.map((c) => c.open && <span key={c.id} className="sr-chip">{c.seal} 해제</span>)}</span>
+    <div className={`r3-screen phase-${room.phase}${entry ? ' operable' : ''}`} aria-label={`ROOM 3 ${room.title}`}>
+      <img className="r3-art" src={ROOM3_ASSETS.background} alt="" style={at(ROOM3_ART.background)} />
+      <img className="r3-art" src={ROOM3_ASSETS.title} alt="" style={at(ROOM3_ART.title)} />
+      <img className="r3-art" src={ROOM3_ASSETS.matrixPanel} alt="" style={at(ROOM3_ART.matrixPanel)} />
+      <img className="r3-art" src={ROOM3_ASSETS.lattice} alt="" style={at(ROOM3_ART.lattice)} />
+      <img className="r3-art" src={ROOM3_ASSETS.briefing} alt="" style={at(ROOM3_ART.briefing)} />
+      <header className="r3-title" style={at(ROOM3_ART.title)}>
+        <span className="r3-title-sub" style={{ fontSize: fs(24) }}>SOMANG EXPRESS · DUAL SECURITY HACKING</span>
+        <span className="r3-title-main" style={{ fontSize: fs(36) }}>ROOM 3 · 소망호 이중 보안 해킹</span>
       </header>
-      {left && <Circuit c={left} side="left" operator={operator} act={act} hints={room.hints.locks[left.id] ?? []} />}
-      {right && <Circuit c={right} side="right" operator={operator} act={act} hints={room.hints.locks[right.id] ?? []} />}
-      <section className={`fr-core${room.hope.active ? ' active' : ''}${activeFx ? ' fx' : ''}${room.solved ? ' solved' : ''}`}>
-        <Door room={room} opening={solvedFx} />
-        {room.hope.active && !room.solved && <HopePuzzle room={room} operator={operator} act={wrongFx ? undefined : act} wrong={wrongFx ? room.hope.lastWrong : null} />}
-        {room.solved && <HopeDial inner={0} outer={0} state="solved" />}
+      <Matrix room={room} fx={fx} />
+      <section className="r3-brief" style={at(ROOM3_ART.briefing)} aria-live="polite">
+        {room.phase === 'waiting' && <Waiting room={room} onStart={onStart} busy={busy} />}
+        {room.phase === 'active' && <Active room={room} names={names} entry={entry} onHintRequest={onHintRequest} busy={busy} />}
+        {room.phase === 'restored' && <Restored room={room} />}
       </section>
-      {room.solved && room.invitation && <Invitation room={room} animating={solvedFx} />}
+      {showInvitation && room.solved && room.invitation && <FinalInvitation room={room} animating={solvedFx} />}
     </div>
   );
 }
 
-// ───────────────────────── 양옆 회로 ─────────────────────────
+// ───────────────────────── 왼쪽: 보안 회로 매트릭스 (SVG, 1920 좌표) ─────────────────────────
 
-function Circuit({ c, side, operator, act, hints }: { c: PublicFinalRoom['circuits'][number]; side: 'left' | 'right'; operator: boolean; act?: (a: FinalAction) => void; hints: string[] }) {
+const pt = (cell: Cell) => { const c = cellCenter(cell); return `${c.x},${c.y}`; };
+
+function Matrix({ room, fx }: { room: PublicFinalRoom; fx: Record<string, boolean> }) {
+  const { grid } = room;
+  const color = (id: string) => (id === 'b' ? COL.b : COL.a);
+  const segs = routeSegments(room);
+  const inC = cellCenter(grid.input);
+  const outC = cellCenter(grid.output);
+  const started = room.phase !== 'waiting';
+  const restoredCount = (id: string) => !!room.circuits.find((c) => c.id === id)?.restored;
   return (
-    <section className={`fr-side ${side}${c.open ? ' open' : ''}${c.wrong ? ' wrong' : ''}`}>
-      <h3>{c.title}</h3>
-      <p className="fr-clue">{c.clue}</p>
-      <div className="fr-circuit">
-        <span className="fr-pipe" aria-hidden />
-        {c.valves.map((v, i) => (
-          <button key={i} type="button" className="fr-valve-btn" disabled={!act || c.open}
-            onClick={() => act?.({ kind: 'valve', lock: c.id, index: i, from: v })} aria-label={`${c.title} 밸브 ${i + 1} 돌리기 (지금 ${v}칸)`}>
-            <Valve state={v} flowing={c.open} />
-          </button>
+    <svg className="r3-matrix" viewBox={`0 0 ${REF_W} ${REF_H}`} preserveAspectRatio="none" aria-label="보안 회로 매트릭스">
+      <text className="r3-t bold" x={ROOM3_TEXT.matrixTitle.x} y={ROOM3_TEXT.matrixTitle.y} fontSize={36} textAnchor="middle" dominantBaseline="middle" fill={COL.text}>보안 회로 매트릭스</text>
+      <text className="r3-t bold" x={ROOM3_TEXT.inputLabel.x} y={ROOM3_TEXT.inputLabel.y} fontSize={26} textAnchor="middle" dominantBaseline="middle" fill={COL.label}>입력</text>
+      <text className="r3-t bold" x={ROOM3_TEXT.outputLabel.x} y={ROOM3_TEXT.outputLabel.y} fontSize={26} textAnchor="middle" dominantBaseline="middle" fill={COL.label}>출력</text>
+      {/* 입력선: 시작 뒤 (회로 A 색) · 출력선: 모두 복구 뒤 (회로 B 색) */}
+      {started && <Wire x1={ROOM3_TEXT.inputLine.x1} x2={ROOM3_TEXT.inputLine.x2} y={inC.y} color={COL.a} />}
+      {room.solved && <Wire x1={ROOM3_TEXT.outputLine.x1} x2={ROOM3_TEXT.outputLine.x2} y={outC.y} color={COL.b} />}
+      {/* 복구된 회로의 구간만 밝힌다 */}
+      {segs.map((s) => restoredCount(s.circuit) && (
+        <g key={s.circuit} className={`r3-path${fx[s.circuit] ? ' activating' : ''}`} style={{ '--r3-delay': `${CIRCUIT_FX_MS - NODE_ACTIVATE_MS}ms` } as CSSProperties}>
+          <polyline points={s.cells.map(pt).join(' ')} fill="none" stroke="#08121c" strokeWidth={17} strokeLinejoin="miter" />
+          <polyline points={s.cells.map(pt).join(' ')} fill="none" stroke={color(s.circuit)} strokeWidth={9} strokeLinejoin="miter" />
+        </g>
+      ))}
+      {junctions(room).map(({ cell, lit }) => {
+        const c = cellCenter(cell); const n = lit ? 14 : 12;
+        return <rect key={`j${cell}`} x={c.x - n / 2} y={c.y - n / 2} width={n} height={n} fill={lit ? COL.junctionLit : COL.junctionIdle} />;
+      })}
+      {grid.disabled.map((cell) => {
+        const c = cellCenter(cell);
+        return (
+          <g key={`x${cell}`} className="r3-off">
+            <rect x={c.x - 17} y={c.y - 17} width={34} height={34} fill="#4a2731" />
+            <path d={`M${c.x - 7} ${c.y - 7}L${c.x + 7} ${c.y + 7}M${c.x + 7} ${c.y - 7}L${c.x - 7} ${c.y + 7}`} stroke="#ef9a8e" strokeWidth={4} />
+          </g>
+        );
+      })}
+      <Port cell={grid.input} kind="in" />
+      <Port cell={grid.output} kind="out" />
+      {room.circuits.map((c) => {
+        const skin = nodeSkin(room.phase, c);
+        const state = !c.restored ? 'locked' : fx[c.id] ? 'activating' : 'restored';
+        return c.nodes.map((cell, i) => {
+          const p = cellCenter(cell);
+          return (
+            <g key={`${c.id}${i}`} className={`r3-node ${c.id} ${state} ${skin}`} data-state={state.toUpperCase()}
+              style={{ '--r3-delay': `${i * NODE_STAGGER_MS}ms`, '--r3-node-ms': `${NODE_ACTIVATE_MS}ms` } as CSSProperties}>
+              <image href={nodeArt(c.id, skin)} x={p.x - 34} y={p.y - 34} width={68} height={68} />
+              <text className="r3-t bold" x={p.x} y={p.y + 1} fontSize={34} textAnchor="middle" dominantBaseline="middle"
+                fill={skin === 'lit' ? '#ffffff' : c.id === 'b' ? '#b9a3e6' : '#8fd6cc'}>{c.label}</text>
+            </g>
+          );
+        });
+      })}
+      {room.circuits.map((c, i) => {
+        const bx = ROOM3_TEXT.bars[i]; if (!bx) return null;
+        const t = barText(room, c);
+        const line = t.state === 'fail' ? COL.fail : t.state === 'locked' ? COL.dim : color(c.id);
+        return (
+          <g key={`bar${c.id}`} className={`r3-bar ${t.state}`}>
+            <rect x={bx.x} y={bx.y} width={bx.w} height={bx.h} fill="rgba(8, 20, 32, 0.72)" />
+            <rect x={bx.x} y={bx.y} width={bx.w} height={3} fill={line} />
+            <text className="r3-t bold" x={bx.x + 26} y={bx.y + bx.h / 2 + 1} fontSize={28} dominantBaseline="middle" fill={color(c.id)}>{c.label}</text>
+            <text className="r3-t bold" x={bx.x + 156} y={bx.y + bx.h / 2 + 1} fontSize={23} textAnchor="middle" dominantBaseline="middle"
+              fill={t.state === 'fail' ? COL.fail : COL.text}>{t.count}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function Wire({ x1, x2, y, color }: { x1: number; x2: number; y: number; color: string }) {
+  return (
+    <g>
+      <line x1={x1} x2={x2} y1={y} y2={y} stroke="#08121c" strokeWidth={15} />
+      <line x1={x1} x2={x2} y1={y} y2={y} stroke={color} strokeWidth={8} />
+    </g>
+  );
+}
+
+function Port({ cell, kind }: { cell: Cell; kind: 'in' | 'out' }) {
+  const c = cellCenter(cell);
+  return (
+    <g className={`r3-port ${kind}`}>
+      <rect x={c.x - 20} y={c.y - 20} width={40} height={40} fill="#3a2d1f" stroke={COL.port} strokeWidth={4} />
+      {kind === 'in'
+        ? <path d={`M${c.x - 6} ${c.y - 9}L${c.x + 9} ${c.y}L${c.x - 6} ${c.y + 9}Z`} fill={COL.port} />
+        : <path d={`M${c.x} ${c.y - 10}L${c.x + 10} ${c.y}L${c.x} ${c.y + 10}L${c.x - 10} ${c.y}Z`} fill={COL.port} />}
+    </g>
+  );
+}
+
+// ───────────────────────── 오른쪽: 브리핑 판 (HTML, 판 안 상대 좌표) ─────────────────────────
+
+/** 1920 좌표 상자 → 브리핑 판 안 절대 위치 */
+const inBrief = (bx: Box): CSSProperties => at({ ...bx, x: bx.x - ROOM3_ART.briefing.x, y: bx.y - ROOM3_ART.briefing.y });
+const lineAt = (y: number, size: number): CSSProperties => ({ left: 0, right: 0, top: px(y - ROOM3_ART.briefing.y - size * 0.7), fontSize: fs(size) });
+
+function Waiting({ room, onStart, busy }: { room: PublicFinalRoom; onStart?: () => void; busy?: boolean }) {
+  const box = BRIEFING.storyBox;
+  const size = fitFontSize([{ text: room.story }], box, [38, 36, 34, 32, 30, 28, 26, 24]);
+  return (
+    <>
+      <h2 className="r3-line r3-heading" style={lineAt(BRIEFING.waitingHeading.y, 44)}>미션 안내</h2>
+      <div className="r3-story" style={{ ...inBrief(box), fontSize: fs(size) }}><p>{room.story}</p></div>
+      {onStart ? (
+        <button type="button" className="r3-statusbox action" style={inBrief(BRIEFING.waitingBox)} disabled={busy} onClick={onStart}>
+          <span style={{ fontSize: fs(24) }}>{busy ? '시작하는 중…' : 'ROOM 3 시작 ▶'}</span>
+        </button>
+      ) : (
+        <div className="r3-statusbox" style={inBrief(BRIEFING.waitingBox)}><span style={{ fontSize: fs(24) }}>운영자 시작 대기</span></div>
+      )}
+    </>
+  );
+}
+
+function Active({ room, names, entry, onHintRequest, busy }: { room: PublicFinalRoom; names?: Record<string, string>; entry?: CodeEntry; onHintRequest?: () => void; busy?: boolean }) {
+  const c = room.circuits.find((x) => x.active) ?? null;
+  const failed = !!c && room.last?.circuit === c.id && !room.last.ok;
+  const shake = useFlashOnChange(failed ? room.last!.n : null, 700); // 훅은 아래 return보다 먼저
+  if (!c) return null;
+  const cColor = c.id === 'b' ? COL.b : COL.a;
+  const bought = c.hints.filter((h) => h.text);
+  // 단서 상자: (부제) · 2진수(고정 크기 한 줄) · 단서 · 산 힌트 — 단서·힌트는 모두 들어가는 가장 큰 글자 크기
+  const top = (c.subtitle ? 26 : 0) + (c.encoded ? ENCODED_H : 0);
+  const clueBox = { ...BRIEFING.clueBox, y: BRIEFING.clueBox.y + top, h: BRIEFING.clueBox.h - top };
+  const hintLabel = (h: PublicFinalCircuit['hints'][number]) => `힌트 ${h.no} · ${(h.by ?? []).map((id) => names?.[id] ?? id).join('·')} 각 ${h.cost ?? room.hintCost}점 `;
+  const blocks: TextBlock[] = [
+    ...(c.clues ?? []).map((text) => ({ text: `▪ ${text}`, indent: 28 })),
+    ...bought.map((h) => ({ text: `${hintLabel(h)}${h.text}`, indent: 12 })),
+  ];
+  const size = fitFontSize(blocks, clueBox, [28, 26, 24, 22, 20, 19, 18, 17, 16]);
+  const status = busy ? '확인 중…' : failed ? '인증 실패' : '입력 대기';
+  const focusIndex = entry ? (entry.digits.length < entry.length ? entry.digits.length : -1) : 0;
+  return (
+    <>
+      <h2 className="r3-line r3-heading" style={{ ...lineAt(BRIEFING.heading.y, 36), color: cColor }}>{circuitHeading(c)}</h2>
+      {c.subtitle && <p className="r3-line r3-subtitle" style={lineAt(BRIEFING.heading.y + 34, 17)}>{c.subtitle}</p>}
+      {c.encoded && (
+        <p className="r3-encoded" style={{ ...inBrief({ ...BRIEFING.clueBox, y: clueBox.y - ENCODED_H, h: ENCODED_H }), fontSize: fs(44), color: COL.b }}>
+          {c.encoded.map((e, i) => <span key={i}>{e}<sub>2</sub></span>)}
+        </p>
+      )}
+      <div className="r3-clues" style={{ ...inBrief(clueBox), fontSize: fs(size) }}>
+        <ul className={`r3-clue-list ${c.id}`}>{(c.clues ?? []).map((t, i) => <li key={i}>{t}</li>)}</ul>
+        {bought.map((h) => (
+          <p key={h.no} className="r3-hint"><b>{hintLabel(h)}</b>{h.text}</p>
         ))}
       </div>
-      {c.open ? <p className="fr-ok">{c.seal} 해제 · 동력 연결됨</p>
-        : c.wrong ? <p className="fr-bad">동력이 흐르지 않습니다</p> : null}
-      {operator && !c.open && <button type="button" className="sr-btn primary" disabled={!act} onClick={() => act?.({ kind: 'power', lock: c.id })}>동력 연결</button>}
-      {!c.open && <Hints list={hints} />}
-    </section>
-  );
-}
-
-/** 8단 밸브: 바깥 눈금 8개 + 상태 방향으로 뻗은 관(한쪽 팔) + 손잡이. 돌 때는 항상 시계 방향 */
-function Valve({ state, flowing }: { state: number; flowing: boolean }) {
-  const deg = useClockwise(state, VALVE_STATES) * STEP_DEG;
-  return (
-    <svg className={`fr-valve${flowing ? ' flowing' : ''}`} viewBox="0 0 40 40" aria-hidden>
-      <circle cx="20" cy="20" r="18" className="fr-valve-rim" />
-      {Array.from({ length: VALVE_STATES }, (_, k) => (
-        <rect key={k} x="19.2" y="2.6" width="1.6" height="3" className="fr-valve-tick" transform={`rotate(${k * STEP_DEG} 20 20)`} />
-      ))}
-      <circle cx="20" cy="20" r="13" className="fr-valve-face" />
-      <g className="fr-valve-rot" style={{ transform: `rotate(${deg}deg)` }}>
-        <rect x="16.5" y="7" width="7" height="13" rx="1" className="fr-valve-conduit" />
-        <polygon points="20,4.5 17,9 23,9" className="fr-valve-pointer" />
-      </g>
-      <circle cx="20" cy="20" r="4.5" className="fr-valve-hub" />
-    </svg>
-  );
-}
-
-// ───────────────────────── 가운데 문 · HOPE ─────────────────────────
-
-function Door({ room, opening }: { room: PublicFinalRoom; opening: boolean }) {
-  const [left, right] = room.circuits;
-  return (
-    <div className={`fr-door${room.solved ? ' open' : ''}${opening ? ' opening' : ''}`} aria-hidden>
-      <span className="fr-door-leaf left" />
-      <span className="fr-door-leaf right" />
-      <span className={`fr-seal left${left?.open ? ' released' : ''}`}>{left?.open ? '◎' : '✦'}</span>
-      <span className={`fr-seal right${right?.open ? ' released' : ''}`}>{right?.open ? '◎' : '✦'}</span>
-      {!room.hope.active && <p className="fr-door-note">두 기록에 동력이 모두 흐르면<br />가운데 봉인이 깨어납니다</p>}
-    </div>
-  );
-}
-
-function HopePuzzle({ room, operator, act, wrong }: { room: PublicFinalRoom; operator: boolean; act?: (a: FinalAction) => void; wrong: PublicFinalRoom['hope']['lastWrong'] }) {
-  const h = room.hope;
-  const used = HOPE_CLICKS - h.clicksLeft;
-  const turn = (ring: HopeRing) => act?.({ kind: 'hopeRing', ring, attempt: h.attempt, click: used });
-  return (
-    <div className="fr-hope">
-      {/* 틀린 모습은 직전 시도(resetKey = 그 시도 번호)에 이어서 돌고, 끝나면 새 시도 번호로 제자리(처음 상태) */}
-      <HopeDial inner={wrong ? wrong.inner : h.inner} outer={wrong ? wrong.outer : h.outer} state={wrong ? 'wrong' : 'live'} resetKey={wrong ? wrong.attempt : h.attempt} />
-      <div className="fr-hope-panel">
-        <p className="fr-hope-clue">{h.clue}</p>
-        <div className="fr-pips" aria-label={`남은 회전 ${wrong ? 0 : h.clicksLeft}번`}>
-          {Array.from({ length: HOPE_CLICKS }, (_, i) => <span key={i} className={i < (wrong ? HOPE_CLICKS : used) ? 'used' : ''} />)}
-        </div>
-        {wrong ? <p className="fr-bad">글자가 맞지 않습니다 · 고리가 처음으로 돌아갑니다</p>
-          : <p className="fr-hope-left">남은 회전 {h.clicksLeft} / {HOPE_CLICKS}</p>}
-        {operator && (
-          <div className="fr-actions">
-            <button type="button" className="sr-btn" disabled={!act} onClick={() => turn('inner')}>안쪽 고리 ↻</button>
-            <button type="button" className="sr-btn" disabled={!act} onClick={() => turn('outer')}>바깥쪽 고리 ↻</button>
-            <button type="button" className="sr-btn" disabled={!act || used === 0} onClick={() => act?.({ kind: 'resetHope' })}>처음으로</button>
-          </div>
-        )}
-        <Hints list={room.hints.hope} />
+      <div className="r3-divider" style={inBrief({ x: BRIEFING.divider.x1, y: BRIEFING.divider.y, w: BRIEFING.divider.x2 - BRIEFING.divider.x1, h: 2 })} />
+      <span className="r3-auth-label" style={{ ...inBrief({ x: BRIEFING.authLabel.x, y: BRIEFING.authLabel.y - 16, w: 300, h: 32 }), fontSize: fs(24) }}>암호 인증</span>
+      <span className={`r3-auth-status${failed && !busy ? ' fail' : ''}${shake ? ' shake' : ''}`} role="status"
+        style={{ ...inBrief({ x: BRIEFING.authStatus.x - 300, y: BRIEFING.authStatus.y - 16, w: 300, h: 32 }), fontSize: fs(22) }}>{status}</span>
+      <div className={`r3-pad${entry ? ' live' : ''}${entry?.disabled ? ' disabled' : ''}`} {...(entry
+        ? { tabIndex: 0, onKeyDown: entry.onKeyDown, role: 'group', 'aria-label': `회로 ${c.label} 네 자리 코드 입력 (숫자 키, Backspace, Enter)` }
+        : { 'aria-hidden': true })}>
+        {[0, 1, 2, 3].map((i) => {
+          const d = entry?.digits[i];
+          return (
+            <div key={i} className={`r3-slot${i === focusIndex ? ' focus' : ''}${d ? ' filled' : ''}`}
+              style={{ ...inBrief(slotBox(i)), backgroundImage: `url(${i === focusIndex ? ROOM3_ASSETS.slot.focus : ROOM3_ASSETS.slot.idle})`, fontSize: fs(30) }}>
+              {d ?? '—'}
+            </div>
+          );
+        })}
+        {KEYPAD.map((k) => {
+          const style: CSSProperties = { ...inBrief(keyBox(k.col, k.row)), backgroundImage: `url(${k.key === 'confirm' ? ROOM3_ASSETS.key.confirm : ROOM3_ASSETS.key.standard})`, fontSize: fs(24) };
+          const label = k.key === 'back' ? <BackIcon /> : k.key === 'confirm' ? '확인' : k.key;
+          const cls = `r3-key${k.key === 'confirm' ? ' confirm' : ''}`;
+          if (!entry) return <div key={k.key} className={cls} style={style}>{label}</div>;
+          const off = entry.disabled || (k.key === 'confirm' && entry.digits.length !== entry.length)
+            || (/^[0-9]$/.test(k.key) && entry.digits.length >= entry.length) || (k.key === 'back' && !entry.digits);
+          return (
+            <button key={k.key} type="button" className={cls} style={style} disabled={off} aria-label={k.key === 'back' ? '한 자리 지우기' : k.key === 'confirm' ? '인증 확인' : k.key}
+              onClick={() => entry.press(k.key)}>{label}</button>
+          );
+        })}
       </div>
-    </div>
+      <HintBar c={c} style={inBrief(BRIEFING.hintBar)} onClick={onHintRequest} busy={busy} />
+    </>
   );
 }
 
-/**
- * HOPE 이중 고리: 같은 글자 그림을 안쪽 원판(clip r<INNER_R)과 바깥쪽 고리(clip INNER_R≤r)로 나눠 따로 돌린다.
- * 단어는 하나뿐이고(복제 없음) 가운데 글자 부분은 안쪽, 양 끝 글자 부분은 바깥쪽에 걸쳐 있다.
- * resetKey(시도 번호)가 바뀌면 처음 상태로 돌아갈 때는 회전 애니메이션 없이 제자리로 (시계 방향 누적 끊기).
- */
-function HopeDial({ inner, outer, state, resetKey = 0 }: { inner: number; outer: number; state: 'live' | 'wrong' | 'solved'; resetKey?: number }) {
-  const innerDeg = useClockwise(inner, 8, resetKey) * STEP_DEG;
-  const outerDeg = useClockwise(outer, 8, resetKey) * STEP_DEG;
-  const uid = useId().replace(/:/g, '');
-  const word = <text x="0" y="0" className="fr-hope-word" textAnchor="middle" dominantBaseline="central">HOPE</text>;
+function HintBar({ c, style, onClick, busy }: { c: PublicFinalCircuit; style: CSSProperties; onClick?: () => void; busy?: boolean }) {
+  const n = c.hints.filter((h) => h.text).length;
+  const all = n >= c.hints.length;
+  if (c.hints.length === 0) return null;
+  const text = all ? `힌트 모두 공개 (${n}/${c.hints.length})` : n ? `힌트 요청 (${n}/${c.hints.length} 공개)` : '힌트 요청';
+  return onClick
+    ? <button type="button" className="r3-hintbar" style={{ ...style, fontSize: fs(24) }} disabled={busy || all} onClick={onClick}>{text}</button>
+    : <div className="r3-hintbar" style={{ ...style, fontSize: fs(24) }}>{text}</div>;
+}
+
+function Restored({ room }: { room: PublicFinalRoom }) {
+  const L = BRIEFING.restoredLines;
+  const total = room.circuits.reduce((n, c) => n + c.nodes.length, 0);
+  const done = room.circuits.reduce((n, c) => n + (c.restored ? c.nodes.length : 0), 0);
+  const msg = room.restoredText ?? '';
+  const size = fitFontSize([{ text: msg }], L.message, [34, 32, 30, 28, 26, 24, 22]);
   return (
-    <svg className={`fr-dial ${state}`} viewBox="-120 -120 240 240" role="img" aria-label={state === 'solved' ? 'HOPE (바로 섬)' : 'HOPE 이중 고리'}>
-      <defs>
-        <clipPath id={`fr-in-${uid}`}><circle r={INNER_R} /></clipPath>
-        <clipPath id={`fr-out-${uid}`}><path d={`M-${OUTER_R},0a${OUTER_R},${OUTER_R} 0 1,0 ${OUTER_R * 2},0a${OUTER_R},${OUTER_R} 0 1,0 -${OUTER_R * 2},0Z M-${INNER_R},0a${INNER_R},${INNER_R} 0 1,1 ${INNER_R * 2},0a${INNER_R},${INNER_R} 0 1,1 -${INNER_R * 2},0Z`} clipRule="evenodd" fillRule="evenodd" /></clipPath>
-      </defs>
-      <circle r={OUTER_R + 8} className="fr-dial-rim" />
-      <g className="fr-dial-rot outer" style={{ transform: `rotate(${outerDeg}deg)` }}>
-        <g clipPath={`url(#fr-out-${uid})`}><circle r={OUTER_R} className="fr-dial-outer" />{word}</g>
-        {Array.from({ length: 8 }, (_, k) => <rect key={k} x="-1.5" y={-OUTER_R} width="3" height="7" className="fr-dial-tick" transform={`rotate(${k * 45})`} />)}
-      </g>
-      <g className="fr-dial-rot inner" style={{ transform: `rotate(${innerDeg}deg)` }}>
-        <g clipPath={`url(#fr-in-${uid})`}><circle r={INNER_R} className="fr-dial-inner" />{word}</g>
-      </g>
-      <circle r={INNER_R} className="fr-dial-seam" />
+    <>
+      <h2 className="r3-line r3-heading" style={{ ...lineAt(L.title, 34), color: COL.a }}>SYSTEM RESTORED</h2>
+      <p className="r3-line r3-big" style={lineAt(L.done, 46)}>제어 시스템 복구 완료</p>
+      <p className="r3-line r3-mid" style={lineAt(L.count, 36)}>보안 회로 {done} / {total} 복구</p>
+      {msg && <div className="r3-story" style={{ ...inBrief(L.message), fontSize: fs(size) }}><p>{msg}</p></div>}
+      <div className="r3-statusbox done" style={inBrief(BRIEFING.restoredBox)}><span style={{ fontSize: fs(24) }}>출발 준비 완료</span></div>
+    </>
+  );
+}
+
+function BackIcon() {
+  return (
+    <svg className="r3-back-icon" viewBox="0 0 24 16" aria-hidden>
+      <path d="M7 1h15v14H7L1 8z" fill="none" stroke="currentColor" strokeWidth="2.4" />
+      <path d="M11 5l6 6M17 5l-6 6" stroke="currentColor" strokeWidth="2.4" />
     </svg>
   );
 }
-const INNER_R = 50;
-const OUTER_R = 104;
 
-// ───────────────────────── 초대장 ─────────────────────────
+// ───────────────────────── 초대장 (기존 완료 흐름 그대로) ─────────────────────────
 
-function Invitation({ room, animating }: { room: PublicFinalRoom; animating: boolean }) {
+/** 초대장 (기존 문구·공개 조건 그대로). delayMs 동안 숨겼다가 떠오른다 (animating일 때) */
+export function FinalInvitation({ room, animating, delayMs = RESTORE_MS }: { room: PublicFinalRoom; animating: boolean; delayMs?: number }) {
   const inv = room.invitation!;
   return (
-    <div className={`fr-invite${animating ? ' animating' : ''}`} role="status" style={{ '--fr-door-ms': `${DOOR_MS}ms` } as CSSProperties}>
+    <div className={`fr-invite${animating ? ' animating' : ''}`} role="status" style={{ '--fr-door-ms': `${delayMs}ms` } as CSSProperties}>
       <div className="fr-confetti" aria-hidden>{Array.from({ length: 24 }, (_, i) => <span key={i} style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i % 6) * 0.15}s` }} />)}</div>
       <div className="fr-invite-card">
         <h2>{inv.title}</h2>
@@ -184,44 +320,46 @@ function Invitation({ room, animating }: { room: PublicFinalRoom; animating: boo
   );
 }
 
-function Hints({ list }: { list: string[] }) {
-  if (list.length === 0) return null;
-  return <ol className="fr-hints">{list.map((h, i) => <li key={i}>힌트 {i + 1}. {h}</li>)}</ol>;
-}
-
 // ───────────────────────── 연출 도우미 ─────────────────────────
 
 /**
- * 상태(0..n-1) → 누적 칸 수. 한 칸씩 늘면 시계 방향으로 이어서 돈다 (7 → 0도 +1칸).
- * resetKey가 바뀌면(틀린 HOPE 시도 뒤 처음 상태) 누적을 끊고 제자리로 놓는다.
+ * 회로별로 "방금(실시간으로) 복구됐는가" — 그동안 노드가 ACTIVATING. 처음 연 화면·재접속에서는 모두 false.
+ * 회로마다 따로 타이머를 둔다 (다른 회로가 바뀌어도 앞 회로의 연출 끝내기가 취소되지 않게). 화면을 닫을 때만 모두 정리.
  */
-function useClockwise(state: number, n: number, resetKey = 0): number {
-  const ref = useRef<{ acc: number; key: number } | null>(null);
-  if (ref.current === null || ref.current.key !== resetKey) ref.current = { acc: state, key: resetKey };
-  else {
-    const prev = ((ref.current.acc % n) + n) % n;
-    ref.current.acc += ((state - prev) % n + n) % n;
-  }
-  return ref.current.acc;
+function useCircuitFx(circuits: PublicFinalCircuit[]): Record<string, boolean> {
+  const prev = useRef<Record<string, boolean> | null>(null);
+  const timers = useRef<Record<string, number>>({});
+  const [fx, setFx] = useState<Record<string, boolean>>({});
+  const key = circuits.map((c) => `${c.id}:${c.restored ? 1 : 0}`).join(',');
+  useEffect(() => {
+    const was = prev.current;
+    prev.current = Object.fromEntries(circuits.map((c) => [c.id, c.restored]));
+    if (!was) return;
+    for (const c of circuits) {
+      if (!(c.restored && was[c.id] === false)) continue;
+      setFx((f) => ({ ...f, [c.id]: true }));
+      window.clearTimeout(timers.current[c.id]);
+      timers.current[c.id] = window.setTimeout(() => setFx((f) => ({ ...f, [c.id]: false })), CIRCUIT_FX_MS + 60);
+    }
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { for (const t of Object.values(timers.current)) window.clearTimeout(t); }, []);
+  return fx;
 }
 
-/**
- * 틀린 HOPE 시도가 새로 기록되면 HOPE_WRONG_MS 동안 true (처음 연 화면·재접속에서는 연출 없이 지금 상태만).
- * 렌더 중에 바로 판단한다 → 3번째 클릭의 회전이 처음 상태로 튀지 않고 틀린 모습으로 이어진다.
- */
-function useWrongFlash(lastWrong: PublicFinalRoom['hope']['lastWrong']): boolean {
-  const seen = useRef<number | null | undefined>(undefined);
-  const until = useRef(0);
-  const [, rerender] = useState(0);
-  const attempt = lastWrong?.attempt ?? null;
-  if (seen.current !== undefined && attempt !== null && attempt !== seen.current) until.current = Date.now() + HOPE_WRONG_MS;
-  seen.current = attempt;
-  const on = Date.now() < until.current;
+/** 값이 (처음 본 뒤) 새로 바뀌면 ms 동안 true — 오답 흔들림 (재접속 때는 연출 없음) */
+function useFlashOnChange(value: number | null, ms: number): boolean {
+  const prev = useRef<number | null | undefined>(undefined);
+  const [on, setOn] = useState(false);
   useEffect(() => {
-    if (!on) return undefined;
-    const t = window.setTimeout(() => rerender((n) => n + 1), Math.max(0, until.current - Date.now()) + 20);
-    return () => window.clearTimeout(t);
-  }, [on, attempt]);
+    const was = prev.current;
+    prev.current = value;
+    if (was !== undefined && value !== null && value !== was) {
+      setOn(true);
+      const t = window.setTimeout(() => setOn(false), ms);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [value, ms]);
   return on;
 }
 

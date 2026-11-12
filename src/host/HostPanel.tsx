@@ -116,7 +116,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
       <section className="host-controls">
         {view.phase === 'lobby' && (
           <>
-            <button className="primary" onClick={() => send({ type: 'START_GAME' })}>▶ 모험 시작 (구원열차 출발)</button>
+            <button className="primary" onClick={() => send({ type: 'START_GAME' })}>▶ 모험 시작 (소망호 출발)</button>
             <button onClick={async () => {
               for (const p of ctx.participants) {
                 if (!state.boarded[p.id]) await store.dispatch({ type: 'BOARD', participantId: p.id });

@@ -1,6 +1,6 @@
 # Final Lobby and Game Flow — Approved Specification, Audit, and Plan
 
-Game: **Patience of hope** — 소망으로 이어지는 우리의 여정 (official title since 2026-10-30; "구원열차" below is the in-story train).
+Game: **Patience of hope** — 소망으로 이어지는 우리의 여정 (official title since 2026-10-30; the in-story train is 소망호 (SOMANG EXPRESS)).
 
 Owner decision received 2026-10-30. It supersedes earlier lobby and flow notes where they conflict (bus lobby, manual stage departure, boarding on name confirmation, automatic token resume). Stage 1, Stage 2, and Stage 3 rules are unchanged.
 
@@ -72,8 +72,8 @@ Every stage follows: mission briefing (started by the operator) → operator cli
 
 | Stage | Briefing (exact) | Gameplay | Completion |
 |---|---|---|---|
-| 1 기도의 숲 | `STAGE 1 — 기도의 숲` / `막혀버린 숲길!` / `구원열차가 장애물에 막혀 멈췄습니다.` `9개의 낱말퀴즈를 모두 완성해 길을 열어주세요!` | Approved crossword: numbered positions, one syllable per cell, participants on both sides, oral answers confirmed by the operator, EXP + Undo, no answers before reveal | All 9 entries → close board → forest scene → path opens → completion animation → inter-stage lobby (1.7) |
-| 2 기억의 도서관 | `STAGE 2 — 기억의 도서관` / `잠겨버린 기억의 문` / `구원열차가 거대한 도서관의 닫힌 문 앞에 멈췄습니다.` `소망부의 추억이 담긴 퀴즈를 풀어 기억의 문을 열어주세요!` | Frontal library quiz board with four large choices, participants on both sides with names, levels, EXP; no audience rows, carpets, or clutter | All configured questions → gate scene → gate opens → completion animation → inter-stage lobby (1.7) |
+| 1 기도의 숲 | `STAGE 1 — 기도의 숲` / `막혀버린 숲길!` / `소망호가 장애물에 막혀 멈췄습니다.` `9개의 낱말퀴즈를 모두 완성해 길을 열어주세요!` | Approved crossword: numbered positions, one syllable per cell, participants on both sides, oral answers confirmed by the operator, EXP + Undo, no answers before reveal | All 9 entries → close board → forest scene → path opens → completion animation → inter-stage lobby (1.7) |
+| 2 기억의 도서관 | `STAGE 2 — 기억의 도서관` / `잠겨버린 기억의 문` / `소망호가 거대한 도서관의 닫힌 문 앞에 멈췄습니다.` `소망부의 추억이 담긴 퀴즈를 풀어 기억의 문을 열어주세요!` | Frontal library quiz board with four large choices, participants on both sides with names, levels, EXP; no audience rows, carpets, or clutter | All configured questions → gate scene → gate opens → completion animation → inter-stage lobby (1.7) |
 | 3 사라진 종착역 | Briefing after the first obstacle, then 게임 시작 | Existing cooperative escape room: three chapters, persistent clues, operator-controlled investigation and hints, no EXP, no elimination | Each obstacle resolved → train advances automatically; final → arrival, ending with participants, final rankings and prize drawing |
 
 

@@ -7,8 +7,10 @@
  *  - 잘라내기: 장식·UI 시트에서 각 그림을 측정된 경계로 잘라 쓴다.
  *  - 축소: 열차·포털·장식은 원본이 크므로 배치 크기로 한 번 미리 축소한다(고품질 보간).
  *    화면 전체는 원본 해상도(1672 × 941) 캔버스를 최근접(nearest) 확대로 그린다.
- * 그림을 새로 그리지 않는다. 글자(입장하기·소망역·구원열차·이름·숫자)는 앱이 그린다.
+ * 그림을 새로 그리지 않는다. 글자(입장하기·소망역·SOMANG EXPRESS·이름·숫자)는 앱이 그린다.
  */
+
+import { orangeRoofUrl, TRAIN_W as ORANGE_TRAIN_WIDTH } from '../orangeRoof';
 
 /** 배경·지형 원본 크기 = 로비 캔버스 해상도 */
 export const ART_W = 1672;
@@ -17,6 +19,8 @@ export const ART_H = 941;
 export const K = ART_W / 960;
 
 export const ASSET_BASE = '/assets/lobby/';
+/** 처음 로비 열차 폭 (1920 기준, 주황색 지붕 소망역) */
+const ORANGE_TRAIN_W = ORANGE_TRAIN_WIDTH;
 export const FILES = {
   background: 'background/night-station-background.png',
   terrain: 'terrain/station-platform-layer.png',
@@ -92,7 +96,19 @@ export interface Sprite {
   y: number;
 }
 
+/**
+ * 처음 로비 「주황색 지붕 소망역」 그림 (2026-11-12, orange-roof-approved-v1). 배치는 lobby/orangeRoof.ts (1920 기준).
+ * 배경·계단은 원본 그대로, 열차는 기존 승인 열차 전체 그림을 알파 정리 후 1920 기준 폭(862)으로 한 번 축소.
+ */
+export interface OrangeRoofArt {
+  background: HTMLImageElement;
+  steps: HTMLImageElement;
+  train: HTMLCanvasElement;
+}
+
 export interface LobbyArt {
+  /** 처음 로비 (주황색 지붕 소망역). 단계 사이 로비는 아래 기존 그림 그대로 */
+  orange: OrangeRoofArt;
   background: HTMLCanvasElement;
   terrain: HTMLCanvasElement;
   train: Sprite;
@@ -173,6 +189,7 @@ let loading: Promise<LobbyArt> | null = null;
 export function loadLobbyArt(base = ASSET_BASE): Promise<LobbyArt> {
   loading ??= (async () => {
     const entries = await Promise.all((Object.keys(FILES) as (keyof typeof FILES)[]).map(async (k) => [k, await loadImage(base + FILES[k])] as const));
+    const [orangeBg, orangeSteps] = await Promise.all([loadImage(orangeRoofUrl('background')), loadImage(orangeRoofUrl('steps'))]);
     const img = Object.fromEntries(entries) as Record<keyof typeof FILES, HTMLImageElement>;
     const warnings: string[] = [];
     for (const k of Object.keys(FILES) as (keyof typeof FILES)[]) {
@@ -202,6 +219,7 @@ export function loadLobbyArt(base = ASSET_BASE): Promise<LobbyArt> {
     const vines = PLACE.vines.map((v) => ({ canvas: scaled(crop(decor, SHEET[v.key]), v.scale), x: v.x, y: v.y }));
 
     return {
+      orange: { background: orangeBg, steps: orangeSteps, train: scaled(cleaned(img.train), ORANGE_TRAIN_W / img.train.width) },
       background: cleaned(img.background),
       terrain: cleaned(img.terrain),
       train,

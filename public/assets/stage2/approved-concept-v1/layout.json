@@ -1,0 +1,556 @@
+{
+  "canvas": [
+    1920,
+    1080
+  ],
+  "references": {
+    "arrival": "design-references/stage2-concept-v1/railway-revision/stage2-arrival-railway-v3-concept.png",
+    "quiz": "design-references/stage2-concept-v1/leaderboard-revision/stage2-top5-room1-style-sample.png",
+    "complete": "design-references/stage2-concept-v1/railway-revision/stage2-complete-railway-v3-concept.png"
+  },
+  "assets": {
+    "library": "/assets/stage2/v1/stage2-library-background-v1.png",
+    "railway": "/assets/stage2/approved-concept-v1/railway-overlay-v3.png",
+    "title": "/assets/stage2/v1/hud-stage-frame-v1.png",
+    "panel": "/assets/stage2/v1/central-quiz-frame-v1.png",
+    "progress": "/assets/stage2/v1/hud-progress-frame-v1.png",
+    "brothers": "/assets/stage2/approved-concept-v1/platform-brothers.png",
+    "sisters": "/assets/stage2/approved-concept-v1/platform-sisters.png",
+    "libraryOpen": "/assets/stage2/approved-concept-v1/library-open-passage.png",
+    "railwayOpen": "/assets/stage2/approved-concept-v1/railway-open-overlay-v3.png",
+    "rankingPanel": "/assets/stage3/room1/approved-concept-v1/ranking-panel.png",
+    "crownGold": "/assets/stage3/room1/approved-concept-v1/crown-gold.png",
+    "crownSilver": "/assets/stage3/room1/approved-concept-v1/crown-silver.png",
+    "crownBronze": "/assets/stage3/room1/approved-concept-v1/crown-bronze.png",
+    "seatNameplate": "/assets/stage2/approved-concept-v1/seat-nameplate.png",
+    "teamPlaquebrothers": "/assets/stage2/approved-concept-v1/team-plaque-brothers.png",
+    "brothersRear": "/assets/stage2/approved-concept-v1/podium-brothers-rear.png",
+    "brothersFront": "/assets/stage2/approved-concept-v1/podium-brothers-front.png",
+    "teamPlaquesisters": "/assets/stage2/approved-concept-v1/team-plaque-sisters.png",
+    "sistersRear": "/assets/stage2/approved-concept-v1/podium-sisters-rear.png",
+    "sistersFront": "/assets/stage2/approved-concept-v1/podium-sisters-front.png"
+  },
+  "common": {
+    "library": [
+      0,
+      0,
+      1920,
+      1080
+    ],
+    "title": [
+      621,
+      31,
+      678,
+      97
+    ]
+  },
+  "arrival": {
+    "railway": [
+      0,
+      904,
+      1920,
+      97
+    ],
+    "panel": [
+      45,
+      182,
+      780,
+      525
+    ],
+    "background": "libraryOpen",
+    "railwayAsset": "railwayOpen"
+  },
+  "quiz": {
+    "panel": [
+      240,
+      120,
+      1440,
+      518
+    ],
+    "progress": [
+      1527,
+      42,
+      328,
+      82
+    ],
+    "teams": {
+      "brothers": {
+        "plaque": {
+          "asset": "teamPlaquebrothers",
+          "rect": [
+            34,
+            674,
+            177,
+            56
+          ]
+        },
+        "rows": [
+          {
+            "asset": "brothersRear",
+            "rect": [
+              160,
+              750,
+              610,
+              150
+            ],
+            "seats": [
+              {
+                "spriteCenterX": 268,
+                "spriteTop": 653,
+                "spriteHeight": 128,
+                "clip": [
+                  220,
+                  648,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  224,
+                  781,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 368,
+                "spriteTop": 653,
+                "spriteHeight": 128,
+                "clip": [
+                  320,
+                  648,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  324,
+                  781,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 468,
+                "spriteTop": 653,
+                "spriteHeight": 128,
+                "clip": [
+                  420,
+                  648,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  424,
+                  781,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 568,
+                "spriteTop": 653,
+                "spriteHeight": 128,
+                "clip": [
+                  520,
+                  648,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  524,
+                  781,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 668,
+                "spriteTop": 653,
+                "spriteHeight": 128,
+                "clip": [
+                  620,
+                  648,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  624,
+                  781,
+                  88,
+                  42
+                ]
+              }
+            ]
+          },
+          {
+            "asset": "brothersFront",
+            "rect": [
+              160,
+              906,
+              610,
+              150
+            ],
+            "seats": [
+              {
+                "spriteCenterX": 245,
+                "spriteTop": 809,
+                "spriteHeight": 128,
+                "clip": [
+                  197,
+                  804,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  201,
+                  937,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 356,
+                "spriteTop": 809,
+                "spriteHeight": 128,
+                "clip": [
+                  308,
+                  804,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  312,
+                  937,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 467,
+                "spriteTop": 809,
+                "spriteHeight": 128,
+                "clip": [
+                  419,
+                  804,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  423,
+                  937,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 578,
+                "spriteTop": 809,
+                "spriteHeight": 128,
+                "clip": [
+                  530,
+                  804,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  534,
+                  937,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 689,
+                "spriteTop": 809,
+                "spriteHeight": 128,
+                "clip": [
+                  641,
+                  804,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  645,
+                  937,
+                  88,
+                  42
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "sisters": {
+        "plaque": {
+          "asset": "teamPlaquesisters",
+          "rect": [
+            1712,
+            674,
+            177,
+            56
+          ]
+        },
+        "rows": [
+          {
+            "asset": "sistersRear",
+            "rect": [
+              1150,
+              750,
+              610,
+              150
+            ],
+            "seats": [
+              {
+                "spriteCenterX": 1258,
+                "spriteTop": 653,
+                "spriteHeight": 128,
+                "clip": [
+                  1210,
+                  648,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  1214,
+                  781,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 1358,
+                "spriteTop": 653,
+                "spriteHeight": 128,
+                "clip": [
+                  1310,
+                  648,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  1314,
+                  781,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 1458,
+                "spriteTop": 653,
+                "spriteHeight": 128,
+                "clip": [
+                  1410,
+                  648,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  1414,
+                  781,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 1558,
+                "spriteTop": 653,
+                "spriteHeight": 128,
+                "clip": [
+                  1510,
+                  648,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  1514,
+                  781,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 1658,
+                "spriteTop": 653,
+                "spriteHeight": 128,
+                "clip": [
+                  1610,
+                  648,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  1614,
+                  781,
+                  88,
+                  42
+                ]
+              }
+            ]
+          },
+          {
+            "asset": "sistersFront",
+            "rect": [
+              1150,
+              906,
+              610,
+              150
+            ],
+            "seats": [
+              {
+                "spriteCenterX": 1235,
+                "spriteTop": 809,
+                "spriteHeight": 128,
+                "clip": [
+                  1187,
+                  804,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  1191,
+                  937,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 1346,
+                "spriteTop": 809,
+                "spriteHeight": 128,
+                "clip": [
+                  1298,
+                  804,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  1302,
+                  937,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 1457,
+                "spriteTop": 809,
+                "spriteHeight": 128,
+                "clip": [
+                  1409,
+                  804,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  1413,
+                  937,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 1568,
+                "spriteTop": 809,
+                "spriteHeight": 128,
+                "clip": [
+                  1520,
+                  804,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  1524,
+                  937,
+                  88,
+                  42
+                ]
+              },
+              {
+                "spriteCenterX": 1679,
+                "spriteTop": 809,
+                "spriteHeight": 128,
+                "clip": [
+                  1631,
+                  804,
+                  96,
+                  127
+                ],
+                "nameplate": [
+                  1635,
+                  937,
+                  88,
+                  42
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "leaderboard": {
+      "rect": [
+        790,
+        661,
+        340,
+        381
+      ],
+      "shadow": [
+        800,
+        671,
+        340,
+        381
+      ],
+      "title": [
+        790,
+        692,
+        340,
+        36
+      ],
+      "headerY": 725,
+      "rowY": [
+        756,
+        810,
+        864,
+        918,
+        972
+      ],
+      "rowHeight": 54,
+      "columns": {
+        "crown": [
+          817,
+          25
+        ],
+        "rank": [
+          848,
+          38
+        ],
+        "name": [
+          895,
+          135
+        ],
+        "level": [
+          1029,
+          75
+        ]
+      }
+    }
+  },
+  "complete": {
+    "railway": [
+      0,
+      904,
+      1920,
+      97
+    ],
+    "panel": [
+      390,
+      182,
+      1140,
+      525
+    ]
+  },
+  "railwayRevision": {
+    "version": 3,
+    "rearRailY": 940,
+    "frontRailY": 972,
+    "gauge": 32
+  }
+}

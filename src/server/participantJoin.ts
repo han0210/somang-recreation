@@ -19,7 +19,7 @@ import { createGameEngine } from '../game/engine';
 import { toPublicView } from '../game/publicView';
 import type { AvatarSpec, GameCommand, GameContext, GameEvent, Participant } from '../game/types';
 import type { AppendInput } from './commandService';
-import { nearPortal, PORTAL_ENTER_RANGE, TRANSIT_PORTAL_X } from '../lobby/geometry';
+import { INITIAL_SCENE, nearPortal, PORTAL_ENTER_RANGE, TRANSIT_PORTAL_X } from '../lobby/geometry';
 
 export interface DeviceRow {
   sessionId: string;
@@ -187,7 +187,8 @@ async function enter(p: Record<string, unknown>, sessionId: string, content: Gam
     let scene: JoinScene;
     if (s.phase === 'finished') return fail(422, 'REJECTED', '게임이 종료되었습니다.');
     if (s.phase === 'lobby') {
-      if (x === null || !nearPortal(x, PORTAL_ENTER_RANGE)) return fail(422, 'REJECTED', '포털 가까이 가서 입장해 주세요.');
+      // 처음 로비: 소망호 객차 문(계단) 앞에서 탑승 (2026-11-12, 예전 가운데 포털 대신). 거리 범위·BOARD 명령은 그대로
+      if (x === null || !nearPortal(x, PORTAL_ENTER_RANGE, INITIAL_SCENE.portalX)) return fail(422, 'REJECTED', '소망호 문 앞으로 가서 탑승해 주세요.');
       if (s.boarded[participant.id]) return ok(true, 'initial');
       cmd = { type: 'BOARD', participantId: participant.id };
       scene = 'initial';

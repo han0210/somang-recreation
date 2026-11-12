@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GROUND_Y, WORLD_W } from './geometry';
+import { GROUND_Y, INITIAL_GROUND_Y, transitScene, WORLD_H, WORLD_W } from './geometry';
 import { backingScale, idlePixelSize, layoutTags, PHONE_VIEW_H, phoneCameraLeft, phoneView } from './lobbyRenderer';
 
 describe('휴대폰 카메라', () => {
@@ -9,7 +9,8 @@ describe('휴대폰 카메라', () => {
     expect(phoneCameraLeft(950, 400)).toBe(WORLD_W - 400);
   });
   it('가로 화면 비율에 맞춰 창 폭을 정하고, 포털 간판부터 돌길까지 보이는 높이를 쓴다', () => {
-    const v = phoneView(844, 390); // iPhone 13 가로
+    // 단계 사이 로비 (기존 그림·기존 기준선)
+    const v = phoneView(844, 390, transitScene(2, 'X')); // iPhone 13 가로
     expect(v.viewH).toBe(PHONE_VIEW_H);
     expect(v.viewW).toBe(Math.round((PHONE_VIEW_H * 844) / 390));
     expect(v.top).toBeLessThan(GROUND_Y - 150); // 캐릭터·이름표 위 여유
@@ -19,6 +20,13 @@ describe('휴대폰 카메라', () => {
     expect(v.viewW / before).toBeLessThan(1.25);
     expect(v.top + v.viewH).toBeGreaterThan(GROUND_Y + 20); // 발 아래 돌길
     expect(phoneView(2000, 300).viewW).toBe(WORLD_W);
+  });
+  it('처음 로비(주황색 지붕 소망역): 더 낮은 승강장 기준선(903 ÷ 2)에 맞춰 보이고, 월드 아래로 넘치지 않는다', () => {
+    const v = phoneView(844, 390); // 기본 = 처음 로비
+    expect(v.top).toBe(INITIAL_GROUND_Y - 236);
+    expect(v.top).toBeLessThan(INITIAL_GROUND_Y - 150); // 캐릭터·이름표·객차 문 위 여유
+    expect(v.top + v.viewH).toBeGreaterThan(INITIAL_GROUND_Y + 20); // 발 아래 승강장
+    expect(v.top + v.viewH).toBeLessThanOrEqual(WORLD_H);
   });
 });
 

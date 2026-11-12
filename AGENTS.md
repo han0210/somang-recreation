@@ -1,5 +1,9 @@
 # Project working memory
 
+## Official train name
+
+Official train name (2026-11-11): **소망호 (SOMANG EXPRESS)**. Korean UI, story, and briefings use 소망호; English display text and the train's exterior lettering use SOMANG EXPRESS; documentation writes 소망호 (SOMANG EXPRESS). Never use 구원열차, 소망열차, 약속열차, Salvation Train, or Hope Train for the train. The game title stays Patience of hope. Existing file names, identifiers, and asset paths (e.g. `salvation-train.png`) are legacy and are not renamed.
+
 ## Character image work — mandatory highest-priority preflight
 
 Before generating, editing, resizing, saving, moving, or deleting any character image, read these active documents in priority order:

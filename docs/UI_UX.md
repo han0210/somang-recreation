@@ -327,7 +327,7 @@ Composition (left to right): Brothers column · crossword area · Sisters column
 - Crossword board: numbered cells, blocked cells, selected-entry highlight, revealed letters that stay visible.
 - Bottom strip: replaces the mockup's answer-input bar with a non-interactive status strip (🟡 proposal: selected entry, or "정답!" after confirmation). No input fields or buttons.
 - Side columns: participant cards (character, name, level, EXP progression).
-- Small decorative Salvation Train on the bottom rail (✅ D1: decorative only; it does not travel between questions).
+- Small decorative 소망호 (SOMANG EXPRESS) train on the bottom rail (✅ D1: decorative only; it does not travel between questions).
 
 ### 13.2 Screen D-07 — Stage 2 Quiz Show (projector)
 

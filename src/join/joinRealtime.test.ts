@@ -3,7 +3,7 @@
  * 서버는 handleParticipantJoin, 공개 화면은 실제 createPublicSource + Realtime 전송 계층을 사용한다.
  */
 import { describe, expect, it } from 'vitest';
-import { PORTAL_X } from '../lobby/geometry';
+import { BOARDING_DOOR_X as PORTAL_X } from '../lobby/geometry'; // 처음 로비 탑승 자리 = 객차 문 (2026-11-12)
 import { handleParticipantJoin } from '../server/participantJoin';
 import { memoryJoinRepo } from '../server/testing/memoryJoinRepo';
 import { createPublicSource } from '../sync/publicChannel';

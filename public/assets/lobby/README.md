@@ -8,7 +8,7 @@
 |---|---:|---|---|
 | `background/night-station-background.png` | 1672×941 | 불투명 | 밤하늘, 산, 마을, 수로교 배경 |
 | `terrain/station-platform-layer.png` | 1672×941 | 투명 PNG | 수평 플랫폼, 석조 하부, 좌우 캐노피 |
-| `train/salvation-train.png` | 2172×724 | 투명 PNG | 우측 진행 방향의 자주색 구원열차. 차체 문구는 별도 렌더링용으로 비워 둠 |
+| `train/salvation-train.png` | 2172×724 | 투명 PNG | 우측 진행 방향의 자주색 소망호 (SOMANG EXPRESS). 차체 문구(SOMANG EXPRESS)는 앱이 렌더링하므로 그림에는 비워 둠 |
 | `portal/central-portal.png` | 1536×1024 | 투명 PNG | 석조 아치, 십자가, 포털, 빈 나무 간판 |
 | `decor/station-decorations-sheet.png` | 1536×1024 | 투명 PNG | 가로등, 빈 소망역 간판, 화분, 덩굴, 창문 조명 |
 | `ui/lobby-ui-frames-sheet.png` | 1536×1024 | 투명 PNG | 타이틀, 인원수, 안내, 여정 지도, 말풍선용 빈 프레임 |

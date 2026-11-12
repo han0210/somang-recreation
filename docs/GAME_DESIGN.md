@@ -4,7 +4,8 @@
 
 **Title:** Patience of hope  
 **Korean Subtitle:** 소망으로 이어지는 우리의 여정  
-**Previous working title:** 소망부 구원열차 (Somang Salvation Train). "구원열차" remains the in-story name of the train only.  
+**Previous working title:** 소망부 구원열차 (Somang Salvation Train). No longer used.  
+**Official Train Name:** 소망호 (SOMANG EXPRESS) — final, 2026-11-11. Korean text uses 소망호; English text and train lettering use SOMANG EXPRESS. "구원열차" is retired.  
 **Genre:** Live Quiz RPG / 2D Pixel Adventure  
 **Players:** 10–20  
 **Estimated Session:** 35–45 minutes  
@@ -205,7 +206,7 @@ Rules:
 
 **References:** `design-references/stage3/stage3-approved.png` (concept) and `design-references/stage3/stage3-flow-approved.png` (12-step flow). Both were inspected on 2026-10-29. They are visual references only: their sample codes, dates, photographs, and texts are not puzzle content.
 
-**Format:** A cooperative, story-driven escape-room mystery. All participants investigate, collect evidence, discuss, and solve interconnected puzzles so the Salvation Train can reach its missing final destination. It is one continuous mystery, not three mini-games, and not a multiple-choice quiz or boss battle.
+**Format:** A cooperative, story-driven escape-room mystery. All participants investigate, collect evidence, discuss, and solve interconnected puzzles so 소망호 (SOMANG EXPRESS) can reach its missing final destination. It is one continuous mystery, not three mini-games, and not a multiple-choice quiz or boss battle.
 
 #### Core loop (✅)
 
