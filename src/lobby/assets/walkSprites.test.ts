@@ -163,10 +163,12 @@ const PILOT_SHEETS = [
   { name: '이혜진 walk v02 (새 승인본)', sheet: '/assets/characters/test/lee-hye-jin-walk-v02-128x128x6.png', project: 'design-references/characters/animations/lee-hye-jin/lee-hye-jin-walk-v02-128x128x6.png' },
   // v03: 문워크 수정 + 면적평균 64색(cast-b128-p64-avg-v2). forwardStep: 지나가는 자세의 든 발이 앞으로 가는지 검사
   { name: '김하선 walk v04 (64색 면적평균)', sheet: '/assets/characters/test/kim-ha-seon-walk-v04-128x128x6.png', project: 'design-references/characters/animations/kim-ha-seon/kim-ha-seon-walk-v04-128x128x6.png', maxColors: 64, forwardStep: true },
+  // 유영훈 v01: 승인 그림의 눈이 이미 웃는 감은 눈(∩)이라 깜빡임 프레임이 대기와 같다 (blinkSame)
+  { name: '유영훈 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/yoo-young-hoon-walk-v01-128x128x6.png', project: 'design-references/characters/animations/yoo-young-hoon/yoo-young-hoon-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true, blinkSame: true },
   { name: '이혜진 walk v03 (64색·문워크 수정)', sheet: '/assets/characters/test/lee-hye-jin-walk-v03-128x128x6.png', project: 'design-references/characters/animations/lee-hye-jin/lee-hye-jin-walk-v03-128x128x6.png', maxColors: 64, forwardStep: true },
 ];
 
-describe.each(PILOT_SHEETS as Array<{ name: string; sheet: string; project: string; maxColors?: number; forwardStep?: boolean }>)('파일럿 시트 파일 ($name, 128 기준)', ({ sheet: SHEET, project: PROJECT, maxColors = 40, forwardStep = false }) => {
+describe.each(PILOT_SHEETS as Array<{ name: string; sheet: string; project: string; maxColors?: number; forwardStep?: boolean; blinkSame?: boolean }>)('파일럿 시트 파일 ($name, 128 기준)', ({ sheet: SHEET, project: PROJECT, maxColors = 40, forwardStep = false, blinkSame = false }) => {
   const file = `public${SHEET}`;
   const F = 128;
   it('프로젝트 파생본과 공개 테스트 복사본은 같은 바이트', () => {
@@ -216,25 +218,30 @@ describe.each(PILOT_SHEETS as Array<{ name: string; sheet: string; project: stri
     }
   });
   it.runIf(forwardStep)('앞으로 걷기(문워크 아님): 지나가는 자세(3·5)에서 든 발은 뒤에서 앞으로 가고, 디딘 발은 뒤로 밀린다', () => {
-    // 발 줄(120–125)만 보고 시트 기준 x<64 = 발 A, x≥64 = 발 B. 시트는 오른쪽(+x)을 본다.
-    const foot = (i: number, x0: number, x1: number) => {
-      let sum = 0, n = 0, bottom = -1;
-      for (let y = 120; y < F; y++) for (let x = x0; x < x1; x++) if (alphaAt(i, x, y) >= 128) { sum += x; n++; bottom = Math.max(bottom, y); }
-      return { cx: sum / n, bottom };
+    // 발 줄(발 기준선 위 4줄까지: 디딤 때 1px 내려온 치마 단·바지 단은 빼고)의 왼쪽 끝 = 발 A의 바깥 끝, 오른쪽 끝 = 발 B의 바깥 끝 (두 발이 가운데서 겹쳐도 바깥 끝은 각 발 것).
+    // 바깥 끝에서 6열 안의 가장 아래 줄이 발 기준선보다 위면 그 발을 든 것. 시트는 오른쪽(+x)을 본다.
+    const feet = (i: number) => {
+      let minX = F, maxX = -1;
+      for (let y = info.footRow - 4; y < F; y++) for (let x = 0; x < F; x++) if (alphaAt(i, x, y) >= 128) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
+      const bottom = (x0: number, x1: number) => {
+        let b = -1;
+        for (let y = info.footRow - 4; y < F; y++) for (let x = x0; x <= x1; x++) if (alphaAt(i, x, y) >= 128) b = Math.max(b, y);
+        return b;
+      };
+      return [{ edge: minX, bottom: bottom(minX, minX + 5) }, { edge: maxX, bottom: bottom(maxX - 5, maxX) }];
     };
-    const halves = [[0, 64], [64, F]] as const;
     for (const [pass, prev, next] of [[3, 2, 4], [5, 4, 2]] as const) {
-      const feet = halves.map(([a, b]) => foot(pass, a, b));
-      const lifted = feet.findIndex((f) => f.bottom < info.footRow);
+      const now = feet(pass);
+      const lifted = now.findIndex((f) => f.bottom < info.footRow);
       expect(lifted).toBeGreaterThanOrEqual(0);
-      const [a, b] = halves[lifted]!;
-      expect(foot(next, a, b).cx).toBeGreaterThan(foot(prev, a, b).cx); // 든 발: 앞으로
-      const [c, d] = halves[1 - lifted]!;
-      expect(foot(next, c, d).cx).toBeLessThan(foot(prev, c, d).cx);    // 디딘 발: 뒤로
+      expect(now[1 - lifted]!.bottom).toBe(info.footRow);
+      expect(feet(next)[lifted]!.edge).toBeGreaterThan(feet(prev)[lifted]!.edge);          // 든 발: 앞으로
+      expect(feet(next)[1 - lifted]!.edge).toBeLessThan(feet(prev)[1 - lifted]!.edge);    // 디딘 발: 뒤로
     }
   });
-  it('걷기 프레임 2–5는 서로 다르고, 대기(0)와 깜빡임(1)도 구별된다', () => {
+  it(blinkSame ? '걷기 프레임 2–5는 서로 다르고, 깜빡임(1)은 대기(0)와 같다 (감은 눈 그림)' : '걷기 프레임 2–5는 서로 다르고, 대기(0)와 깜빡임(1)도 구별된다', () => {
     expect(new Set([2, 3, 4, 5].map(frame)).size).toBe(4);
-    expect(frame(0)).not.toBe(frame(1));
+    if (blinkSame) expect(frame(0)).toBe(frame(1));
+    else expect(frame(0)).not.toBe(frame(1));
   });
 });

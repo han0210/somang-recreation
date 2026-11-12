@@ -37,8 +37,8 @@ describe('로비 테스트 출연자 (유영훈·반예선 + 슬라이드 파일
     expect(kim!.avatar.idleSprite).toBe('/assets/characters/test/kim-ha-seon-idle-b128avg-v02-128x128.png');
     expect(kim!.avatar.idleFacing).toBe('left');
     expect(existsSync(`public${kim!.avatar.idleSprite}`)).toBe(true);
-    for (const p of [yoo!, ban!, kim!]) expect(p.avatar.walkSprite).toBeUndefined();
-    expect(yoo!.avatar.idleFacing).toBeUndefined();
+    for (const p of [ban!, kim!]) expect(p.avatar.walkSprite).toBeUndefined();
+    expect(yoo!.avatar.idleFacing).toBe('left'); // 2026-11-12: 승인 그림(정장) 128 후보는 원래 왼쪽을 봄
     // 걷기 시트는 비교 화면(#/head)용으로만 남아 있다
     expect(isSafeWalkSpritePath(testWalkSpriteFor('김하선'.normalize('NFD')))).toBe(true);
   });
@@ -57,15 +57,22 @@ describe('로비 테스트 출연자 (유영훈·반예선 + 슬라이드 파일
     expect(yoo!.lobbyX).toBeLessThan(PORTAL_X - PORTAL_ENTER_RANGE);
     expect(ban!.lobbyX).toBeGreaterThan(PORTAL_X + PORTAL_ENTER_RANGE);
   });
+  it('유영훈은 걷기 시트(128, 6프레임, 2026-11-12) + 대체 그림은 cast-b128-p64-avg-v2 후보와 같은 바이트', () => {
+    const [yoo] = lobbyTestCast();
+    expect(yoo!.avatar.walkSprite).toBe('/assets/characters/test/yoo-young-hoon-walk-v01-128x128x6.png');
+    expect(yoo!.avatar.idleSprite).toBe('/assets/characters/test/yoo-young-hoon-idle-b128avg-v01-128x128.png');
+    const cand = 'design-references/characters/pipeline/candidates/yoo-young-hoon/v01/yoo-young-hoon-B128-p64avg-logical-128.png';
+    if (existsSync(cand)) expect(readFileSync(`public${yoo!.avatar.idleSprite}`).equals(readFileSync(cand))).toBe(true);
+  });
   it('승인된 Idle PNG 복사본을 쓰고, 파일이 원본과 같은 바이트다', () => {
-    const originals: Record<string, string> = { 유영훈: '유영훈-idle-v1-64x64.png', 반예선: '반예선-idle-v1-64x64.png' };
+    const originals: Record<string, string> = { 반예선: '반예선-idle-v1-64x64.png' };
     for (const p of lobbyTestCast().filter((x) => x.avatar.idleSprite)) {
       const path = p.avatar.idleSprite!;
       expect(isSafeIdleSpritePath(path)).toBe(true);
       const copy = `public${path}`;
       expect(existsSync(copy)).toBe(true);
       const original = `design-references/characters/revisions/${originals[p.name]}`;
-      if (existsSync(original)) expect(readFileSync(copy).equals(readFileSync(original))).toBe(true);
+      if (originals[p.name] && existsSync(original)) expect(readFileSync(copy).equals(readFileSync(original))).toBe(true);
     }
   });
   it('이름은 NFC로 맞춘다 (NFD로 들어와도 같은 사람)', () => {
