@@ -107,8 +107,10 @@ describe('로비 테스트 출연자 (유영훈·반예선 + 슬라이드 파일
     expect(testIdleSpriteFor(nfd)).toBe(testIdleSpriteFor('유영훈'));
     expect(testIdleSpriteFor('김민준')).toBeNull();
   });
-  it('운영(공식) 명단 데이터에는 Idle PNG가 붙지 않는다 (기존 캐릭터 유지)', () => {
-    expect(officialParticipants().some((p) => p.avatar.idleSprite)).toBe(false);
-    expect(officialParticipants().some((p) => 'walkSprite' in p.avatar)).toBe(false);
+  it('테스트 출연자는 test/ 복사본만 쓴다 (공식 명단의 리허설 캐릭터 값이 섞이지 않음, 2026-11-12)', () => {
+    for (const p of lobbyTestCast()) {
+      for (const path of [p.avatar.walkSprite, p.avatar.idleSprite]) if (path) expect(path.startsWith('/assets/characters/test/')).toBe(true);
+    }
+    expect(lobbyTestCast().find((p) => p.name === '김하선')!.avatar.walkSprite).toBeUndefined(); // 슬라이드 파일럿 그대로
   });
 });

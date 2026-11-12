@@ -100,6 +100,27 @@ npm run content:sql -- private/content-official.json "Patience of hope" --offici
 - Server functions write the public state, so the live display shows `group` only after both functions are rebuilt and redeployed (`npm run build:edge`, then deploy `game-command` and `participant-join`). Until then the field is absent and screens must treat it as `null`.
 - `private/` is Git-ignored. Never commit or share seed files: they contain answers.
 
+### 5.4 Approved character sprites (2026-11-12 rehearsal)
+
+Approved walk sheets are attached to the official roster in `src/data/approvedCast.ts` (currently 김하선, 이혜진, 유영훈, 박예은). The images are served from `public/assets/characters/cast/`; everyone else keeps the existing character.
+
+Character data is stored in the session content when the seed runs, so a deploy alone does not change an existing session:
+
+1. Deploy the code (push → Vercel) so the images under `/assets/characters/cast/` are online.
+2. Refresh only the characters in your existing content file (questions and answers stay as they are; a new file is written, the original is not changed):
+
+```sh
+npm run content:cast -- private/content-official-stage1-stage2-stage3.json
+```
+
+3. Create the seed from the new file and run it once in the SQL Editor (this starts a new session, see 5.1):
+
+```sh
+npm run content:sql -- private/content-official-stage1-stage2-stage3-cast-<time>.json "Patience of hope" --official
+```
+
+If an image cannot be loaded, the screen falls back to the single 128 image, then to the existing character.
+
 ## 6. Vercel (owner, dashboard)
 
 1. Push the repository to GitHub, then import it in Vercel.

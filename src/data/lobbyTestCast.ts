@@ -111,7 +111,9 @@ export function lobbyTestCast(): LobbyTestActor[] {
     const facing = TEST_IDLE_FACING.get(nfc(p.name));
     // 걷기 시트(walkSprite)는 TEST_CAST_WALKERS(이혜진·유영훈·김의종·박예은)에게만 붙인다. 공식 명단 데이터에는 붙이지 않는다
     const walkSprite = TEST_CAST_WALKERS.has(nfc(p.name)) ? testWalkSpriteFor(p.name) : null;
-    return { ...p, name: nfc(p.name), avatar: { ...p.avatar, ...(walkSprite ? { walkSprite } : {}), ...(idleSprite ? { idleSprite } : {}), ...(facing ? { idleFacing: facing } : {}) }, lobbyX };
+    // 공식 명단에 붙은 리허설 운영 그림(cast/)은 빼고, 테스트 복사본(test/)만 붙인다 (2026-11-12)
+    const { walkSprite: _w, idleSprite: _i, idleFacing: _f, ...base } = p.avatar;
+    return { ...p, name: nfc(p.name), avatar: { ...base, ...(walkSprite ? { walkSprite } : {}), ...(idleSprite ? { idleSprite } : {}), ...(facing ? { idleFacing: facing } : {}) }, lobbyX };
   };
   return [
     pick('유영훈', PORTAL_X - TEST_LOBBY_OFFSET),

@@ -11,6 +11,7 @@
  * 이 파일은 콘텐츠 도구(서버 등록 SQL)와 테스트에서만 쓴다. 공개 화면·휴대폰 번들은 서버의 공개 상태로 명단을 받는다.
  */
 import type { GameContext, Participant, ParticipantGroup } from '../game/types';
+import { castSpritesFor } from './approvedCast';
 import { GAME_CONTEXT } from './index';
 import { DEMO_PARTICIPANTS } from './participants';
 
@@ -30,15 +31,38 @@ export const OFFICIAL_ROSTER: readonly OfficialEntry[] = [
   ...OFFICIAL_SISTERS.map((name, i) => ({ id: `s${pad(i + 1)}`, name, group: 'sister' as const })),
 ];
 
-/** 게임 데이터 형식의 공식 참가자 20명 (캐릭터 정보는 임시값, 위 설명 참고) */
+/**
+ * 게임 데이터 형식의 공식 참가자 20명.
+ * 캐릭터: 기존 캐릭터 정보(임시값, 위 설명 참고) + 승인 그림이 있는 사람만 걷기 시트·대체 그림(approvedCast.ts,
+ * 2026-11-12 리허설: 김하선·이혜진·유영훈·박예은). 그림을 못 불러오면 기존 캐릭터로 그린다.
+ */
 export function officialParticipants(): Participant[] {
   return OFFICIAL_ROSTER.map((entry, seat) => ({
     id: entry.id,
     name: entry.name,
     seat,
     group: entry.group,
-    avatar: { ...DEMO_PARTICIPANTS[seat]!.avatar },
+    avatar: { ...DEMO_PARTICIPANTS[seat]!.avatar, ...(castSpritesFor(entry.name) ?? {}) },
   }));
+}
+
+/**
+ * 이미 만든 콘텐츠 파일(private/content-official*.json)의 참가자 캐릭터만 지금 공식 명단 값으로 바꾼다.
+ * 문제·정답·스테이지 등 다른 내용은 그대로 둔다 (입력은 바꾸지 않고 새 객체를 돌려준다).
+ * 명단(ID·이름·순서·구분)이 공식 명단과 다르면 아무것도 바꾸지 않고 오류를 돌려준다.
+ * @returns content 새 콘텐츠, changed 캐릭터가 바뀐 사람 이름, errors 오류
+ */
+export function withOfficialAvatars<T extends Pick<GameContext, 'participants' | 'questions'>>(content: T): { content: T; changed: string[]; errors: string[] } {
+  const { errors } = validateOfficialRoster(content);
+  if (errors.length) return { content, changed: [], errors };
+  const official = officialParticipants();
+  const changed: string[] = [];
+  const participants = content.participants.map((p, i) => {
+    const avatar = official[i]!.avatar;
+    if (JSON.stringify(p.avatar) !== JSON.stringify(avatar)) changed.push(p.name);
+    return { ...p, avatar: { ...avatar } };
+  });
+  return { content: { ...content, participants }, changed, errors: [] };
 }
 
 /**

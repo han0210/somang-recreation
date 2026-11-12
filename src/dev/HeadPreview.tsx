@@ -109,7 +109,10 @@ function CastPreview() {
 
 function CompareKim() {
   const cast = useMemo(() => {
-    const kim = officialParticipants().find((p) => p.name.normalize('NFC') === '김하선')!;
+    const official = officialParticipants().find((p) => p.name.normalize('NFC') === '김하선')!;
+    // ①·②는 기존 캐릭터 비교용: 공식 명단의 리허설 승인 그림(2026-11-12)은 빼고 쓴다
+    const { walkSprite: _w, idleSprite: _i, idleFacing: _f, ...plain } = official.avatar;
+    const kim = { ...official, avatar: plain };
     const slide = lobbyTestCast().find((p) => p.name === '김하선')!;
     const walk = testWalkSpriteFor('김하선');
     const head = testHeadSpriteFor('김하선');

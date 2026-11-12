@@ -27,12 +27,17 @@
  *                                                   → private/stage3-story.json + stage3-room1·2·3.json으로 대본을 조립·검사한 뒤
  *                                                     Stage 3를 방탈출로 바꾼 템플릿 (Stage 3 데모 퀴즈 문제는 빠짐)
  *
+ * 승인 캐릭터 반영(2026-11-12): 이미 만든 공식 콘텐츠 파일의 참가자 캐릭터만 지금 공식 명단 값(approvedCast.ts)으로 바꾼 새 파일
+ *   npm run content:cast -- private/content-official-stage1-stage2-stage3.json
+ *                                                   → private/<원래 이름>-cast-<시각>.json (문제·정답은 그대로, 원본 파일은 바꾸지 않음)
+ *   그다음 그 새 파일로 content:sql ... --official 을 실행한다.
+ *
  * 생성된 SQL은 Supabase 대시보드 → SQL Editor에서 실행한다. 비밀 키나 DB 비밀번호가 필요 없다.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { join, resolve } from 'node:path';
-import { buildSeedSql, checkActiveStage1, checkStage2Bank, STAGE2_ACTIVE_BANK, withStage2Bank, checkPuzzleDefinition, DEMO_CONTENT, STAGE1_ACTIVE_DEFINITION, STAGE1_EXPECTED, officialContent, validateGameContent, validateOfficialRoster, withStage1Crossword, buildStage3Script, withStage3Escape } from './.gen/content-tool.js';
+import { basename, join, resolve } from 'node:path';
+import { buildSeedSql, checkActiveStage1, checkStage2Bank, STAGE2_ACTIVE_BANK, withStage2Bank, checkPuzzleDefinition, DEMO_CONTENT, STAGE1_ACTIVE_DEFINITION, STAGE1_EXPECTED, officialContent, validateGameContent, validateOfficialRoster, withOfficialAvatars, withStage1Crossword, buildStage3Script, withStage3Escape } from './.gen/content-tool.js';
 
 const PRIVATE_DIR = resolve('private');
 const args = process.argv.slice(2);
@@ -143,7 +148,29 @@ if (command === 'template') {
   writeFileSync(out, buildSeedSql(content, { sessionId, title }));
   if (official) console.log('공식 명단 확인 완료: 20명 (형제 10, 자매 10)');
   console.log(`생성: ${out}\n세션 ID: ${sessionId}\n이 파일에는 정답이 들어 있습니다. 공유·커밋하지 말고 SQL Editor에서 한 번만 실행하세요.`);
+} else if (command === 'cast') {
+  if (!source || source.startsWith('--')) {
+    console.error('사용법: npm run content:cast -- <공식 콘텐츠.json>');
+    process.exit(1);
+  }
+  const content = JSON.parse(readFileSync(resolve(source), 'utf8'));
+  const r = withOfficialAvatars(content);
+  if (r.errors.length) {
+    for (const e of r.errors) console.error(`오류: ${e}`);
+    console.error('공식 명단과 달라 캐릭터를 바꾸지 않았습니다.');
+    process.exit(1);
+  }
+  ensurePrivateDir();
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-');
+  const out = join(PRIVATE_DIR, `${basename(source, '.json')}-cast-${stamp}.json`);
+  if (existsSync(out)) {
+    console.error(`이미 있습니다: ${out} (덮어쓰지 않습니다)`);
+    process.exit(1);
+  }
+  writeFileSync(out, JSON.stringify(r.content, null, 2) + '\n');
+  console.log(r.changed.length ? `캐릭터가 바뀐 사람: ${r.changed.join(', ')}` : '바뀐 캐릭터가 없습니다 (이미 같음).');
+  console.log(`생성: ${out}\n문제·정답은 원본 그대로입니다 (이 파일도 공유·커밋하지 마세요).\n다음: npm run content:sql -- ${out} "Patience of hope" --official`);
 } else {
-  console.error('명령: template | sql');
+  console.error('명령: template | sql | cast');
   process.exit(1);
 }

@@ -14,6 +14,7 @@
     "content:build": "vite build --config vite.tools.config.ts --logLevel warn",
     "content:template": "npm run content:build && node scripts/content.mjs template",
     "content:sql": "npm run content:build && node scripts/content.mjs sql",
+    "content:cast": "npm run content:build && node scripts/content.mjs cast",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
