@@ -1,0 +1,76 @@
+{
+  "characterId": "kim-ui-jong",
+  "version": "v01",
+  "source": "kim-ui-jong-source-v01.png",
+  "originalFilename": "김의종.png",
+  "sha256": "86e63a2a9f3e5fbf9d5a7be3f92753ac3b711e95ea9a1e2ca097db0d7ff7106c",
+  "registeredAt": "2026-11-12T09:51:43.244Z",
+  "note": null,
+  "inspection": {
+    "width": 1174,
+    "height": 1339,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1179817,
+      "opaque": 1038,
+      "partial": 391131,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 300,
+      "minY": 164,
+      "maxX": 851,
+      "maxY": 1222,
+      "width": 552,
+      "height": 1059
+    },
+    "opaqueColors": 38750,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7272620231996952,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.505,
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "cell": 3,
+          "score": 0.345,
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "cell": 4,
+          "score": 0.267,
+          "offsetX": 2,
+          "offsetY": 1
+        },
+        {
+          "cell": 5,
+          "score": 0.217,
+          "offsetX": 0,
+          "offsetY": 3
+        },
+        {
+          "cell": 6,
+          "score": 0.185,
+          "offsetX": 0,
+          "offsetY": 3
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 72.7%: 아트 재생성 검토 권장"
+    ]
+  }
+}

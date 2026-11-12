@@ -30,7 +30,8 @@ export function EndingPreview() {
     const approved = lobbyTestCast();
     return [
       ...approved,
-      ...DEMO_PARTICIPANTS.slice(0, 18).map((p, i) => ({ ...p, id: `ending-demo-${i}` })),
+      // 로비 테스트 출연자 수가 늘어도 화면 인원은 22명 그대로 (2026-11-12: 출연자 6명)
+      ...DEMO_PARTICIPANTS.slice(0, Math.max(0, 22 - approved.length)).map((p, i) => ({ ...p, id: `ending-demo-${i}` })),
     ];
   }, []);
   const view = useMemo(() => ({

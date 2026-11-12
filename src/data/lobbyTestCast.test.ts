@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { PORTAL_ENTER_RANGE, PORTAL_X } from '../lobby/geometry';
 import { isSafeIdleSpritePath } from '../lobby/assets/idleSprites';
 import { isSafeWalkSpritePath } from '../lobby/assets/walkSprites';
-import { lobbyTestCast, testIdleSpriteFor, testWalkSpriteFor } from './lobbyTestCast';
+import { lobbyTestCast, TEST_LOBBY_OFFSET, testIdleSpriteFor, testWalkSpriteFor } from './lobbyTestCast';
 import { officialParticipants } from './officialRoster';
 
 describe('로비 테스트 출연자 (유영훈·반예선 + 슬라이드 파일럿 김하선 + 걷기 파일럿 이혜진)', () => {
-  it('네 명, 공식 ID·이름 그대로', () => {
+  it('여섯 명, 공식 ID·이름 그대로 (2026-11-12 김의종·박예은 추가)', () => {
     const cast = lobbyTestCast();
     const roster = officialParticipants();
-    expect(cast.map((p) => p.name)).toEqual(['유영훈', '반예선', '김하선', '이혜진']);
+    expect(cast.map((p) => p.name)).toEqual(['유영훈', '반예선', '김하선', '이혜진', '김의종', '박예은']);
     for (const p of cast) expect(roster.find((r) => r.name.normalize('NFC') === p.name)?.id).toBe(p.id);
   });
   it('이혜진만 걷기 시트(128, 6프레임)를 쓰고, 못 불러오면 같은 사람의 128 그림 → 기존 캐릭터 순서', () => {
@@ -30,6 +30,32 @@ describe('로비 테스트 출연자 (유영훈·반예선 + 슬라이드 파일
     const lee = cast.find((p) => p.name === '이혜진')!;
     expect(Math.abs(lee.lobbyX - PORTAL_X)).toBeGreaterThan(PORTAL_ENTER_RANGE);
     for (const o of cast.filter((p) => p !== lee)) expect(Math.abs(lee.lobbyX - o.lobbyX)).toBeGreaterThan(40);
+  });
+  it('김의종은 걷기 시트(128, 6프레임, 2026-11-12) + 대체 그림은 cast-b128-p64-avg-v2 후보와 같은 바이트, 포털·다른 출연자와 떨어진 자리', () => {
+    const cast = lobbyTestCast();
+    const a = cast.find((p) => p.name === '김의종')!;
+    expect(a.avatar.walkSprite).toBe('/assets/characters/test/kim-ui-jong-walk-v01-128x128x6.png');
+    expect(a.avatar.idleSprite).toBe('/assets/characters/test/kim-ui-jong-idle-b128avg-v01-128x128.png');
+    expect(a.avatar.idleFacing).toBe('left');
+    expect(existsSync(`public${a.avatar.walkSprite}`)).toBe(true);
+    const cand = 'design-references/characters/pipeline/candidates/kim-ui-jong/v01/kim-ui-jong-B128-p64avg-logical-128.png';
+    if (existsSync(cand)) expect(readFileSync(`public${a.avatar.idleSprite}`).equals(readFileSync(cand))).toBe(true);
+    expect(a.lobbyX).toBe(PORTAL_X - TEST_LOBBY_OFFSET * 3);
+    expect(Math.abs(a.lobbyX - PORTAL_X)).toBeGreaterThan(PORTAL_ENTER_RANGE);
+    for (const o of cast.filter((p) => p !== a)) expect(Math.abs(a.lobbyX - o.lobbyX)).toBeGreaterThan(40);
+  });
+  it('박예은은 걷기 시트(128, 6프레임, 2026-11-12) + 대체 그림은 cast-b128-p64-avg-v2 후보와 같은 바이트, 포털·다른 출연자와 떨어진 자리', () => {
+    const cast = lobbyTestCast();
+    const a = cast.find((p) => p.name === '박예은')!;
+    expect(a.avatar.walkSprite).toBe('/assets/characters/test/park-ye-eun-walk-v01-128x128x6.png');
+    expect(a.avatar.idleSprite).toBe('/assets/characters/test/park-ye-eun-idle-b128avg-v01-128x128.png');
+    expect(a.avatar.idleFacing).toBe('left');
+    expect(existsSync(`public${a.avatar.walkSprite}`)).toBe(true);
+    const cand = 'design-references/characters/pipeline/candidates/park-ye-eun/v01/park-ye-eun-B128-p64avg-logical-128.png';
+    if (existsSync(cand)) expect(readFileSync(`public${a.avatar.idleSprite}`).equals(readFileSync(cand))).toBe(true);
+    expect(a.lobbyX).toBe(PORTAL_X + TEST_LOBBY_OFFSET * 3);
+    expect(Math.abs(a.lobbyX - PORTAL_X)).toBeGreaterThan(PORTAL_ENTER_RANGE);
+    for (const o of cast.filter((p) => p !== a)) expect(Math.abs(a.lobbyX - o.lobbyX)).toBeGreaterThan(40);
   });
   it('김하선은 추천안 A(슬라이드): 128 기준 승인 그림 한 장 + 원래 방향(왼쪽), 걷기 시트는 붙이지 않음', () => {
     const [yoo, ban, kim] = lobbyTestCast();

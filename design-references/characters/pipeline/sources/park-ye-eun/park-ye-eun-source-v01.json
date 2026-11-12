@@ -1,0 +1,76 @@
+{
+  "characterId": "park-ye-eun",
+  "version": "v01",
+  "source": "park-ye-eun-source-v01.png",
+  "originalFilename": "박예은.png",
+  "sha256": "433e62f2bb78798387ca873b63fa587d08d03e8c53e17ab48ec10bd1b6bab180",
+  "registeredAt": "2026-11-12T12:49:49.684Z",
+  "note": null,
+  "inspection": {
+    "width": 1174,
+    "height": 1339,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1212825,
+      "opaque": 1302,
+      "partial": 357859,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 322,
+      "minY": 188,
+      "maxX": 850,
+      "maxY": 1156,
+      "width": 529,
+      "height": 969
+    },
+    "opaqueColors": 24616,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7389537334101719,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.51,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 3,
+          "score": 0.338,
+          "offsetX": 0,
+          "offsetY": 1
+        },
+        {
+          "cell": 4,
+          "score": 0.279,
+          "offsetX": 3,
+          "offsetY": 3
+        },
+        {
+          "cell": 5,
+          "score": 0.215,
+          "offsetX": 0,
+          "offsetY": 1
+        },
+        {
+          "cell": 6,
+          "score": 0.185,
+          "offsetX": 3,
+          "offsetY": 3
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 73.9%: 아트 재생성 검토 권장"
+    ]
+  }
+}

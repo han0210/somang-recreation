@@ -165,6 +165,8 @@ const PILOT_SHEETS = [
   { name: '김하선 walk v04 (64색 면적평균)', sheet: '/assets/characters/test/kim-ha-seon-walk-v04-128x128x6.png', project: 'design-references/characters/animations/kim-ha-seon/kim-ha-seon-walk-v04-128x128x6.png', maxColors: 64, forwardStep: true },
   // 유영훈 v01: 승인 그림의 눈이 이미 웃는 감은 눈(∩)이라 깜빡임 프레임이 대기와 같다 (blinkSame)
   { name: '유영훈 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/yoo-young-hoon-walk-v01-128x128x6.png', project: 'design-references/characters/animations/yoo-young-hoon/yoo-young-hoon-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true, blinkSame: true },
+  { name: '김의종 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/kim-ui-jong-walk-v01-128x128x6.png', project: 'design-references/characters/animations/kim-ui-jong/kim-ui-jong-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  { name: '박예은 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/park-ye-eun-walk-v01-128x128x6.png', project: 'design-references/characters/animations/park-ye-eun/park-ye-eun-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
   { name: '이혜진 walk v03 (64색·문워크 수정)', sheet: '/assets/characters/test/lee-hye-jin-walk-v03-128x128x6.png', project: 'design-references/characters/animations/lee-hye-jin/lee-hye-jin-walk-v03-128x128x6.png', maxColors: 64, forwardStep: true },
 ];
 
