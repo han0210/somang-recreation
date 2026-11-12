@@ -1,0 +1,30 @@
+{
+  "presetVersion": "cast-b128-p64-avg-v2",
+  "status": "APPROVED — 사용자 선택·명시 승인 2026-11-12 (비교안 C: 면적평균 샘플링, 64색) — 도트 강도 완화. 전체 캐스트 공통. 해상도·발 줄·높이는 v1과 같음. v1(cast-b128-p40-v1)은 그대로 보존. 변경 시 새 버전 파일로만.",
+  "supersedes": "cast-b128-p40-v1",
+  "background": {
+    "tolerance": 32,
+    "minBorderShare": 0.5
+  },
+  "sampling": {
+    "method": "area-average",
+    "alphaMin": 128,
+    "bucketShift": 3,
+    "displayBackground": "#1d2547"
+  },
+  "sheetBackground": "#2a2f45",
+  "variants": [
+    {
+      "id": "B128-p64avg",
+      "canvas": 128,
+      "masterScale": 2,
+      "gameScale": 1,
+      "footRow": 125,
+      "maxRows": 116,
+      "palette": {
+        "maxColors": 64,
+        "locked": []
+      }
+    }
+  ]
+}

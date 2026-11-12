@@ -1,0 +1,28 @@
+{
+  "presetVersion": "cast-b128-p40-v1",
+  "status": "FROZEN — 사용자 승인 2026-11-05 (해상도 B128, 40색). 전체 캐스트 공통. 변경 시 새 버전 파일로만.",
+  "background": {
+    "tolerance": 32,
+    "minBorderShare": 0.5
+  },
+  "sampling": {
+    "alphaMin": 128,
+    "bucketShift": 3,
+    "displayBackground": "#1d2547"
+  },
+  "sheetBackground": "#2a2f45",
+  "variants": [
+    {
+      "id": "B128-p40",
+      "canvas": 128,
+      "masterScale": 2,
+      "gameScale": 1,
+      "footRow": 125,
+      "maxRows": 116,
+      "palette": {
+        "maxColors": 40,
+        "locked": []
+      }
+    }
+  ]
+}

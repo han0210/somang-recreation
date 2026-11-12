@@ -12,10 +12,12 @@ import { ArtPreview } from './dev/ArtPreview';
 import { ChibiPreview } from './dev/ChibiPreview';
 import { DesignDemo } from './dev/DesignDemo';
 import { EndingPreview } from './dev/EndingPreview';
+import { WalkPreview } from './dev/WalkPreview';
 import { Room1Preview } from './dev/Room1Preview';
 import { Stage1Preview } from './dev/Stage1Preview';
 import { Room2Preview } from './dev/Room2Preview';
 import { Room3Preview } from './dev/Room3Preview';
+import { HeadPreview } from './dev/HeadPreview';
 import { DesignV2 } from './design2/DesignV2';
 import { TrainDemo } from './design3/TrainDemo';
 import { HostPanel } from './host/HostPanel';
@@ -61,6 +63,9 @@ function Menu() {
       <a href="#/room1">STAGE 3 ROOM 1 디자인 미리보기 (서버 무관)</a>
       <a href="#/room2">STAGE 3 ROOM 2 디자인 미리보기 (서버 무관)</a>
       <a href="#/room3">STAGE 3 ROOM 3 미리보기 (서버 무관)</a>
+      <a href="#/head">머리만 교체 테스트 (김하선: 기존 몸 + 승인 머리)</a>
+      <a href="#/head?cast=1">걷기 시트 테스트 (이혜진 128 걷기 · 로비 테스트 출연자, ←/→ 직접 조작)</a>
+      <a href="#/walk">걷기 시트 검수 (김하선 파일럿, 테스트 파생본)</a>
       <a href="./operator/">운영자 화면 /operator (노트북)</a>
       <a href="./display/">공개 화면 /display (프로젝터)</a>
     </div>
@@ -74,10 +79,12 @@ export function App() {
   if (route === 'demo') return <DemoPage />;
   if (route === 'design') return <DesignDemo />;
   if (route.startsWith('ending')) return <EndingPreview />;
+  if (route.startsWith('walk')) return <WalkPreview />;
   if (route.startsWith('stage1')) return <Stage1Preview />;
   if (route.startsWith('room1')) return <Room1Preview />;
   if (route.startsWith('room2')) return <Room2Preview />;
   if (route.startsWith('room3')) return <Room3Preview />;
+  if (route.startsWith('head')) return <HeadPreview />;
   if (route === 'chibi') return <ChibiPreview />;
   if (route === 'design2') return <DesignV2 />;
   if (route === 'train') return <TrainDemo />;

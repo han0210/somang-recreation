@@ -1,0 +1,34 @@
+{
+  "presetVersion": "pilot-abc-v1",
+  "status": "256 논리 해상도(C256) 비교 추가. 파일럿 비교용, 미동결.",
+  "background": {
+    "tolerance": 32,
+    "minBorderShare": 0.5
+  },
+  "sampling": {
+    "alphaMin": 128,
+    "bucketShift": 3,
+    "displayBackground": "#1d2547"
+  },
+  "sheetBackground": "#2a2f45",
+  "variants": [
+    {
+      "id": "B128",
+      "canvas": 128,
+      "masterScale": 2,
+      "gameScale": 1,
+      "footRow": 125,
+      "maxRows": 116,
+      "palette": null
+    },
+    {
+      "id": "C256",
+      "canvas": 256,
+      "masterScale": 1,
+      "gameScale": 1,
+      "footRow": 251,
+      "maxRows": 232,
+      "palette": null
+    }
+  ]
+}

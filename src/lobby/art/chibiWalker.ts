@@ -96,7 +96,11 @@ function hairShape(style: HairStyle, x: number, y: number, look: number): 'front
 }
 
 /** 한 프레임 그리기 */
-export function drawWalkerFrame(spec: AvatarSpec, frame: number): PixelBuffer {
+/**
+ * @param opts.headless true면 머리(뒷머리·얼굴·귀·앞머리·눈·볼·입·안경)를 그리지 않는다.
+ *   승인 캐릭터 머리 PNG(headSprite)를 몸 위에 따로 얹는 테스트용 (2026-11-10, 로컬 테스트 출연자만).
+ */
+export function drawWalkerFrame(spec: AvatarSpec, frame: number, opts: { headless?: boolean } = {}): PixelBuffer {
   const pose = POSES[frame % WALKER_FRAMES]!;
   const buf = new PixelBuffer(WALKER_W, WALKER_H);
   const skin = SKIN[spec.skin % SKIN.length]!;
@@ -125,7 +129,7 @@ export function drawWalkerFrame(spec: AvatarSpec, frame: number): PixelBuffer {
   drawLeg(18, pose.legR);
 
   // ── 뒷머리 (몸 뒤) ──
-  for (let y = 0; y < WALKER_H; y++) for (let x = 0; x < WALKER_W; x++) {
+  if (!opts.headless) for (let y = 0; y < WALKER_H; y++) for (let x = 0; x < WALKER_W; x++) {
     if (hairShape(spec.hairStyle, x, y + up, look) === 'back') buf.set(x, y, hair[1]!);
   }
 
@@ -159,7 +163,8 @@ export function drawWalkerFrame(spec: AvatarSpec, frame: number): PixelBuffer {
   drawArm(5, -pose.armL);
   drawArm(24, pose.armR);
 
-  // ── 머리 ──
+  // ── 머리 ── (headless면 몸만: 외곽선만 그리고 끝)
+  if (opts.headless) { buf.outline(OUTLINE); return buf; }
   const headCx = 15.5 + look * 0.5;
   const faceTop = 6 - up;
   // 얼굴(피부): 둥근 형태, 셀 음영 (오른쪽·아래 가장자리만 어둡게)
@@ -217,13 +222,20 @@ export function drawWalkerFrame(spec: AvatarSpec, frame: number): PixelBuffer {
   return buf;
 }
 
+/** 프레임별 몸 들썩임 (위로 올라가는 캐릭터 픽셀 수). 따로 얹는 머리도 같이 움직인다 */
+export function walkerBob(frame: number): number {
+  return POSES[frame % WALKER_FRAMES]!.bob;
+}
+/** 몸통 윗줄 (프레임 안 y, 들썩임 0 기준). 따로 얹는 머리의 턱을 여기에 맞춘다 */
+export const WALKER_NECK_Y = 27;
+
 /** 6프레임 가로 시트 (캔버스) */
-export function createWalkerSheet(spec: AvatarSpec): HTMLCanvasElement {
+export function createWalkerSheet(spec: AvatarSpec, opts: { headless?: boolean } = {}): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = WALKER_W * WALKER_FRAMES;
   canvas.height = WALKER_H;
   const ctx = canvas.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  for (let f = 0; f < WALKER_FRAMES; f++) ctx.drawImage(drawWalkerFrame(spec, f).toCanvas(1), f * WALKER_W, 0);
+  for (let f = 0; f < WALKER_FRAMES; f++) ctx.drawImage(drawWalkerFrame(spec, f, opts).toCanvas(1), f * WALKER_W, 0);
   return canvas;
 }

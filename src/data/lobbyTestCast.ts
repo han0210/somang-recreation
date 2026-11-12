@@ -1,6 +1,6 @@
 /**
  * 로컬 로비 테스트 출연자 (모의 서버 로비 테스트 전용, 2026-11-02).
- * 기존 테스트용 더미 걷는 사람들 대신 유영훈·반예선 두 명으로 로비를 확인한다.
+ * 기존 테스트용 더미 걷는 사람들 대신 유영훈·반예선 (+ 슬라이드 파일럿 김하선, 걷기 시트 파일럿 이혜진)으로 로비를 확인한다.
  *
  * - 운영(Supabase) 데이터·공식 콘텐츠에는 쓰지 않는다. 운영 화면은 idleSprite가 없으므로 기존 캐릭터 그대로다.
  * - 캐릭터는 승인된 Idle PNG 원본(design-references/characters/revisions/)의 복사본
@@ -17,7 +17,57 @@ const nfc = (s: string) => s.normalize('NFC');
 export const TEST_IDLE_SPRITES: ReadonlyMap<string, string> = new Map([
   ['유영훈', '/assets/characters/test/yoo-young-hoon-idle-v1-64x64.png'],
   ['반예선', '/assets/characters/test/ban-ye-seon-idle-v1-64x64.png'],
+  // 추천안 A(슬라이드 이동) 파일럿: 승인 원본 → 캐스트 공통 설정 cast-b128-p64-avg-v2(면적평균·64색, 2026-11-12 도트 강도 완화)
+  // 후보 pipeline/candidates/kim-ha-seon/v02 그대로 (원래 왼쪽을 봄). 이전 v1(40색) 그림은 public에 보존만
+  ['김하선', '/assets/characters/test/kim-ha-seon-idle-b128avg-v02-128x128.png'],
+  // 걷기 시트 파일럿 이혜진의 대체 그림 (시트를 못 불러올 때, 2026-11-12 새 승인본 기준):
+  // approved/이혜진.png(SHA-256 5e942cca…) → 새 캐스트 설정 cast-b128-p64-avg-v2(면적평균·64색) 후보
+  // pipeline/candidates/lee-hye-jin/v02 그대로 (원래 왼쪽을 봄). 이전 v01·v02 그림은 public에 보존만, 사용 안 함
+  ['이혜진', '/assets/characters/test/lee-hye-jin-idle-b128avg-v03-128x128.png'],
 ].map(([name, path]) => [nfc(name!), path!]));
+
+/**
+ * 걷기 시트 파일럿. 김하선: 승인 원본 design-references/characters/approved/김하선.png를 캐스트 공통 설정
+ * cast-b128-p64-avg-v2(면적평균·64색, 2026-11-12)로 처리해 만든 테스트 파생본 v04(design-references/characters/animations/kim-ha-seon/)의
+ * 같은 바이트 복사본. 2026-11-12 사용자 승인. (v01 64×64, v02 40색은 보존만, 사용 안 함)
+ */
+export const TEST_WALK_SPRITES: ReadonlyMap<string, string> = new Map([
+  ['김하선', '/assets/characters/test/kim-ha-seon-walk-v04-128x128x6.png'],
+  // 이혜진 2026-11-12: 새 승인본 approved/이혜진.png → cast-b128-p64-avg-v2 후보(lee-hye-jin/v02) → 걷기 시트 v03
+  // (문워크 수정: 지나가는 자세에서 뒤에 있던 발을 든다. 오른쪽 기준으로 가로 반전해 저장.
+  //  design-references/characters/animations/lee-hye-jin/ 의 같은 바이트 복사본. 2026-11-12 사용자 승인. v01·v02는 보존만)
+  ['이혜진', '/assets/characters/test/lee-hye-jin-walk-v03-128x128x6.png'],
+].map(([name, path]) => [nfc(name!), path!]));
+
+/**
+ * 로비 테스트 출연자 중 걷기 시트를 실제로 붙이는 사람 (2026-11-10: 이혜진 걷기 애니메이션 파일럿).
+ * 김하선은 추천안 A(슬라이드) 비교용으로 그대로 두고 시트는 #/head 비교 화면에서만 쓴다.
+ */
+const TEST_CAST_WALKERS: ReadonlySet<string> = new Set([nfc('이혜진')]);
+
+/**
+ * 머리만 교체 테스트 (2026-11-10, 김하선만): 기존 캐릭터 몸 + 승인 원본에서 잘라낸 머리.
+ * design-references/characters/animations/kim-ha-seon/heads/ 의 같은 바이트 복사본. 승인 아트가 아니다.
+ * 로비 테스트 출연자 목록에는 넣지 않고 걷기 미리보기(#/walk)에서 비교용으로만 쓴다.
+ */
+export const TEST_HEAD_SPRITES: ReadonlyMap<string, string> = new Map([
+  ['김하선', '/assets/characters/test/kim-ha-seon-head-v01-80x59x2.png'],
+].map(([name, path]) => [nfc(name!), path!]));
+
+export function testHeadSpriteFor(name: string): string | null {
+  return TEST_HEAD_SPRITES.get(nfc(name)) ?? null;
+}
+
+/** 이름(NFC 정규화)으로 테스트 걷기 시트 경로 찾기 */
+export function testWalkSpriteFor(name: string): string | null {
+  return TEST_WALK_SPRITES.get(nfc(name)) ?? null;
+}
+
+/** 그림 원래 방향 (모르면 없음 = 오른쪽으로 간주) */
+const TEST_IDLE_FACING: ReadonlyMap<string, 'left' | 'right'> = new Map<string, 'left' | 'right'>([
+  [nfc('김하선'), 'left'],
+  [nfc('이혜진'), 'left'], // 대체 그림(128 후보)만 해당. 걷기 시트는 오른쪽 기준이라 이 값을 쓰지 않는다
+]);
 
 /** 이름(NFC 정규화)으로 테스트 Idle PNG 경로 찾기 */
 export function testIdleSpriteFor(name: string): string | null {
@@ -33,7 +83,7 @@ export interface LobbyTestActor extends Participant {
 }
 
 /**
- * 로비 테스트 출연자 2명: 유영훈(포털 왼쪽), 반예선(포털 오른쪽).
+ * 로비 테스트 출연자 4명: 유영훈(포털 왼쪽), 반예선(포털 오른쪽), 김하선(더 왼쪽, 슬라이드 파일럿), 이혜진(더 오른쪽, 걷기 시트 파일럿).
  * ID·이름·좌석은 공식 명단 그대로, 캐릭터만 승인된 Idle PNG를 붙인다 (못 불러오면 기존 캐릭터).
  */
 export function lobbyTestCast(): LobbyTestActor[] {
@@ -42,7 +92,15 @@ export function lobbyTestCast(): LobbyTestActor[] {
     const p = roster.find((x) => nfc(x.name) === nfc(name));
     if (!p) throw new Error(`공식 명단에 없는 테스트 출연자: ${name}`);
     const idleSprite = testIdleSpriteFor(p.name);
-    return { ...p, name: nfc(p.name), avatar: { ...p.avatar, ...(idleSprite ? { idleSprite } : {}) }, lobbyX };
+    const facing = TEST_IDLE_FACING.get(nfc(p.name));
+    // 걷기 시트(walkSprite)는 걷기 파일럿(이혜진)에게만 붙인다. 공식 명단 데이터에는 붙이지 않는다
+    const walkSprite = TEST_CAST_WALKERS.has(nfc(p.name)) ? testWalkSpriteFor(p.name) : null;
+    return { ...p, name: nfc(p.name), avatar: { ...p.avatar, ...(walkSprite ? { walkSprite } : {}), ...(idleSprite ? { idleSprite } : {}), ...(facing ? { idleFacing: facing } : {}) }, lobbyX };
   };
-  return [pick('유영훈', PORTAL_X - TEST_LOBBY_OFFSET), pick('반예선', PORTAL_X + TEST_LOBBY_OFFSET)];
+  return [
+    pick('유영훈', PORTAL_X - TEST_LOBBY_OFFSET),
+    pick('반예선', PORTAL_X + TEST_LOBBY_OFFSET),
+    pick('김하선', PORTAL_X - TEST_LOBBY_OFFSET * 2), // 슬라이드 이동(추천안 A) 파일럿
+    pick('이혜진', PORTAL_X + TEST_LOBBY_OFFSET * 2), // 걷기 시트(128, 6프레임) 파일럿
+  ];
 }

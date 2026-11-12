@@ -1,0 +1,13 @@
+{
+  "presetVersion": "pilot-ab-v1",
+  "status": "파일럿 비교용 (미동결). 파일럿 승인 후 선택한 변형만 남긴 새 프리셋으로 동결한다.",
+  "background": { "tolerance": 32, "minBorderShare": 0.5 },
+  "sampling": { "alphaMin": 128, "bucketShift": 3, "displayBackground": "#1d2547" },
+  "sheetBackground": "#2a2f45",
+  "variants": [
+    { "id": "A64", "canvas": 64, "masterScale": 4, "gameScale": 2, "footRow": 62, "maxRows": 58, "palette": null },
+    { "id": "A64-p24", "canvas": 64, "masterScale": 4, "gameScale": 2, "footRow": 62, "maxRows": 58, "palette": { "maxColors": 24, "locked": [] } },
+    { "id": "B128", "canvas": 128, "masterScale": 2, "gameScale": 1, "footRow": 125, "maxRows": 116, "palette": null },
+    { "id": "B128-p24", "canvas": 128, "masterScale": 2, "gameScale": 1, "footRow": 125, "maxRows": 116, "palette": { "maxColors": 24, "locked": [] } }
+  ]
+}

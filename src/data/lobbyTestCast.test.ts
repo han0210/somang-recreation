@@ -2,13 +2,55 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PORTAL_ENTER_RANGE, PORTAL_X } from '../lobby/geometry';
 import { isSafeIdleSpritePath } from '../lobby/assets/idleSprites';
-import { lobbyTestCast, testIdleSpriteFor } from './lobbyTestCast';
+import { isSafeWalkSpritePath } from '../lobby/assets/walkSprites';
+import { lobbyTestCast, testIdleSpriteFor, testWalkSpriteFor } from './lobbyTestCast';
 import { officialParticipants } from './officialRoster';
 
-describe('로비 테스트 출연자 (유영훈·반예선)', () => {
-  it('정확히 두 명, 공식 ID·이름 그대로', () => {
+describe('로비 테스트 출연자 (유영훈·반예선 + 슬라이드 파일럿 김하선 + 걷기 파일럿 이혜진)', () => {
+  it('네 명, 공식 ID·이름 그대로', () => {
     const cast = lobbyTestCast();
-    expect(cast.map((p) => [p.id, p.name])).toEqual([['b01', '유영훈'], ['s03', '반예선']]);
+    const roster = officialParticipants();
+    expect(cast.map((p) => p.name)).toEqual(['유영훈', '반예선', '김하선', '이혜진']);
+    for (const p of cast) expect(roster.find((r) => r.name.normalize('NFC') === p.name)?.id).toBe(p.id);
+  });
+  it('이혜진만 걷기 시트(128, 6프레임)를 쓰고, 못 불러오면 같은 사람의 128 그림 → 기존 캐릭터 순서', () => {
+    const lee = lobbyTestCast().find((p) => p.name === '이혜진')!;
+    // 2026-11-12: 새 승인본 approved/이혜진.png → cast-b128-p64-avg-v2 후보 → v03 시트 (문워크 수정, v01·v02는 보존만)
+    expect(lee.avatar.walkSprite).toBe('/assets/characters/test/lee-hye-jin-walk-v03-128x128x6.png');
+    expect(isSafeWalkSpritePath(lee.avatar.walkSprite)).toBe(true);
+    expect(lee.avatar.idleSprite).toBe('/assets/characters/test/lee-hye-jin-idle-b128avg-v03-128x128.png');
+    expect(lee.avatar.idleFacing).toBe('left'); // 대체 그림(128 후보)은 원래 왼쪽을 봄. 걷기 시트는 오른쪽 기준으로 뒤집어 둠
+    expect(existsSync(`public${lee.avatar.walkSprite}`)).toBe(true);
+    expect(existsSync(`public${lee.avatar.idleSprite}`)).toBe(true);
+    const cand = 'design-references/characters/pipeline/candidates/lee-hye-jin/v02/lee-hye-jin-B128-p64avg-logical-128.png';
+    if (existsSync(cand)) expect(readFileSync(`public${lee.avatar.idleSprite}`).equals(readFileSync(cand))).toBe(true);
+  });
+  it('이혜진은 포털 입구·가운데 길을 비운 자리, 다른 출연자와 겹치지 않음', () => {
+    const cast = lobbyTestCast();
+    const lee = cast.find((p) => p.name === '이혜진')!;
+    expect(Math.abs(lee.lobbyX - PORTAL_X)).toBeGreaterThan(PORTAL_ENTER_RANGE);
+    for (const o of cast.filter((p) => p !== lee)) expect(Math.abs(lee.lobbyX - o.lobbyX)).toBeGreaterThan(40);
+  });
+  it('김하선은 추천안 A(슬라이드): 128 기준 승인 그림 한 장 + 원래 방향(왼쪽), 걷기 시트는 붙이지 않음', () => {
+    const [yoo, ban, kim] = lobbyTestCast();
+    // 2026-11-12: 도트 강도 완화 — 새 캐스트 설정 cast-b128-p64-avg-v2(면적평균·64색) 후보
+    expect(kim!.avatar.idleSprite).toBe('/assets/characters/test/kim-ha-seon-idle-b128avg-v02-128x128.png');
+    expect(kim!.avatar.idleFacing).toBe('left');
+    expect(existsSync(`public${kim!.avatar.idleSprite}`)).toBe(true);
+    for (const p of [yoo!, ban!, kim!]) expect(p.avatar.walkSprite).toBeUndefined();
+    expect(yoo!.avatar.idleFacing).toBeUndefined();
+    // 걷기 시트는 비교 화면(#/head)용으로만 남아 있다
+    expect(isSafeWalkSpritePath(testWalkSpriteFor('김하선'.normalize('NFD')))).toBe(true);
+  });
+  it('김하선 128 그림은 캐스트 공통 설정 v2 후보와 같은 바이트 (원본 승인 그림은 그대로)', () => {
+    const cand = 'design-references/characters/pipeline/candidates/kim-ha-seon/v02/kim-ha-seon-B128-p64avg-logical-128.png';
+    if (existsSync(cand)) expect(readFileSync('public/assets/characters/test/kim-ha-seon-idle-b128avg-v02-128x128.png').equals(readFileSync(cand))).toBe(true);
+    expect(testWalkSpriteFor('김하선')).toBe('/assets/characters/test/kim-ha-seon-walk-v04-128x128x6.png');
+  });
+  it('김하선은 포털 입구·가운데 길을 비운 자리, 다른 출연자와 겹치지 않음', () => {
+    const [yoo, ban, kim] = lobbyTestCast();
+    expect(Math.abs(kim!.lobbyX - PORTAL_X)).toBeGreaterThan(PORTAL_ENTER_RANGE);
+    for (const o of [yoo!, ban!]) expect(Math.abs(kim!.lobbyX - o.lobbyX)).toBeGreaterThan(40);
   });
   it('유영훈은 포털 왼쪽, 반예선은 오른쪽, 포털 입구·가운데 길은 비운다', () => {
     const [yoo, ban] = lobbyTestCast();
@@ -17,7 +59,7 @@ describe('로비 테스트 출연자 (유영훈·반예선)', () => {
   });
   it('승인된 Idle PNG 복사본을 쓰고, 파일이 원본과 같은 바이트다', () => {
     const originals: Record<string, string> = { 유영훈: '유영훈-idle-v1-64x64.png', 반예선: '반예선-idle-v1-64x64.png' };
-    for (const p of lobbyTestCast()) {
+    for (const p of lobbyTestCast().filter((x) => x.avatar.idleSprite)) {
       const path = p.avatar.idleSprite!;
       expect(isSafeIdleSpritePath(path)).toBe(true);
       const copy = `public${path}`;
@@ -34,5 +76,6 @@ describe('로비 테스트 출연자 (유영훈·반예선)', () => {
   });
   it('운영(공식) 명단 데이터에는 Idle PNG가 붙지 않는다 (기존 캐릭터 유지)', () => {
     expect(officialParticipants().some((p) => p.avatar.idleSprite)).toBe(false);
+    expect(officialParticipants().some((p) => 'walkSprite' in p.avatar)).toBe(false);
   });
 });

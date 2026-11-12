@@ -10,12 +10,18 @@
  * 캐릭터는 기존 게임 캐릭터(chibiWalker, 32 × 48)를 정수 2배로 그린다.
  * 단, avatar.idleSprite(승인된 한 장짜리 64 × 64 Idle PNG, 지금은 로컬 로비 테스트 데이터만)가 있으면
  * 같은 2배·같은 발 기준선으로 그 PNG를 그린다. 못 불러오면 기존 캐릭터로 대신한다.
+ * avatar.walkSprite(승인 캐릭터 걷기 시트, 지금은 테스트 출연자만)가 있으면 그것을 가장 먼저 쓴다:
+ * 걷는 동안 프레임 2–5, 멈추면 0/1(깜빡임), 왼쪽은 같은 프레임 가로 반전, 멈춰도 마지막 방향 유지 (walkSprites.ts).
  */
 import { stageLabel } from '../game/stageNames';
 import type { AvatarSpec } from '../game/types';
 import { FONT } from '../shared/fonts';
-import { createWalkerSheet, WALKER_FRAMES, WALKER_H, WALKER_W } from './art/chibiWalker';
+import { createWalkerSheet, WALKER_FRAMES, WALKER_H, WALKER_NECK_Y, WALKER_W, walkerBob } from './art/chibiWalker';
+import { headPlacement, headSpriteFor } from './assets/headSprites';
+import { baseFacingOf, slideBob, slideFlip } from './assets/slideMotion';
 import { idleSpriteFor } from './assets/idleSprites';
+import { characterRenderMode, drawWalkFrame, resolveFacing, walkFrameIndex, walkSpriteFor, walkUnitScale } from './assets/walkSprites';
+import { IDLE_SPRITE_SIZE } from './assets/idleSprites';
 import { K, type LobbyArt, PLACE, portalPoints } from './assets/lobbyArt';
 import { drawEndingBackdrop, type EndingArt } from './endingArt';
 import { GROUND_Y, INITIAL_SCENE, type LobbyScene, PORTAL_X, WORLD_W } from './geometry';
@@ -75,6 +81,11 @@ export function backingScale(cssW: number, cssH: number, dpr: number, baseW: num
 }
 
 /** Idle PNG 원본 1픽셀의 기기 픽셀 수: 목표 배율(scale × s)에 가장 가까운 정수 (확대해 숨기지 않고 반올림만) */
+/** 한 장짜리 PNG의 배율: 화면 크기를 64×64 × scale과 같게 (128 그림은 scale 2에서 1배) */
+export function idleUnitScale(sprite: { width: number }, scale: number): number {
+  return (scale * IDLE_SPRITE_SIZE) / sprite.width;
+}
+
 export function idlePixelSize(scale: number, s: number): number {
   return Math.max(1, Math.round(scale * s));
 }
@@ -116,11 +127,11 @@ export function layoutTags(tags: Array<{ id: string; x: number; w: number }>): M
 }
 
 const sheets = new Map<string, HTMLCanvasElement>();
-function sheetFor(spec: AvatarSpec): HTMLCanvasElement {
-  const key = JSON.stringify({ ...spec, faceImage: undefined });
+function sheetFor(spec: AvatarSpec, headless = false): HTMLCanvasElement {
+  const key = JSON.stringify({ ...spec, faceImage: undefined, headless });
   let sheet = sheets.get(key);
   if (!sheet) {
-    sheet = createWalkerSheet(spec);
+    sheet = createWalkerSheet(spec, { headless });
     sheets.set(key, sheet);
   }
   return sheet;
@@ -141,6 +152,8 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
   let lastNow = 0;
   // 이번 프레임의 기기 배율·카메라 위치 (기기 픽셀). Idle PNG를 기기 픽셀 격자에 맞출 때 쓴다
   let dev = { s: 1, offX: 0, offY: 0 };
+  // 걷기 시트 캐릭터의 마지막 방향 (사람별). 멈춰도 그 방향을 본다. 이동·동기화 데이터는 바꾸지 않고 그리기에만 쓴다
+  const facings = new Map<string, -1 | 1>();
 
   /** 그림 위에 앱이 쓰는 글자 (간판 글자는 에셋에 굽지 않음) */
   function label(text: string, x: number, y: number, size: number, color: string, shadow: string) {
@@ -173,18 +186,25 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
 
   /** 캐릭터 머리 꼭대기에서 발 기준선까지의 높이 (에셋 픽셀, 이름표 위치용) */
   function characterHeight(spec: AvatarSpec): number {
+    const walk = walkSpriteFor(spec.walkSprite);
+    if (walk) return ((walk.footRow - walk.topRow + 1) * idlePixelSize(walkUnitScale(walk.frameWidth, CHAR_SCALE), dev.s)) / dev.s; // 모든 프레임 기준 → 이름표 고정
     const sprite = idleSpriteFor(spec.idleSprite);
-    return sprite ? ((sprite.footRow - sprite.topRow + 1) * idlePixelSize(CHAR_SCALE, dev.s)) / dev.s : WALKER_H * CHAR_SCALE;
+    if (sprite) return ((sprite.footRow - sprite.topRow + 2) * idlePixelSize(idleUnitScale(sprite, CHAR_SCALE), dev.s)) / dev.s; // +1: 슬라이드 반동
+    const head = headSpriteFor(spec.headSprite);
+    if (head) return Math.max(WALKER_H * CHAR_SCALE, WALKER_H * CHAR_SCALE - headPlacement(head, 0, CHAR_SCALE, WALKER_NECK_Y, 1).dy); // 들썩임 포함 가장 높은 머리
+    return WALKER_H * CHAR_SCALE;
   }
 
   /**
-   * 한 장짜리 Idle PNG: 좌우 반전·프레임 변화 없이 그대로.
-   * 기기 픽셀 공간에서 원본 1픽셀 = 정수 n 기기 픽셀, 위치도 기기 픽셀 격자에 맞춰 그린다 (최근접).
-   * 발바닥 줄(footRow)을 기존 캐릭터와 같은 기준선(walkY + 2)에 맞춘다.
+   * 한 장짜리 PNG + 슬라이드 이동 (추천안 A): 그림은 그대로, 움직이는 동안만 원본 1픽셀 위아래 반동,
+   * 진행 방향이 그림 원래 방향(idleFacing)과 다르면 가로 반전(가운데 기준, 늘이기 없음). 멈추면 마지막 방향 유지.
+   * 기기 픽셀 공간에서 원본 1픽셀 = 정수 n 기기 픽셀 (64 그림 = 2배, 128 그림 = 1배 → 화면 크기 같음), 최근접.
+   * 발바닥 줄(footRow)을 기존 캐릭터와 같은 기준선(walkY + 2)에 맞춘다 (반동 중에도 그림자·기준선은 그대로).
    */
-  function idleCharacter(sprite: NonNullable<ReturnType<typeof idleSpriteFor>>, x: number, alpha: number, scale: number) {
+  function idleCharacter(sprite: NonNullable<ReturnType<typeof idleSpriteFor>>, x: number, alpha: number, scale: number,
+    motion: { moving: boolean; flip: boolean; now: number } = { moving: false, flip: false, now: 0 }) {
     const { s, offX, offY } = dev;
-    const n = idlePixelSize(scale, s);
+    const n = idlePixelSize(idleUnitScale(sprite, scale), s);
     const cx = Math.round(x * s) - offX;
     const baseline = Math.round((walkY + 2) * s) - offY;
     ctx.save();
@@ -194,15 +214,58 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
     ctx.fillStyle = 'rgba(10,6,20,0.4)'; // 발 그림자 (기존 캐릭터와 같은 크기)
     const shadowW = Math.round(WALKER_W * scale * 0.6 * s);
     ctx.fillRect(cx - Math.round(shadowW / 2), baseline - Math.round(5 * s), shadowW, Math.round(6 * s));
-    ctx.drawImage(sprite.image, 0, 0, sprite.width, sprite.height,
-      cx - (sprite.width * n) / 2, baseline - (sprite.footRow + 1) * n, sprite.width * n, sprite.height * n);
+    const top = baseline - (sprite.footRow + 1 + slideBob(motion.moving, motion.now)) * n;
+    if (motion.flip) {
+      ctx.translate(cx, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(sprite.image, 0, 0, sprite.width, sprite.height, -(sprite.width * n) / 2, top, sprite.width * n, sprite.height * n);
+    } else {
+      ctx.drawImage(sprite.image, 0, 0, sprite.width, sprite.height, cx - (sprite.width * n) / 2, top, sprite.width * n, sprite.height * n);
+    }
     ctx.restore();
   }
 
-  function character(spec: AvatarSpec, x: number, dir: -1 | 0 | 1, now: number, seed: number, alpha = 1, scale = CHAR_SCALE) {
+  /**
+   * 걷기 시트 캐릭터: Idle PNG와 같은 기기 픽셀 격자·발 기준선·그림자, 프레임만 고르고 방향은 facing으로.
+   */
+  function walkCharacter(sprite: NonNullable<ReturnType<typeof walkSpriteFor>>, x: number, moving: boolean, facing: -1 | 1, now: number, seed: number, alpha: number, scale: number) {
+    const { s, offX, offY } = dev;
+    const n = idlePixelSize(walkUnitScale(sprite.frameWidth, scale), s); // 128 프레임 → 1배 (64 프레임 → 2배)
+    const cx = Math.round(x * s) - offX;
+    const baseline = Math.round((walkY + 2) * s) - offY;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(10,6,20,0.4)'; // 발 그림자 (기존 캐릭터와 같은 크기)
+    const shadowW = Math.round(WALKER_W * scale * 0.6 * s);
+    ctx.fillRect(cx - Math.round(shadowW / 2), baseline - Math.round(5 * s), shadowW, Math.round(6 * s));
+    ctx.restore();
+    drawWalkFrame(ctx, sprite, walkFrameIndex(moving, now, seed), facing, { cx, baseline, n, alpha });
+  }
+
+  /**
+   * 캐릭터 하나. 우선순위: 걷기 시트 → Idle PNG → 기존 캐릭터 (아직 못 불러왔거나 실패하면 다음 것).
+   * @param id 걷기 시트 캐릭터의 마지막 방향을 기억할 열쇠 (없으면 방향 기억 없음)
+   */
+  function character(spec: AvatarSpec, x: number, dir: -1 | 0 | 1, now: number, seed: number, alpha = 1, scale = CHAR_SCALE, id?: string) {
+    const walk = walkSpriteFor(spec.walkSprite);
     const sprite = idleSpriteFor(spec.idleSprite);
-    if (sprite) { idleCharacter(sprite, x, alpha, scale); return; }
-    const sheet = sheetFor(spec);
+    const mode = characterRenderMode(!!walk, !!sprite);
+    if (mode === 'walk') {
+      const facing = resolveFacing(id ? facings.get(id) : undefined, dir);
+      if (id) facings.set(id, facing);
+      walkCharacter(walk!, x, dir !== 0, facing, now, seed, alpha, scale);
+      return;
+    }
+    if (mode === 'idle') {
+      const base = baseFacingOf(spec.idleFacing);
+      const facing = resolveFacing(id ? facings.get(id) ?? base : base, dir);
+      if (id) facings.set(id, facing);
+      idleCharacter(sprite!, x, alpha, scale, { moving: dir !== 0, flip: slideFlip(facing, base), now });
+      return;
+    }
+    const head = headSpriteFor(spec.headSprite); // 테스트: 기존 몸 + 승인 머리 (못 불러오면 기존 머리)
+    const sheet = sheetFor(spec, !!head);
     const walking = dir !== 0;
     const frame = walking ? 2 + (Math.floor(now / 120) % 4) : (now + seed * 997) % 4200 < 140 ? 1 : 0;
     const w = Math.round(WALKER_W * scale);
@@ -215,6 +278,10 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
     ctx.translate(Math.round(x), walkY - h + 2);
     if (dir < 0) ctx.scale(-1, 1); // 왼쪽으로 걸을 때 좌우 반전
     ctx.drawImage(sheet, (frame % WALKER_FRAMES) * WALKER_W, 0, WALKER_W, WALKER_H, -Math.round(w / 2), 0, w, h);
+    if (head) {
+      const p = headPlacement(head, frame % WALKER_FRAMES, scale, WALKER_NECK_Y, walkerBob(frame));
+      ctx.drawImage(head.image, p.sx, 0, head.frameWidth, head.frameHeight, Math.round(p.dx), Math.round(p.dy), p.dw, p.dh);
+    }
     ctx.restore();
   }
 
@@ -281,7 +348,7 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
         const k = Math.min(1, (frame.now - e.startedAt) / ENTER_FX_MS);
         const fromX = e.fromX * K;
         const x = fromX + (points.swirl.x + Math.round((scene.portalX - PORTAL_X) * K) - fromX) * Math.min(1, k * 1.6);
-        character(e.avatar, x, 0, frame.now, 0, 1 - k, CHAR_SCALE * (1 - 0.6 * k));
+        character(e.avatar, x, 0, frame.now, 0, 1 - k, CHAR_SCALE * (1 - 0.6 * k), e.id);
         for (let i = 0; i < 10; i++) {
           const a = (i / 10) * Math.PI * 2 + k * 6;
           ctx.fillStyle = i % 2 ? '#ffe28a' : '#c8f8ff';
@@ -298,9 +365,11 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
         const prev = smooth.get(a.id);
         const x = a.self || prev === undefined || Math.abs(prev - target) > 200 ? target : prev + (target - prev) * Math.min(1, dt * 8);
         smooth.set(a.id, x);
-        character(a.avatar, x, a.dir, frame.now, a.id.length + a.name.length);
+        character(a.avatar, x, a.dir, frame.now, a.id.length + a.name.length, 1, CHAR_SCALE, a.id);
       }
       for (const id of smooth.keys()) if (!seen.has(id)) smooth.delete(id);
+      for (const e of frame.entering ?? []) seen.add(e.id);
+      for (const id of facings.keys()) if (!seen.has(id)) facings.delete(id);
 
       // 9. 이름표 (겹치면 위 줄로). 기본 높이는 기존 캐릭터 기준, 더 큰 캐릭터(Idle PNG)는 머리 위로 올린다
       const tagYOf = (a: LobbyActor) => walkY - Math.max(WALKER_H * CHAR_SCALE, characterHeight(a.avatar)) - TAG_H - 4;

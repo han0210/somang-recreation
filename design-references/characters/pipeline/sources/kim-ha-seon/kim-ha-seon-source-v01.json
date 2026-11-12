@@ -1,0 +1,76 @@
+{
+  "characterId": "kim-ha-seon",
+  "version": "v01",
+  "source": "kim-ha-seon-source-v01.png",
+  "originalFilename": "김하선.png",
+  "sha256": "48a5854c7cf1668eccb0b3a0e361d4db8ec4bf227b8caae04502902a6a696c49",
+  "registeredAt": "2026-11-10T04:15:28.192Z",
+  "note": "approved/김하선.png (person-003 v01, APPROVED 2026-11-06) — 걷기 시트 128 기준 파생용",
+  "inspection": {
+    "width": 1254,
+    "height": 1254,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1169071,
+      "opaque": 1720,
+      "partial": 401725,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 335,
+      "minY": 120,
+      "maxX": 919,
+      "maxY": 1171,
+      "width": 585,
+      "height": 1052
+    },
+    "opaqueColors": 24883,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.6920923544469033,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.514,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 3,
+          "score": 0.346,
+          "offsetX": 0,
+          "offsetY": 2
+        },
+        {
+          "cell": 4,
+          "score": 0.267,
+          "offsetX": 3,
+          "offsetY": 1
+        },
+        {
+          "cell": 5,
+          "score": 0.219,
+          "offsetX": 3,
+          "offsetY": 1
+        },
+        {
+          "cell": 6,
+          "score": 0.194,
+          "offsetX": 0,
+          "offsetY": 5
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 69.2%: 아트 재생성 검토 권장"
+    ]
+  }
+}

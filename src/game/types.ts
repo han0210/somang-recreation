@@ -30,6 +30,22 @@ export interface AvatarSpec {
    * 지금은 로컬 로비 테스트 데이터(src/data/lobbyTestCast.ts)만 넣는다. 없으면 기존 캐릭터(chibiWalker)로 그린다.
    */
   idleSprite?: string;
+  /**
+   * idleSprite 그림이 원래 바라보는 방향 (없으면 'right'). 슬라이드 이동에서 진행 방향과 다를 때만 가로 반전한다.
+   * 한 번도 움직이지 않은 캐릭터는 이 방향(승인 그림 그대로)으로 서 있다.
+   */
+  idleFacing?: 'left' | 'right';
+  /**
+   * 승인 캐릭터 걷기 시트 PNG (128×128 프레임 6개 가로 배열 = 캐스트 공통 128 기준, 오른쪽 기준, 투명). `/assets/characters/…png`만 허용.
+   * 프레임: 0 대기 · 1 깜빡임 · 2–5 걷기. 왼쪽은 실행 중 가로 반전. 지금은 로컬 로비 테스트 데이터만 넣는다.
+   * 그리는 순서: walkSprite → idleSprite → 기존 캐릭터 (못 불러오면 다음 것으로).
+   */
+  walkSprite?: string;
+  /**
+   * 테스트 전용 (2026-11-10): 기존 캐릭터(chibiWalker) 몸 위에 얹는 승인 캐릭터 머리 PNG (가로 2프레임: 눈 뜸·깜빡임, 오른쪽 기준).
+   * `/assets/characters/…png`만. 지금은 로컬 미리보기(#/walk)만 넣는다. 못 불러오면 기존 머리.
+   */
+  headSprite?: string;
 }
 
 export interface Participant {

@@ -1,0 +1,76 @@
+{
+  "characterId": "lee-hye-jin",
+  "version": "v02",
+  "source": "lee-hye-jin-source-v02.png",
+  "originalFilename": "이혜진.png",
+  "sha256": "5e942cca4792142f3d599946097a59b89b464ee8c2660853d004517cdbd2a22f",
+  "registeredAt": "2026-11-12T04:57:30.644Z",
+  "note": null,
+  "inspection": {
+    "width": 1174,
+    "height": 1339,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1132849,
+      "opaque": 731,
+      "partial": 438406,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 321,
+      "minY": 164,
+      "maxX": 843,
+      "maxY": 1244,
+      "width": 523,
+      "height": 1081
+    },
+    "opaqueColors": 36313,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7401401903672171,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.51,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 3,
+          "score": 0.344,
+          "offsetX": 1,
+          "offsetY": 2
+        },
+        {
+          "cell": 4,
+          "score": 0.264,
+          "offsetX": 3,
+          "offsetY": 3
+        },
+        {
+          "cell": 5,
+          "score": 0.22,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 6,
+          "score": 0.18,
+          "offsetX": 1,
+          "offsetY": 5
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 74.0%: 아트 재생성 검토 권장"
+    ]
+  }
+}
