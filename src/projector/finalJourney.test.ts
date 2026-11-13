@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { SOMANG_EXPRESS_SCALE } from '../art/somangExpressV2';
 import {
   AFTER_SOLVE, BANNER, FINAL_JOURNEY_ASSETS as A, finalJourneyBeat, JOURNEY_TIMING as T, malfunctionTotalMs, plazaBannerState, RAIL_Y, SIGNAL, STOP_X, TRAIN_H, TRAIN_SCALE, TRAIN_SRC, TRAIN_W, trainBox, trainLayers,
 } from './finalJourney';
@@ -20,17 +21,20 @@ describe('최종 여정 배치 (1920 × 1080, ASSET_QA_REPORT)', () => {
     for (const l of [A.lampMarker, A.lampMain]) { expect(pngSize(l.on)).toEqual({ w: l.rect[2], h: l.rect[3] }); expect(pngSize(l.off)).toEqual({ w: l.rect[2], h: l.rect[3] }); }
     expect(pngSize(A.train)).toEqual({ w: TRAIN_SRC.w, h: TRAIN_SRC.h });
   });
-  it('열차(소망호 v2) 폭 1062 그대로, 높이 262 × 1062 / 1680 ≈ 166, 바퀴(원본 261행)가 터널 925 · 종착역 966 레일에 닿는다 — 가로 이동 어디서나', () => {
-    expect(TRAIN_W).toBe(1062);
+  it('열차(소망호 v2) 공통 배율 0.68(1142.4 × 178.16, 2026-11-14), 바퀴(원본 261행)가 터널 925 · 종착역 966 레일에 닿는다 — 가로 이동 어디서나', () => {
+    expect(TRAIN_W).toBeCloseTo(1680 * SOMANG_EXPRESS_SCALE, 9);
     expect(TRAIN_SRC).toEqual({ w: 1680, h: 262, wheelBottom: 261 });
-    expect(TRAIN_H).toBeCloseTo((262 * 1062) / 1680, 9);
+    expect(TRAIN_H).toBeCloseTo(262 * SOMANG_EXPRESS_SCALE, 9);
     for (const scene of ['tunnel', 'terminal'] as const) {
       for (const x of [-TRAIN_W, STOP_X[scene], 1920]) {
         const b = trainBox(scene, x);
         expect(b.y + TRAIN_SRC.wheelBottom * (b.h / TRAIN_SRC.h)).toBeCloseTo(RAIL_Y[scene], 6);
       }
     }
-    expect(STOP_X).toEqual({ tunnel: 285, terminal: 795 });
+    // 정차: 기관차 앞끝은 승인 시안 자리 그대로 (터널 285 + 1062, 종착역 795 + 1062), 열차 전체가 화면 안
+    expect(STOP_X.tunnel + TRAIN_W).toBeCloseTo(1347, 9);
+    expect(STOP_X.terminal + TRAIN_W).toBeCloseTo(1857, 9);
+    for (const scene of ['tunnel', 'terminal'] as const) { expect(STOP_X[scene]).toBeGreaterThanOrEqual(0); expect(STOP_X[scene] + TRAIN_W).toBeLessThanOrEqual(1920); }
   });
   it('신호 (1774, 358) 80 × 80 — 화면 안, 문구 판과 겹치지 않음', () => {
     expect(SIGNAL).toEqual({ x: 1774, y: 358, w: 80, h: 80 });

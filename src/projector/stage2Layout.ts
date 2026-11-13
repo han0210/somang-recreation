@@ -13,7 +13,7 @@ import { DEFAULT_CONFIG } from '../game/config';
 import { levelFromExp } from '../game/level';
 import type { PublicParticipant, PublicView } from '../game/publicView';
 import { maskRankName } from './rankName';
-import { placeTrain, SX2 } from '../art/somangExpressV2';
+import { placeTrain, SOMANG_EXPRESS_W, SX2 } from '../art/somangExpressV2';
 
 /** 1920 디자인 좌표 → CSS (게임 좌표 = 1920 좌표 ÷ 2) */
 export const px = (v: number) => `calc(var(--px) * ${v / 2})`;
@@ -86,7 +86,11 @@ export const STAGE2_LAYOUT = {
 export const TRAIN_IMAGE = { w: SX2.w, h: SX2.h, wheelBottom: SX2.wheelContactY } as const; // 소망호 classic v2 (2026-11-13). 예전: 2172 × 724, 674행
 /** 앞쪽 레일 윗선 (레일 v3) = 바퀴가 닿는 줄 */
 export const STAGE2_FRONT_RAIL_Y = 972;
-const trainAt = (x: number): Box => { const t = placeTrain(742, x, STAGE2_FRONT_RAIL_Y); return b(t.x, t.y, t.w, t.h); };
+/**
+ * 소망호 상자: 공통 배율 SOMANG_EXPRESS_SCALE(0.68, 폭 1142.4 — 로비·Stage 1과 같은 크기, 2026-11-14). 예전 폭 742.
+ * 바퀴(261행)는 앞쪽 레일 윗선 y 972 (railway-open-overlay-v3.png 실측: 앞 레일 윗면 68–70행 + 904).
+ */
+const trainAt = (x: number): Box => { const t = placeTrain(SOMANG_EXPRESS_W, x, STAGE2_FRONT_RAIL_Y); return b(t.x, t.y, t.w, t.h); };
 
 /**
  * C 완료 뒤 소망호 통과 (2026-11-11 수정 — 가운데에서 출발하지 않는다).
@@ -97,8 +101,8 @@ const trainAt = (x: number): Box => { const t = placeTrain(742, x, STAGE2_FRONT_
  * - travel: 오른쪽으로 옮기는 거리 = 1920 + 742 → 끝에서 왼쪽 끝 = 1920 (화면 오른쪽 밖).
  */
 export const STAGE2_DEPARTURE = {
-  train: trainAt(-742),
-  travel: 1920 + 742,
+  train: trainAt(-SOMANG_EXPRESS_W),
+  travel: 1920 + SOMANG_EXPRESS_W,
   panelMs: 2200,
   fadeMs: 500,
   trainDelayMs: 2700,
@@ -110,9 +114,10 @@ export const STAGE2_DEPARTURE = {
  * stop: 열린 통로(library-open-passage.png 밝은 통로 x 801–1121, 가운데 961) 앞에 정차. 브리핑 판(아래끝 707)보다 아래.
  * from: 출발 위치까지의 이동(음수 = 왼쪽) → 출발 때 오른쪽 끝 = 589 + 742 − 1331 = 0 (화면 왼쪽 밖).
  */
+const STAGE2_STOP_X = 961 - SOMANG_EXPRESS_W / 2; // 열린 통로 가운데(961)에 열차 가운데 (예전: x 590 · 폭 742, 같은 가운데)
 export const STAGE2_ARRIVAL_TRAIN = {
-  stop: trainAt(590),
-  from: -(590 + 742),
+  stop: trainAt(STAGE2_STOP_X),
+  from: -(STAGE2_STOP_X + SOMANG_EXPRESS_W),
 } as const;
 export const stage2DepartureTotalMs = () => STAGE2_DEPARTURE.trainDelayMs + STAGE2_DEPARTURE.trainMs + STAGE2_DEPARTURE.holdMs;
 

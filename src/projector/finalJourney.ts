@@ -9,7 +9,7 @@
  *
  * 좌표는 1920 × 1080 기준 (ASSET_QA_REPORT). 화면에서는 px()로 함께 줄어든다.
  */
-import { effectBox, LEGACY_TRAIN, patchBox, placeTrain, SX2 } from '../art/somangExpressV2';
+import { effectBox, LEGACY_TRAIN, patchBox, placeTrain, SOMANG_EXPRESS_W, SX2 } from '../art/somangExpressV2';
 import type { FinalRoomPhase } from '../game/finalRoom';
 
 export const FJ_BASE = '/assets/stage3/final-journey/v1/';
@@ -35,8 +35,8 @@ export const FINAL_JOURNEY_ASSETS = {
 
 /** 열차 그림 원본 크기와 바퀴 닿는 행 (소망호 v2 = Stage 2 TRAIN_IMAGE와 같음). 예전: LEGACY_TRAIN 2172 × 724, 674행 */
 export const TRAIN_SRC = { w: SX2.w, h: SX2.h, wheelBottom: SX2.wheelContactY } as const;
-/** 화면 폭: 승인 시안의 열차 폭 1062 그대로 (높이는 v2 비율 → 262 × 1062 / 1680) */
-export const TRAIN_W = 1062;
+/** 화면 폭: 공통 배율 SOMANG_EXPRESS_SCALE(0.68) → 1142.4 (로비·Stage 1·2와 같은 크기, 2026-11-14). 예전: 승인 시안 폭 1062 */
+export const TRAIN_W = SOMANG_EXPRESS_W;
 export const TRAIN_SCALE = TRAIN_W / TRAIN_SRC.w;
 export const TRAIN_H = TRAIN_SRC.h * TRAIN_SCALE;
 /** 예전 그림 기준 표시 높이 (되돌리기·비교용) */
@@ -45,8 +45,12 @@ export const LEGACY_TRAIN_H = (LEGACY_TRAIN.h * TRAIN_W) / LEGACY_TRAIN.w;
 export type JourneyScene = 'tunnel' | 'terminal';
 /** 레일 위 바퀴 닿는 y (1920 좌표) */
 export const RAIL_Y: Record<JourneyScene, number> = { tunnel: 925, terminal: 966 };
-/** 정차 x (시안 A 285, C 795). 출발 중 시안 B 535는 이동 중간 모습 */
-export const STOP_X: Record<JourneyScene, number> = { tunnel: 285, terminal: 795 };
+/**
+ * 정차 x. 2026-11-14 공통 배율로 열차가 커져도 기관차 앞끝은 승인 시안 자리 그대로 (터널 1347, 종착역 1857 — 전조등·불꽃 자리 유지).
+ * 예전 시안: A 285, C 795 (폭 1062). 출발 중 시안 B 535는 이동 중간 모습
+ */
+const FRONT_END_X: Record<JourneyScene, number> = { tunnel: 285 + 1062, terminal: 795 + 1062 };
+export const STOP_X: Record<JourneyScene, number> = { tunnel: FRONT_END_X.tunnel - TRAIN_W, terminal: FRONT_END_X.terminal - TRAIN_W };
 /** 신호 그림 왼쪽 위 (두 상태 같은 자리) */
 export const SIGNAL = { x: 1774, y: 358, w: 80, h: 80 } as const;
 

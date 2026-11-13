@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { officialContent } from '../data/officialRoster';
 import { createGameEngine } from '../game/engine';
 import { toPublicView } from '../game/publicView';
+import { SOMANG_EXPRESS_SCALE } from '../art/somangExpressV2';
 import { STAGE2_ASSETS, STAGE2_HUD_V1, STAGE2_RAILWAY_V1 } from './stage2Assets';
 import {
   answerJustRevealed, type Box, CHARACTER_HEAD_INSET, choiceFontPx, detectScoreGains, formatTimer, gainBox, promptFontPx,
@@ -212,9 +213,17 @@ describe('완료 연출: 소망호(SOMANG EXPRESS)가 화면 왼쪽 밖에서 �
     expect(t.x + D.travel).toBeGreaterThanOrEqual(1920);
     expect(D.travel).toBeGreaterThan(0);
   });
-  it('열차는 Stage 1과 같은 크기·비율(그림 2172 × 724), 바퀴 아래끝이 레일 그림의 앞쪽 레일 윗선(y 972)에 놓인다', () => {
+  it('열차는 로비·Stage 1과 같은 공통 배율 0.68(1142.4 × 178.16, 2026-11-14), 바퀴 아래끝이 레일 그림의 앞쪽 레일 윗선(y 972)에 놓인다', () => {
     const t = D.train;
-    expect(t.w).toBe(742);
+    expect(t.w).toBeCloseTo(1680 * SOMANG_EXPRESS_SCALE, 9);
+    expect(D.travel).toBeCloseTo(1920 + t.w, 9); // 왼쪽 밖에서 오른쪽 밖까지
+    expect(t.x + t.w).toBeCloseTo(0, 9);
+    // 도착 정차: 열린 통로 가운데(961)에 열차 가운데, 출발 위치 = 오른쪽 끝이 화면 왼쪽 밖
+    const s = AT.stop;
+    expect(s.x + s.w / 2).toBeCloseTo(961, 9);
+    expect([s.w, s.y]).toEqual([t.w, t.y]);
+    expect(s.x + AT.from + s.w).toBeCloseTo(0, 9);
+    expect(s.x).toBeGreaterThanOrEqual(0); expect(s.x + s.w).toBeLessThanOrEqual(1920);
     expect(Math.abs(t.h - (t.w * TRAIN_IMAGE.h) / TRAIN_IMAGE.w)).toBeLessThan(1);
     const wheelBottom = t.y + (TRAIN_IMAGE.wheelBottom * t.w) / TRAIN_IMAGE.w;
     expect(Math.abs(wheelBottom - 972)).toBeLessThanOrEqual(2);
