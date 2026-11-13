@@ -11,11 +11,18 @@
  *   새로 연 화면·재접속은 직전 상태가 없으므로 연출하지 않는다 (점수는 서버 값 그대로, 연출은 표시만).
  */
 import type { PublicCrossword, PublicParticipant, PublicView } from '../game/publicView';
+import { placeTrain } from '../art/somangExpressV2';
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
 /** 승인 시안 좌표(1920 × 1080, layout.json의 [x, y, w, h]) → 게임 좌표(÷ 2) */
 const d = (x: number, y: number, w: number, h: number): Rect => ({ x: x / 2, y: y / 2, w: w / 2, h: h / 2 });
+/**
+ * 소망호 정차 자리 (도착·완료 공통). 2026-11-13 classic v2 그림: 예전 표시 폭 742·왼쪽 x 589·레일 접촉선 y 974(1920 기준)는 그대로,
+ * scale = 742 / 1520, 높이 = 262 × scale, top = 974 − 261 × scale (art/somangExpressV2). 예전 그림 자리는 layout.json railwayRevision.trainStop.
+ */
+export const STAGE1_TRAIN_RAIL_Y = 974;
+const STAGE1_TRAIN = (() => { const t = placeTrain(742, 589, STAGE1_TRAIN_RAIL_Y); return d(t.x, t.y, t.w, t.h); })();
 
 /**
  * 십자말 화면 배치 — 승인 시안 approved-concept-v1 (2026-11-11, public/assets/stage1/approved-concept-v1/layout.json ÷ 2).
@@ -50,11 +57,11 @@ export const STAGE1_ARRIVAL = {
   // 봉인(덩굴 두 쪽 + 「봉인」 판)은 열차 가운데(x 960 · y 867)에 맞추고, 덩굴 그림 맨 아래 가로대가 열차 그림자 아래끝(y 984)에 오게 했다
   vineLeft: d(702, 674, 258, 310),
   vineRight: d(960, 674, 258, 310),
-  seal: d(889, 826, 143, 81),
+  seal: d(889, 870, 143, 81), // 소망호 v2(2026-11-13): 열차 가운데 y 910.5에 맞춰 44 내림 (크기·x 그대로)
   // 브리핑 판: 좌우만 화면 가운데 (2026-11-11, 높이·크기는 layout.json 그대로 y 130 · 690 × 294, 글자 영역은 판 기준 같은 안쪽 여백)
   mission: d(615, 130, 690, 294),
   missionText: d(647, 150, 626, 254), // 미션 판 안쪽 글자 영역
-  train: d(589, 744, 742, 247),
+  train: STAGE1_TRAIN,
   trainShadow: d(599, 960, 700, 24),
 } as const;
 
@@ -71,7 +78,7 @@ export const STAGE1_COMPLETE = {
   progress: d(1510, 24, 366, 99),
   progressText: d(1530, 38, 326, 36),
   progressBar: d(1538, 80, 310, 12),
-  train: d(589, 744, 742, 247), // = STAGE1_ARRIVAL.train (layout.json complete.train [48, 767, 654, 218] 대신)
+  train: STAGE1_TRAIN, // = STAGE1_ARRIVAL.train (layout.json complete.train [48, 767, 654, 218] 대신)
   trainShadow: d(599, 960, 700, 24), // = STAGE1_ARRIVAL.trainShadow
 } as const;
 

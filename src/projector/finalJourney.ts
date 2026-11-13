@@ -9,6 +9,7 @@
  *
  * 좌표는 1920 × 1080 기준 (ASSET_QA_REPORT). 화면에서는 px()로 함께 줄어든다.
  */
+import { effectBox, LEGACY_TRAIN, patchBox, placeTrain, SX2 } from '../art/somangExpressV2';
 import type { FinalRoomPhase } from '../game/finalRoom';
 
 export const FJ_BASE = '/assets/stage3/final-journey/v1/';
@@ -18,21 +19,28 @@ export const FINAL_JOURNEY_ASSETS = {
   terminal: a('final-terminal-platform-bg.png'), // 1920×1080 불투명, 레일 포함
   signalStop: a('signal-stop.png'), // 80×80
   signalClear: a('signal-clear.png'), // 80×80
-  warning: a('train-warning-light.png'), // 104×104
-  headlightBloom: a('train-headlight-bloom.png'), // 260×260 (열차 뒤)
-  headlightCore: a('train-headlight-core.png'), // 72×72 (열차 앞)
-  sparks: a('train-repair-sparks.png'), // 68×54
+  /**
+   * 열차와 열차 상태 그림은 소망호 classic v2 (2026-11-13, art/somangExpressV2): 등 켜짐/꺼짐 조각, 경고등, 복구 불꽃 4칸, 전조등 빛.
+   * 예전 v1 열차 효과(train-warning-light · train-headlight-* · train-repair-sparks)는 public에 되돌리기용으로 남기고 쓰지 않는다.
+   */
+  train: SX2.body, // 1520×262, 오른쪽을 향함, SOMANG EXPRESS 글자 포함
+  lampMarker: SX2.lights.marker,
+  lampMain: SX2.lights.main,
+  warning: SX2.effects.warning.url,
+  headlightBloom: SX2.effects.bloom.url,
+  sparks: SX2.effects.repair.url, // 336×60 = 84×60 4칸 (왼쪽부터)
   /** 기존 승인 그림 재사용 */
-  train: '/assets/lobby/train/salvation-train.png', // 2172×724, 오른쪽을 향함
   plaza: '/assets/ending/background/christmas-ending-plaza-v1.png',
 } as const;
 
-/** 열차 그림 원본 크기와 바퀴 닿는 행 (Stage 2 TRAIN_IMAGE와 같음) */
-export const TRAIN_SRC = { w: 2172, h: 724, wheelBottom: 674 } as const;
-/** 화면 크기: 시안의 스프라이트 캔버스 1062 × 354 */
+/** 열차 그림 원본 크기와 바퀴 닿는 행 (소망호 v2 = Stage 2 TRAIN_IMAGE와 같음). 예전: LEGACY_TRAIN 2172 × 724, 674행 */
+export const TRAIN_SRC = { w: SX2.w, h: SX2.h, wheelBottom: SX2.wheelContactY } as const;
+/** 화면 폭: 승인 시안의 열차 폭 1062 그대로 (높이는 v2 비율 → 262 × 1062 / 1520) */
 export const TRAIN_W = 1062;
 export const TRAIN_SCALE = TRAIN_W / TRAIN_SRC.w;
 export const TRAIN_H = TRAIN_SRC.h * TRAIN_SCALE;
+/** 예전 그림 기준 표시 높이 (되돌리기·비교용) */
+export const LEGACY_TRAIN_H = (LEGACY_TRAIN.h * TRAIN_W) / LEGACY_TRAIN.w;
 
 export type JourneyScene = 'tunnel' | 'terminal';
 /** 레일 위 바퀴 닿는 y (1920 좌표) */
@@ -45,17 +53,22 @@ export const SIGNAL = { x: 1774, y: 358, w: 80, h: 80 } as const;
 export interface Box { x: number; y: number; w: number; h: number }
 /** 정차한 열차 상자: 바퀴 아래끝(원본 674행)이 레일 y에 닿는다. 이동은 가로 translate뿐이라 이동 중에도 같다 */
 export function trainBox(scene: JourneyScene, x = STOP_X[scene]): Box {
-  return { x, y: RAIL_Y[scene] - TRAIN_SRC.wheelBottom * TRAIN_SCALE, w: TRAIN_W, h: TRAIN_H };
+  const t = placeTrain(TRAIN_W, x, RAIL_Y[scene]);
+  return { x: t.x, y: t.y, w: t.w, h: t.h };
 }
 
-/** 열차에 붙는 효과의 자리 (열차 상자 기준, ASSET_QA_REPORT 비율). 반환값은 열차 상자 왼쪽 위에서의 상대 좌표 */
-export function trainEffects(w = TRAIN_W, h = TRAIN_H) {
-  const centered = (cx: number, cy: number, size: number): Box => ({ x: cx - size / 2, y: cy - size / 2, w: size, h: size });
+/**
+ * 열차에 붙는 층의 자리 (열차 상자 왼쪽 위 기준 상대 좌표 — 열차와 같이 움직인다). 소망호 v2 manifest:
+ *  - 등 조각: scale × rect (켜짐/꺼짐이 같은 자리), 경고등·전조등 빛·불꽃: scale × (mount − anchor), 크기 scale × size.
+ */
+export function trainLayers(scale = TRAIN_SCALE) {
+  const o = { x: 0, y: 0, scale };
   return {
-    warning: centered(0.925 * w, 0.42 * h, 104),
-    bloom: centered(0.958 * w, 0.72 * h, 260),
-    core: centered(0.935 * w, 0.64 * h, 72),
-    sparks: { x: 0.8 * w - 4, y: 14, w: 68, h: 54 },
+    marker: patchBox(o, SX2.lights.marker.rect),
+    main: patchBox(o, SX2.lights.main.rect),
+    warning: effectBox(o, 'warning'),
+    bloom: effectBox(o, 'bloom'),
+    sparks: effectBox(o, 'repair'), // 한 칸(84 × 60) 자리
   };
 }
 

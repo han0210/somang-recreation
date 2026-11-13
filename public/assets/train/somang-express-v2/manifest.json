@@ -1,0 +1,390 @@
+{
+  "id": "somang-express-classic-v2",
+  "name": {
+    "ko": "소망호",
+    "en": "SOMANG EXPRESS"
+  },
+  "orientation": "right",
+  "coordinateSystem": "top-left, source pixels, rectangles [x,y,width,height] and points [x,y]",
+  "size": [
+    1520,
+    262
+  ],
+  "wheelContactY": 261,
+  "logicalPixelSize": 2,
+  "base": "train-body.png",
+  "letteringBaked": true,
+  "parts": [
+    {
+      "id": "rear-car",
+      "file": "rear-car.png",
+      "rect": [
+        0,
+        0,
+        742,
+        262
+      ]
+    },
+    {
+      "id": "coupler",
+      "file": "coupler.png",
+      "rect": [
+        742,
+        0,
+        32,
+        262
+      ]
+    },
+    {
+      "id": "front-car",
+      "file": "front-car.png",
+      "rect": [
+        774,
+        0,
+        746,
+        262
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "rear",
+      "anchor": [
+        102,
+        187
+      ],
+      "clearOpening": [
+        73,
+        66,
+        59,
+        121
+      ],
+      "closed": {
+        "file": "door-rear-closed.png",
+        "rect": [
+          68,
+          60,
+          69,
+          137
+        ]
+      },
+      "open": {
+        "file": "door-rear-open.png",
+        "rect": [
+          68,
+          60,
+          69,
+          137
+        ]
+      }
+    },
+    {
+      "id": "front",
+      "anchor": [
+        839,
+        187
+      ],
+      "clearOpening": [
+        811,
+        67,
+        57,
+        120
+      ],
+      "closed": {
+        "file": "door-front-closed.png",
+        "rect": [
+          806,
+          61,
+          67,
+          136
+        ]
+      },
+      "open": {
+        "file": "door-front-open.png",
+        "rect": [
+          806,
+          61,
+          67,
+          136
+        ]
+      }
+    }
+  ],
+  "windows": [
+    {
+      "id": 1,
+      "car": "rear",
+      "rect": [
+        171,
+        75,
+        118,
+        61
+      ],
+      "previewSeats": [
+        [
+          200,
+          133
+        ],
+        [
+          260,
+          133
+        ]
+      ]
+    },
+    {
+      "id": 2,
+      "car": "rear",
+      "rect": [
+        311,
+        75,
+        118,
+        61
+      ],
+      "previewSeats": [
+        [
+          340,
+          133
+        ],
+        [
+          400,
+          133
+        ]
+      ]
+    },
+    {
+      "id": 3,
+      "car": "rear",
+      "rect": [
+        454,
+        75,
+        117,
+        61
+      ],
+      "previewSeats": [
+        [
+          483,
+          133
+        ],
+        [
+          542,
+          133
+        ]
+      ]
+    },
+    {
+      "id": 4,
+      "car": "rear",
+      "rect": [
+        592,
+        75,
+        117,
+        61
+      ],
+      "previewSeats": [
+        [
+          621,
+          133
+        ],
+        [
+          680,
+          133
+        ]
+      ]
+    },
+    {
+      "id": 5,
+      "car": "front",
+      "rect": [
+        903,
+        75,
+        106,
+        61
+      ],
+      "previewSeats": [
+        [
+          929,
+          133
+        ],
+        [
+          983,
+          133
+        ]
+      ]
+    },
+    {
+      "id": 6,
+      "car": "front",
+      "rect": [
+        1032,
+        75,
+        105,
+        61
+      ],
+      "previewSeats": [
+        [
+          1058,
+          133
+        ],
+        [
+          1111,
+          133
+        ]
+      ]
+    },
+    {
+      "id": 7,
+      "car": "front",
+      "rect": [
+        1157,
+        75,
+        105,
+        61
+      ],
+      "previewSeats": [
+        [
+          1183,
+          133
+        ],
+        [
+          1236,
+          133
+        ]
+      ]
+    },
+    {
+      "id": 8,
+      "car": "front",
+      "rect": [
+        1283,
+        75,
+        104,
+        61
+      ],
+      "previewSeats": [
+        [
+          1309,
+          133
+        ],
+        [
+          1361,
+          133
+        ]
+      ]
+    }
+  ],
+  "lighting": {
+    "marker": {
+      "on": {
+        "file": "light-marker-on.png",
+        "rect": [
+          1445,
+          30,
+          28,
+          28
+        ]
+      },
+      "off": {
+        "file": "light-marker-off.png",
+        "rect": [
+          1445,
+          30,
+          28,
+          28
+        ]
+      }
+    },
+    "main": {
+      "on": {
+        "file": "light-main-on.png",
+        "rect": [
+          1452,
+          138,
+          64,
+          36
+        ]
+      },
+      "off": {
+        "file": "light-main-off.png",
+        "rect": [
+          1452,
+          138,
+          64,
+          36
+        ]
+      }
+    },
+    "defaultState": "on"
+  },
+  "effects": {
+    "bloom": {
+      "file": "headlight-bloom.png",
+      "size": [
+        212,
+        132
+      ],
+      "anchor": [
+        73,
+        65
+      ],
+      "mount": [
+        1483,
+        155
+      ]
+    },
+    "warning": {
+      "file": "warning-light.png",
+      "size": [
+        36,
+        20
+      ],
+      "anchor": [
+        18,
+        10
+      ],
+      "mount": [
+        1415,
+        211
+      ]
+    },
+    "repair": {
+      "file": "repair-sparks-4f.png",
+      "frameSize": [
+        84,
+        60
+      ],
+      "columns": 4,
+      "frames": 4,
+      "anchor": [
+        42,
+        48
+      ],
+      "mount": [
+        1279,
+        23
+      ]
+    }
+  },
+  "boardingDoorDefault": "front",
+  "steps": {
+    "file": "boarding-steps.png",
+    "size": [
+      88,
+      104
+    ],
+    "topAnchor": [
+      44,
+      0
+    ],
+    "bottomAnchor": [
+      44,
+      104
+    ],
+    "treads": 5
+  },
+  "windowLayers": {
+    "clip": "window-clip.png",
+    "glaze": "window-glass-overlay.png",
+    "previewCapacity": 16,
+    "clipBehavior": "Clip avatar artwork to the intersection of one window rect and window-clip alpha; glaze is optional above clipped avatars."
+  }
+}

@@ -4,7 +4,8 @@
  * - FinalStageScreen: ROOM 3가 있는 단계에서 프로젝터가 그리는 것. 공개 상태(phase·서버 기록 시각)로 연출 구간을 골라
  *   A 도착·고장 → ROOM 3 화면(미션 안내·진행·복구) → B 수리 완료·자동 출발 → C 종착역 도착 → 기존 초대장 순서로 보인다.
  * - PlazaEntryBanner: D. 운영자가 연 엔딩 광장 위에 잠깐 「종착역에서 크리스마스 광장으로」.
- * - 층: 배경(터널·승강장) → 신호 → [열차 묶음: 전조등 넓은 빛 → 열차 → 경고등 → 전조등 중심 → 복구 입자] → 문구 판 → 초대장.
+ * - 층: 배경(터널·승강장) → 신호 → [열차 묶음: 소망호 v2 → 등 조각(고장: 꺼짐 / 수리·출발: 켜짐) → 경고등 → 전조등 빛 → 복구 불꽃 4칸] → 문구 판 → 초대장.
+ *   열차 묶음 안의 모든 층은 같은 원점·배율(trainLayers, 소망호 v2 manifest)이라 열차와 함께 움직인다.
  *   열차 묶음은 가로로만 움직이므로 바퀴는 언제나 레일 위 (finalJourney.trainBox).
  * - 애니메이션은 CSS. 구간 안에서 지난 시간만큼 음수 지연을 주어 새로고침·재접속 때 같은 지점부터 이어 그린다.
  * - 열차 그림·방향(오른쪽)·도착 감속 곡선은 기존 Stage 1·2와 같다. 출발 버튼·확인·보상은 없다.
@@ -15,7 +16,7 @@ import type { PublicView } from '../game/publicView';
 import { FinalInvitation, FinalRoomBoard } from './FinalRoomBoard';
 import {
   BANNER, type Box, FINAL_JOURNEY_ASSETS as A, finalJourneyBeat, JOURNEY_TEXT, JOURNEY_TIMING as T, type JourneyBeat, type JourneyScene,
-  plazaBannerState, SIGNAL, STOP_X, trainBox, trainEffects,
+  plazaBannerState, SIGNAL, STOP_X, trainBox, trainLayers, TRAIN_SCALE,
 } from './finalJourney';
 import { px } from './room3Layout';
 
@@ -64,7 +65,8 @@ export function FinalStageScreen({ view, room, names }: { view: PublicView; room
 export function FinalJourneyScene({ beat, t, room }: { beat: Exclude<JourneyBeat, 'board' | 'restored'>; t: number; room?: PublicFinalRoom }) {
   const scene: JourneyScene = beat === 'terminal' || beat === 'invitation' ? 'terminal' : 'tunnel';
   const train = trainBox(scene);
-  const fx = trainEffects(train.w, train.h);
+  const fx = trainLayers(TRAIN_SCALE);
+  const lamps = beat === 'malfunction' ? 'off' : beat === 'repair' || beat === 'departure' ? 'on' : null; // 그 밖에는 그림 기본(켜짐)
   // 구간 안 시각 → CSS 지연 (음수 = 이미 지난 만큼)
   const fade = beat === 'terminal' ? T.sceneFadeMs : 0;
   const stopAt = beat === 'malfunction' || beat === 'terminal' ? fade + T.arriveMs : 0;
@@ -93,11 +95,12 @@ export function FinalJourneyScene({ beat, t, room }: { beat: Exclude<JourneyBeat
         <img className={`fj-layer fj-signal ${signal}`} src={signal === 'stop' ? A.signalStop : A.signalClear} alt={signal === 'stop' ? '정지 신호' : '진행 신호'} style={at(SIGNAL)} />
       )}
       <div className="fj-layer fj-train" style={at(train)} data-motion={beat === 'departure' ? 'depart' : beat === 'malfunction' || beat === 'terminal' ? 'arrive' : 'stop'}>
-        {headlights && <img className="fj-fx fj-bloom" src={A.headlightBloom} alt="" style={at(fx.bloom)} />}
         <img className="fj-train-img" src={A.train} alt="소망호" style={at({ x: 0, y: 0, w: train.w, h: train.h })} />
+        {lamps && <img className={`fj-fx fj-lamp ${lamps}`} src={A.lampMarker[lamps]} alt="" style={at(fx.marker)} />}
+        {lamps && <img className={`fj-fx fj-lamp ${lamps}`} src={A.lampMain[lamps]} alt="" style={at(fx.main)} />}
         {beat === 'malfunction' && <img className="fj-fx fj-warning" src={A.warning} alt="" style={at(fx.warning)} />}
-        {headlights && <img className="fj-fx fj-core" src={A.headlightCore} alt="" style={at(fx.core)} />}
-        {beat === 'repair' && <img className="fj-fx fj-sparks" src={A.sparks} alt="" style={at(fx.sparks)} />}
+        {headlights && <img className="fj-fx fj-bloom" src={A.headlightBloom} alt="" style={at(fx.bloom)} />}
+        {beat === 'repair' && <div className="fj-fx fj-sparks" aria-hidden style={{ ...at(fx.sparks), backgroundImage: `url(${A.sparks})` }} />}
       </div>
       <Banner text={text} kind={beat === 'repair' || beat === 'departure' ? 'ok' : 'info'} instant={bannerInstant} />
       {beat === 'invitation' && room?.invitation && <FinalInvitation room={room} animating={t < 1500} delayMs={0} />}

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { GROUND_Y, INITIAL_GROUND_Y, transitScene, WORLD_H, WORLD_W } from './geometry';
-import { backingScale, idlePixelSize, layoutTags, PHONE_VIEW_H, phoneCameraLeft, phoneView } from './lobbyRenderer';
+import { seatOf } from '../art/somangExpressV2';
+import { backingScale, idlePixelSize, layoutTags, PHONE_VIEW_H, phoneCameraLeft, phoneView, SEAT_AVATAR_H, SEAT_HEAD_TOP, seatedIn } from './lobbyRenderer';
+import { INITIAL_SCENE } from './geometry';
 
 describe('휴대폰 카메라', () => {
   it('내 캐릭터를 가운데에 두되 월드 밖은 보이지 않는다', () => {
@@ -74,5 +76,24 @@ describe('기기 픽셀 해상도 (이중 리샘플링 방지)', () => {
     expect(idlePixelSize(2, 2250 / 1146)).toBe(4); // iPhone 13 3.93 → 4
     expect(idlePixelSize(2, 1)).toBe(2);
     expect(idlePixelSize(0.1, 1)).toBe(1);
+  });
+});
+
+describe('창가 자리 (처음 로비, 소망호 v2)', () => {
+  const avatar = {} as never;
+  const people = Array.from({ length: 20 }, (_, i) => ({ id: `p${i + 1}`, boarded: i % 3 !== 2, avatar }));
+  it('처음 로비에서만, 탑승한 사람을 명단 순서대로 (계단을 오르는 중인 사람은 연출 뒤에 앉음)', () => {
+    const seated = seatedIn(INITIAL_SCENE, { participants: people }, [{ id: 'p2' }]);
+    expect(seated.map((p) => p.id)).toEqual(people.filter((p) => p.boarded && p.id !== 'p2').map((p) => p.id));
+    expect(seatedIn(transitScene(2, 'X'), { participants: people })).toEqual([]);
+  });
+  it('20명이 모두 탑승해도 명단에서 빠지지 않는다 — 보이는 자리는 16개 (17–20번째는 자리 없음, 탑승은 그대로)', () => {
+    const all = seatedIn(INITIAL_SCENE, { participants: people.map((p) => ({ ...p, boarded: true })) });
+    expect(all).toHaveLength(20);
+    expect(all.map((_, k) => seatOf(k) !== null)).toEqual([...Array(16).fill(true), ...Array(4).fill(false)]);
+  });
+  it('창 안 크기: 머리가 창 윗변 아래에서 시작하고, 창(높이 61)보다 커서 아래는 창틀에 가려진다', () => {
+    expect(SEAT_HEAD_TOP).toBeGreaterThan(0);
+    expect(SEAT_HEAD_TOP + SEAT_AVATAR_H).toBeGreaterThan(61);
   });
 });

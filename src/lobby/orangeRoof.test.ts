@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BOARDING_DOOR_X, INITIAL_GROUND_Y, INITIAL_SCENE, PORTAL_RANGE, spawnX, TRANSIT_PORTAL_X, transitScene } from './geometry';
 import {
-  DOOR_RISE, DOOR_X, HUD, ORANGE_ROOF_FILES, ORANGE_ROOF_SIZES, orangeRoofHudMode, orangeRoofUrl, REF_TO_GAME, STATION_SIGN, STEPS, TRAIN_RAIL_Y, TRAIN_SRC, trainBox, WALK_Y,
+  DOOR_RISE, DOOR_X, HUD, ORANGE_ROOF_FILES, ORANGE_ROOF_SIZES, orangeRoofHudMode, orangeRoofUrl, REF_TO_GAME, STATION_SIGN, STEPS, TRAIN_RAIL_Y, trainBox, WALK_Y, BOARDING_DOOR, DOOR_BOX,
 } from './orangeRoof';
 
 const pngSize = (url: string) => { const buf = readFileSync(`public${url}`); return [buf.readUInt32BE(16), buf.readUInt32BE(20)]; };
@@ -12,21 +12,26 @@ describe('주황색 지붕 소망역 배치 (1920 × 1080, ASSET_QA_REPORT)', ()
     if (!existsSync(`public${orangeRoofUrl('background')}`)) return;
     for (const k of Object.keys(ORANGE_ROOF_FILES) as (keyof typeof ORANGE_ROOF_FILES)[]) expect([k, pngSize(orangeRoofUrl(k))]).toEqual([k, ORANGE_ROOF_SIZES[k]]);
   });
-  it('열차: (1010, 587.51) 862 × 287.33, 바퀴 아래끝(원본 674행)이 레일 y 855', () => {
+  it('열차(소망호 v2): 승인 로비의 표시 폭 862·정차 x 1010 그대로, 높이 262 × 862/1520, 바퀴(261행)가 레일 y 855', () => {
     const t = trainBox();
     expect(t.x).toBe(1010);
-    expect(t.y).toBeCloseTo(587.51, 1);
     expect(t.w).toBe(862);
-    expect(t.h).toBeCloseTo(287.33, 1);
-    expect(t.y + TRAIN_SRC.wheelBottom * (t.h / TRAIN_SRC.h)).toBeCloseTo(TRAIN_RAIL_Y, 6);
+    expect(t.h).toBeCloseTo((262 * 862) / 1520, 9);
+    expect(t.y + 261 * t.scale).toBeCloseTo(TRAIN_RAIL_Y, 9);
+    expect(t.x + t.w).toBeLessThanOrEqual(1920); // 화면 안
   });
-  it('계단 (1040.68, 796.14) 81 × 108: 열차 왼쪽 끝 객차 문 아래, 아래끝 ≈ 발 기준선 903', () => {
+  it('탑승 문 = 뒤 객차 문 (예전 탑승 줄 x ≈ 1081 근처), 계단 위 = 문턱, 아래 = 걷는 줄 903, 폭 = 열차 배율', () => {
     const t = trainBox();
+    expect(BOARDING_DOOR).toBe('rear');
+    expect(Math.abs(DOOR_X - 1081.18)).toBeLessThan(20); // 승인 로비의 탑승 줄과 거의 같은 자리
+    expect(DOOR_X).toBeCloseTo(t.x + 102 * t.scale, 9); // 뒤 문 기준점
+    expect(STEPS.y).toBeCloseTo(t.y + 187 * t.scale, 9); // 문턱
+    expect(STEPS.y + STEPS.h).toBeCloseTo(WALK_Y, 9);
+    expect(STEPS.w).toBeCloseTo(88 * t.scale, 9);
+    expect(DOOR_RISE).toBeCloseTo(WALK_Y - STEPS.y, 9);
+    expect(DOOR_BOX.x).toBeCloseTo(t.x + 68 * t.scale, 9);
+    expect(DOOR_BOX.y + DOOR_BOX.h).toBeCloseTo(t.y + 197 * t.scale, 9);
     expect(STEPS.x).toBeGreaterThan(t.x);
-    expect(STEPS.x + STEPS.w).toBeLessThan(t.x + 150); // 왼쪽 끝 문
-    expect(STEPS.y).toBeLessThan(TRAIN_RAIL_Y); // 객차 바닥 높이에서 시작
-    expect(Math.abs(STEPS.y + STEPS.h - WALK_Y)).toBeLessThan(2);
-    expect(DOOR_RISE).toBeGreaterThan(100);
   });
   it('UI: QR 가운데 (가로 중심 ≈ 960), 인원 오른쪽 위, 접속 방법 왼쪽 아래, 여정 오른쪽 아래 — 모두 화면 안, 서로 겹치지 않음', () => {
     expect(HUD.qr.x + HUD.qr.w / 2).toBeCloseTo(960, -1);

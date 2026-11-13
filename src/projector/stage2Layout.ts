@@ -13,6 +13,7 @@ import { DEFAULT_CONFIG } from '../game/config';
 import { levelFromExp } from '../game/level';
 import type { PublicParticipant, PublicView } from '../game/publicView';
 import { maskRankName } from './rankName';
+import { placeTrain, SX2 } from '../art/somangExpressV2';
 
 /** 1920 디자인 좌표 → CSS (게임 좌표 = 1920 좌표 ÷ 2) */
 export const px = (v: number) => `calc(var(--px) * ${v / 2})`;
@@ -82,7 +83,10 @@ export const STAGE2_LAYOUT = {
 } as const;
 
 /** 소망호 그림 (/assets/lobby/train/salvation-train.png, Stage 1과 같은 승인 그림): 원본 크기와 바퀴 아래끝 행 (그림에서 잰 값) */
-export const TRAIN_IMAGE = { w: 2172, h: 724, wheelBottom: 674 } as const;
+export const TRAIN_IMAGE = { w: SX2.w, h: SX2.h, wheelBottom: SX2.wheelContactY } as const; // 소망호 classic v2 (2026-11-13). 예전: 2172 × 724, 674행
+/** 앞쪽 레일 윗선 (레일 v3) = 바퀴가 닿는 줄 */
+export const STAGE2_FRONT_RAIL_Y = 972;
+const trainAt = (x: number): Box => { const t = placeTrain(742, x, STAGE2_FRONT_RAIL_Y); return b(t.x, t.y, t.w, t.h); };
 
 /**
  * C 완료 뒤 소망호 통과 (2026-11-11 수정 — 가운데에서 출발하지 않는다).
@@ -93,7 +97,7 @@ export const TRAIN_IMAGE = { w: 2172, h: 724, wheelBottom: 674 } as const;
  * - travel: 오른쪽으로 옮기는 거리 = 1920 + 742 → 끝에서 왼쪽 끝 = 1920 (화면 오른쪽 밖).
  */
 export const STAGE2_DEPARTURE = {
-  train: b(-742, 742, 742, (742 * TRAIN_IMAGE.h) / TRAIN_IMAGE.w),
+  train: trainAt(-742),
   travel: 1920 + 742,
   panelMs: 2200,
   fadeMs: 500,
@@ -107,7 +111,7 @@ export const STAGE2_DEPARTURE = {
  * from: 출발 위치까지의 이동(음수 = 왼쪽) → 출발 때 오른쪽 끝 = 589 + 742 − 1331 = 0 (화면 왼쪽 밖).
  */
 export const STAGE2_ARRIVAL_TRAIN = {
-  stop: b(590, 742, 742, (742 * TRAIN_IMAGE.h) / TRAIN_IMAGE.w),
+  stop: trainAt(590),
   from: -(590 + 742),
 } as const;
 export const stage2DepartureTotalMs = () => STAGE2_DEPARTURE.trainDelayMs + STAGE2_DEPARTURE.trainMs + STAGE2_DEPARTURE.holdMs;

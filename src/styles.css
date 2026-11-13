@@ -1239,9 +1239,14 @@ button.r3-hintbar:disabled { opacity: .6; cursor: default; }
 .fj-warning { opacity: 0; animation: fj-warn 1600ms steps(4) calc(var(--fj-t) + var(--fj-stop-at)) infinite; }
 @keyframes fj-warn { 0%, 100% { opacity: .45; } 50% { opacity: .95; } }
 /* 수리 완료: 전조등이 켜지고 복구 입자가 잠깐 반짝 */
-.beat-repair .fj-bloom, .beat-repair .fj-core { animation: fj-fade-in 400ms steps(4) calc(var(--fj-t) + 300ms) both; }
-.fj-sparks { opacity: 0; animation: fj-sparks var(--fj-sparks) steps(1) calc(var(--fj-t) + var(--fj-sparks-at)) 1; }
-@keyframes fj-sparks { 0% { opacity: 1; } 20% { opacity: 0; } 40% { opacity: 1; } 60% { opacity: .7; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.beat-repair .fj-bloom { animation: fj-fade-in 400ms steps(4) calc(var(--fj-t) + 300ms) both; }
+/* 소망호 v2 등 조각: 수리 장면에서 켜짐 조각이 꺼짐에서 바로 돌아온다 (그림 원래 영역을 다시 덮음) */
+.beat-repair .fj-lamp.on { animation: fj-fade-in 200ms steps(2) calc(var(--fj-t) + 300ms) both; }
+/* 복구 불꽃: v2 4칸 시트(84 × 60 × 4)를 왼쪽 칸부터 차례로 (보이는 동안만, 그 뒤 꺼짐) */
+.fj-sparks { opacity: 0; background-size: 400% 100%; background-repeat: no-repeat; image-rendering: pixelated;
+  animation: fj-sparks var(--fj-sparks) steps(1) calc(var(--fj-t) + var(--fj-sparks-at)) 1, fj-spark-frames 560ms steps(4) calc(var(--fj-t) + var(--fj-sparks-at)) infinite; }
+@keyframes fj-sparks { from, to { opacity: 1; } }
+@keyframes fj-spark-frames { from { background-position: 0% 0; } to { background-position: 133.333% 0; } }
 .beat-repair .fj-signal.clear { animation: fj-fade-in 300ms steps(3) calc(var(--fj-t) + 200ms) both; }
 /* 문구 판 (시안: 짙은 남색 판 + 얇은 테두리, 도착은 금색·복구는 청록) */
 .fj-banner { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--px) * 4);
@@ -1258,7 +1263,7 @@ button.r3-hintbar:disabled { opacity: .6; cursor: default; }
 .fj-plaza-entry .fj-banner { animation: none; }
 @keyframes fj-plaza { 0% { opacity: 0; } 8%, 85% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .fj-train[data-motion], .fj-screen.beat-repair, .fj-screen.beat-terminal::after, .fj-warning, .fj-sparks, .fj-banner, .beat-repair .fj-bloom, .beat-repair .fj-core, .beat-repair .fj-signal.clear { animation: none; }
+  .fj-train[data-motion], .fj-screen.beat-repair, .fj-screen.beat-terminal::after, .fj-warning, .fj-sparks, .fj-banner, .beat-repair .fj-bloom, .beat-repair .fj-lamp.on, .beat-repair .fj-signal.clear { animation: none; }
   .fj-warning { opacity: .8; }
   .fj-sparks { opacity: 0; }
 }

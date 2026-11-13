@@ -9,7 +9,7 @@
 import { useEffect, useRef } from 'react';
 import type { PublicView } from '../game/publicView';
 import { INITIAL_SCENE, type LobbyScene, WORLD_H, WORLD_W } from '../lobby/geometry';
-import { createLobbyRenderer, ENTER_FX_MS, type EnteringActor, type LobbyActor } from '../lobby/lobbyRenderer';
+import { createLobbyRenderer, ENTER_FX_MS, type EnteringActor, type LobbyActor, seatedIn } from '../lobby/lobbyRenderer';
 import type { LobbyPosition } from '../lobby/lobbySync';
 import { loadLobbyArt } from '../lobby/assets/lobbyArt';
 import { loadEndingArt } from '../lobby/endingArt';
@@ -98,7 +98,7 @@ export function ProjectorLobby({ view, feed, scene = INITIAL_SCENE, frozen = fal
           actors = frozenActors;
         } else frozenActors = null;
         for (const a of actors) lastX.set(a.id, a.x);
-        renderer.draw({ now, actors, entering, scene: sc }, { left: 0, top: 0, viewW: WORLD_W, viewH: WORLD_H });
+        renderer.draw({ now, actors, entering, scene: sc, seated: seatedIn(sc, v, entering) }, { left: 0, top: 0, viewW: WORLD_W, viewH: WORLD_H });
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);

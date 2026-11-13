@@ -1,10 +1,11 @@
 /**
  * 로비 그리기 (Canvas 2D, 휴대폰·프로젝터 공용).
- * 처음 로비(2026-11-12 승인 「주황색 지붕 소망역」, lobby/orangeRoof.ts): 역 배경 → 기존 소망호 → 객차 문 계단 → 앱 글자(소망역·SOMANG STATION·SOMANG EXPRESS)
- *   → 캐릭터 → 이름표. 포털 없음: 탑승 목적지는 객차 문(계단), 탑승하면 계단을 올라 문으로 들어가며 사라진다. 열차는 움직이지 않는다.
+ * 처음 로비(2026-11-12 승인 「주황색 지붕 소망역」, lobby/orangeRoof.ts): 역 배경 → 소망호 v2(2026-11-13) → 열린 뒤 객차 문 → 창 안 탑승자(창 모양으로 잘라 냄)
+ *   → 창 유리 → 객차 문 계단 → 앱 글자(소망역·SOMANG STATION) → 캐릭터 → 이름표. 열차 글자 SOMANG EXPRESS는 v2 그림에 이미 있어 그리지 않는다.
+ *   포털 없음: 탑승 목적지는 객차 문(계단), 탑승하면 계단을 올라 문으로 들어간 뒤 창가 자리에 앉는다(16자리). 열차는 움직이지 않는다.
  * 단계 사이 로비는 예전 승인 에셋(public/assets/lobby/, lobbyArt.ts)을 층으로 쌓는다:
  *   밤 배경 → 열차 → 플랫폼·다리(지형) → 장식(가로등·소망역 간판·화분·덩굴) → 포털
- *   → 앱이 쓰는 글자(입장하기·소망역·열차 이름 SOMANG EXPRESS) → 캐릭터 → 이름표
+ *   → 앱이 쓰는 글자(입장하기·소망역) → 캐릭터 → 이름표. 열차는 소망호 v2(글자 포함 그림, 2026-11-13)
  * 좌표는 에셋 원본 해상도(1672 × 941) 기준이다. 캔버스 실제 픽셀은 화면의 기기 픽셀 수(CSS 크기 × devicePixelRatio)에 맞춰
  * 브라우저가 다시 늘리지 않게 하고(이중 리샘플링 방지), 모든 그림은 최근접(nearest)으로 그린다.
  * 한 장짜리 Idle PNG는 원본 1픽셀 = 기기 픽셀 정수 n개로 그려 픽셀 폭이 들쭉날쭉하지 않게 한다.
@@ -24,11 +25,15 @@ import { baseFacingOf, slideBob, slideFlip } from './assets/slideMotion';
 import { idleSpriteFor } from './assets/idleSprites';
 import { characterRenderMode, drawWalkFrame, resolveFacing, walkFrameIndex, walkSpriteFor, walkUnitScale } from './assets/walkSprites';
 import { IDLE_SPRITE_SIZE } from './assets/idleSprites';
-import { K, type LobbyArt, PLACE, portalPoints } from './assets/lobbyArt';
+import { K, type LobbyArt, PLACE, portalPoints, TRANSIT_TRAIN } from './assets/lobbyArt';
 import { drawEndingBackdrop, type EndingArt } from './endingArt';
 import { groundYOf, INITIAL_SCENE, type LobbyScene, PORTAL_X, WORLD_W } from './geometry';
-import { DOOR_RISE, DOOR_X, REF_H, REF_TO_ART, REF_W, STATION_SIGN, STEPS, TRAIN_NAME, trainBox, WALK_Y } from './orangeRoof';
+import { seatOf, SX2 } from '../art/somangExpressV2';
+import { DOOR_BOX, DOOR_RISE, DOOR_X, REF_H, REF_TO_ART, REF_W, STATION_SIGN, STEPS, trainBox, WALK_Y } from './orangeRoof';
 
+/** 창가 탑승자 (열차 원본 픽셀): 머리 꼭대기 = 창 윗변 + 10, 전체 키 80 → 창(높이 61)에는 머리·상반신만 보인다 */
+export const SEAT_HEAD_TOP = 10;
+export const SEAT_AVATAR_H = 80;
 /** 캐릭터 확대 배율 (에셋 픽셀 기준, 정수 → 픽셀이 고르게 보임) */
 export const CHAR_SCALE = 2;
 /** 포털 입장 연출 시간 */
@@ -64,6 +69,20 @@ export interface LobbyFrame {
    * 포털을 오른쪽 입구 자리로 옮기고 간판에 다음 스테이지 이름을 쓴다 (새 그림 없음).
    */
   scene?: LobbyScene;
+  /**
+   * 처음 로비: 이미 탑승한 사람 (창가 자리에 앉아 보임). 순서 = 자리 순서(뒤 객차 1번 창부터 두 명씩).
+   * 보이는 자리는 16개 — 17번째부터는 그리지 않는다 (탑승·자격은 그대로, 화면 표시만 없음).
+   */
+  seated?: Array<{ id: string; avatar: AvatarSpec }>;
+}
+
+/**
+ * 처음 로비 창가 자리 (소망호 v2, 2026-11-13): 공개 상태에서 탑승(boarded)한 사람을 명단(좌석) 순서로.
+ * 계단을 오르는 중(entering)인 사람은 연출이 끝난 뒤 앉는다. 다른 장면은 없음. 16자리 밖은 렌더러가 그리지 않는다.
+ */
+export function seatedIn(scene: LobbyScene, view: { participants: ReadonlyArray<{ id: string; boarded: boolean; avatar: AvatarSpec }> }, entering: ReadonlyArray<{ id: string }> = []): Array<{ id: string; avatar: AvatarSpec }> {
+  if (scene.kind !== 'initial') return [];
+  return view.participants.filter((p) => p.boarded && !entering.some((e) => e.id === p.id)).map((p) => ({ id: p.id, avatar: p.avatar }));
 }
 
 /** 입구 간판 글자: 처음 로비는 「입장하기」, 단계 사이 로비는 다음 스테이지 이름 */
@@ -290,21 +309,90 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
     ctx.restore();
   }
 
-  /** 처음 로비 배경층: 역 배경 → 소망호(정차) → 객차 문 계단 → 앱 글자. 1920 기준 좌표를 REF_TO_ART배 */
-  function drawOrangeRoof() {
+  /** 처음 로비 배경층: 역 배경 → 소망호 v2(정차) → 열린 탑승 문 → 창가 탑승자 → 창 유리 → 계단 → 역명판 글자. 1920 기준 좌표를 REF_TO_ART배 */
+  function drawOrangeRoof(seated: NonNullable<LobbyFrame['seated']>) {
     const o = art.orange;
+    const v2 = art.trainV2;
     const f = REF_TO_ART;
     const t = trainBox();
     ctx.save();
-    ctx.imageSmoothingEnabled = true; // 원본 해상도가 화면(1920)과 같은 그림: 부드럽게 (계단 현상 없이)
+    ctx.imageSmoothingEnabled = true; // 원본 해상도가 화면(1920)과 비슷한 그림: 부드럽게 (계단 현상 없이)
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(o.background, 0, 0, REF_W * f, REF_H * f);
-    ctx.drawImage(o.train, t.x * f, t.y * f, t.w * f, t.h * f);
-    ctx.drawImage(o.steps, STEPS.x * f, STEPS.y * f, STEPS.w * f, STEPS.h * f);
+    ctx.drawImage(v2.body, t.x * f, t.y * f, t.w * f, t.h * f);
+    ctx.drawImage(v2.doorOpen, DOOR_BOX.x * f, DOOR_BOX.y * f, DOOR_BOX.w * f, DOOR_BOX.h * f);
+    ctx.restore();
+    if (seated.length) drawSeated(seated, { x: t.x * f, y: t.y * f, scale: t.scale * f });
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(v2.windowGlass, t.x * f, t.y * f, t.w * f, t.h * f);
+    ctx.drawImage(v2.steps, STEPS.x * f, STEPS.y * f, STEPS.w * f, STEPS.h * f);
     ctx.restore();
     label('소망역', STATION_SIGN.cx * f, STATION_SIGN.ko.y * f, Math.round(STATION_SIGN.ko.size * f), '#fff1c8', '#3a1a0c');
     label('SOMANG STATION', STATION_SIGN.cx * f, STATION_SIGN.en.y * f, Math.round(STATION_SIGN.en.size * f), '#fbe6b4', '#3a1a0c');
-    label('SOMANG EXPRESS', TRAIN_NAME.cx * f, TRAIN_NAME.y * f, Math.round(TRAIN_NAME.size * f), '#f2c94c', '#3a1408');
+  }
+
+  /**
+   * 창가 탑승자: 열차와 같은 원점·배율의 기기 픽셀 겹층에 사람마다 창 사각형으로 잘라 상반신을 그린 뒤,
+   * window-clip 알파로 한 번 더 잘라(창 모양) 열차 위에 얹는다. 크기는 창 안에서만 작게(전역 캐릭터 크기는 그대로).
+   * @param tr 열차 원점·배율 (에셋 픽셀)
+   */
+  const seatLayer = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  function drawSeated(seated: NonNullable<LobbyFrame['seated']>, tr: { x: number; y: number; scale: number }) {
+    if (!seatLayer) return;
+    const { s, offX, offY } = dev;
+    const k = tr.scale * s; // 원본 열차 픽셀 → 기기 픽셀
+    const W = Math.max(1, Math.ceil(SX2.w * k));
+    const H = Math.max(1, Math.ceil(SX2.h * k));
+    if (seatLayer.width !== W || seatLayer.height !== H) { seatLayer.width = W; seatLayer.height = H; }
+    const lc = seatLayer.getContext('2d')!;
+    lc.setTransform(1, 0, 0, 1, 0, 0);
+    lc.globalCompositeOperation = 'source-over';
+    lc.clearRect(0, 0, W, H);
+    seated.forEach((p, i) => {
+      const slot = seatOf(i);
+      if (!slot) return; // 17번째부터는 자리 없음
+      const [rx, ry, rw, rh] = slot.rect;
+      lc.save();
+      lc.beginPath();
+      lc.rect(rx * k, ry * k, rw * k, rh * k);
+      lc.clip();
+      seatedBust(lc, p.avatar, slot.seat[0] * k, (ry + SEAT_HEAD_TOP) * k, SEAT_AVATAR_H * k);
+      lc.restore();
+    });
+    lc.globalCompositeOperation = 'destination-in';
+    lc.imageSmoothingEnabled = true;
+    lc.drawImage(art.trainV2.windowClip, 0, 0, W, H);
+    lc.globalCompositeOperation = 'source-over';
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(seatLayer, Math.round(tr.x * s) - offX, Math.round(tr.y * s) - offY);
+    ctx.restore();
+  }
+
+  /** 앉은 사람 한 명 (서 있는 첫 프레임을 창 안 크기로 부드럽게 축소). 걷기 시트 → Idle PNG → 기존 캐릭터 순 */
+  function seatedBust(lc: CanvasRenderingContext2D, spec: AvatarSpec, cx: number, top: number, height: number) {
+    lc.imageSmoothingEnabled = true;
+    lc.imageSmoothingQuality = 'high';
+    const walk = walkSpriteFor(spec.walkSprite);
+    if (walk) {
+      const sh = walk.footRow + 1 - walk.topRow;
+      const w = (walk.frameWidth * height) / sh;
+      lc.drawImage(walk.image, 0, walk.topRow, walk.frameWidth, sh, cx - w / 2, top, w, height);
+      return;
+    }
+    const idle = idleSpriteFor(spec.idleSprite);
+    if (idle) {
+      const sh = idle.footRow + 1 - idle.topRow;
+      const w = (idle.width * height) / sh;
+      lc.drawImage(idle.image, 0, idle.topRow, idle.width, sh, cx - w / 2, top, w, height);
+      return;
+    }
+    lc.imageSmoothingEnabled = false; // 기존 작은 픽셀 캐릭터는 최근접
+    const sheet = sheetFor(spec);
+    const w = (WALKER_W * height) / WALKER_H;
+    lc.drawImage(sheet, 0, 0, WALKER_W, WALKER_H, cx - w / 2, top, w, height);
   }
 
   /** 탑승 연출 (처음 로비): 앞 절반 동안 객차 문 앞까지 걷고, 뒤 절반 동안 계단을 올라 문 안으로 사라진다 */
@@ -341,14 +429,18 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
       const scene = frame.scene ?? INITIAL_SCENE;
       walkY = scene.kind === 'initial' ? WALK_Y * REF_TO_ART : PLACE.walkY;
       if (scene.kind === 'initial') {
-        drawOrangeRoof();
+        drawOrangeRoof(frame.seated ?? []);
       } else if (scene.kind === 'ending') {
         // Stage 3 엔딩 광장: 크리스마스 환경 + 앱 렌더링 초대장 (포털·열차·역 간판 없음)
         drawEndingBackdrop(ctx, scene.banner, frame.now, options.endingArt ?? null);
       } else {
       // 1~4. 배경 → 열차 → 지형 → 장식
       ctx.drawImage(art.background, 0, 0);
-      ctx.drawImage(art.train.canvas, Math.round(art.train.x), Math.round(art.train.y));
+      ctx.save();
+      ctx.imageSmoothingEnabled = true; // 소망호 v2 (예전 열차 자리·폭·바퀴 줄 그대로, TRANSIT_TRAIN)
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(art.trainV2.body, TRANSIT_TRAIN.x, TRANSIT_TRAIN.y, TRANSIT_TRAIN.w, TRANSIT_TRAIN.h);
+      ctx.restore();
       ctx.drawImage(art.terrain, 0, 0);
       for (const v of art.vines) ctx.drawImage(v.canvas, v.x, v.y);
       for (const p of art.planters) ctx.drawImage(p.canvas, p.x, p.y);
@@ -378,7 +470,7 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
       }
       const sign = art.stationSign;
       label('소망역', sign.x + sign.canvas.width * 0.6, sign.y + sign.canvas.height * 0.5, 26, '#fbe6b4', '#2a1408');
-      label('SOMANG EXPRESS', art.train.x + art.train.canvas.width * 0.6, art.train.y + art.train.canvas.height * 0.68, 24, '#f2c94c', '#3a1408');
+      // 열차 글자 SOMANG EXPRESS는 v2 그림에 이미 있다 (앱이 따로 그리지 않음)
       }
 
       // 7. 들어가는 중인 캐릭터. 처음 로비: 객차 문으로 걸어가 계단을 올라 사라짐 / 그 밖: 포털로 빨려 들어가며 작아짐 + 반짝임

@@ -55,9 +55,11 @@ describe('승인 시안 배치 (layout.json ÷ 2 = 게임 좌표 960 × 540)', (
     const A = STAGE1_ARRIVAL;
     // 브리핑 판은 2026-11-11 결정으로 좌우만 화면 가운데 → 높이(y)·크기는 layout.json 그대로
     expect([A.mission.y, A.mission.w, A.mission.h]).toEqual([half(m.arrival.mission.rect).y, half(m.arrival.mission.rect).w, half(m.arrival.mission.rect).h]);
-    // 열차·그림자는 2026-11-11 결정으로 가운데 아치 바로 앞에 멈춘다 → 가로 위치만 바뀌고 높이·크기는 layout.json 그대로
-    expect([A.train.y, A.train.w, A.train.h, A.trainShadow.y, A.trainShadow.w, A.trainShadow.h]).toEqual(
-      [half(m.arrival.train.rect), half(m.arrival.contactShadow.rect)].flatMap((r) => [r.y, r.w, r.h]));
+    // 열차·그림자는 2026-11-11 결정으로 가운데 아치 바로 앞에 멈춘다 → 가로 위치만 바뀌고 폭·그림자는 layout.json 그대로.
+    // 2026-11-13 소망호 classic v2: 폭은 그대로, 높이·top은 v2 비율(1520 × 262, 바퀴 261행)로 다시 계산 (레일 접촉선은 아래 레일 테스트)
+    expect(A.train.w).toBe(half(m.arrival.train.rect).w);
+    expect(A.train.h).toBeCloseTo((A.train.w * 262) / 1520, 9);
+    expect([A.trainShadow.y, A.trainShadow.w, A.trainShadow.h]).toEqual([half(m.arrival.contactShadow.rect)].flatMap((r) => [r.y, r.w, r.h]));
     // 봉인(덩굴·「봉인」 판)도 자리만 옮겼다 → 크기는 layout.json 그대로
     expect([A.vineLeft.w, A.vineLeft.h, A.vineRight.w, A.vineRight.h, A.seal.w, A.seal.h]).toEqual(
       [m.arrival.vines[0].rect, m.arrival.vines[1].rect, m.arrival.seal.rect].flatMap((r: number[]) => [r[2]! / 2, r[3]! / 2]));
@@ -363,11 +365,13 @@ describe('레일 배경 (2026-11-12 승인 railwayRevision)', () => {
     const r = JSON.parse(readFileSync(MANIFEST, 'utf8')).railwayRevision;
     expect(STAGE1_ASSETS.pathBackground).toBe(r.background.url);
     const t = STAGE1_ARRIVAL.train;
-    expect([t.x * 2, t.y * 2, t.w * 2, t.h * 2]).toEqual(r.trainStop);
+    // 정차 x·표시 폭은 예전 그림 자리 그대로 (높이·top은 v2 비율, 바퀴는 같은 레일 접촉선)
+    expect([t.x * 2, t.w * 2]).toEqual([r.trainStop[0], r.trainStop[2]]);
+    expect(t.y * 2 + (261 / 262) * t.h * 2).toBeCloseTo(r.trainStop[1] + (674 / 724) * r.trainStop[3], 0);
   });
-  it('바퀴 아래끝(열차 그림 724행 중 674행)이 위쪽 레일 접촉선 y 974에 닿는다 — 도착 정차·완료 출발 모두 (가로로만 움직임)', () => {
+  it('바퀴(소망호 v2 그림 262행 중 261행)가 위쪽 레일 접촉선 y 974에 닿는다 — 도착 정차·완료 출발 모두 (가로로만 움직임)', () => {
     for (const t of [STAGE1_ARRIVAL.train, STAGE1_COMPLETE.train]) {
-      const wheelBottom1920 = t.y * 2 + (674 / 724) * t.h * 2;
+      const wheelBottom1920 = t.y * 2 + (261 / 262) * t.h * 2;
       expect(Math.abs(wheelBottom1920 - 974)).toBeLessThanOrEqual(1.5);
     }
   });

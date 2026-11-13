@@ -8,6 +8,7 @@
  * 보기 4색(stage1-answer-choice-states-v3.png)은 테두리가 늘어나지 않도록 같은 색을 CSS로 그린다 (styles.css .s1-choice.c1–c4).
  * 에셋을 비우면(테스트·디자인 확인용) 각 영역이 임시 CSS 색으로 그려진다.
  */
+import { SX2 } from '../art/somangExpressV2';
 export const STAGE1_ASSET_BASE = '/assets/stage1/v3/';
 
 export interface Stage1Assets {
@@ -51,7 +52,8 @@ export const STAGE1_ASSETS: Stage1Assets = {
   vinesRight: concept('seal-vines-right.png'),
   completionPlate: concept('completion-plate.png'),
   transitionProgress: concept('transition-progress-plate.png'),
-  train: '/assets/lobby/train/salvation-train.png',
+  /** 소망호 classic v2 (2026-11-13, 글자 포함 그림). 예전 그림 /assets/lobby/train/salvation-train.png는 되돌리기용으로 남김 */
+  train: SX2.body,
   boardFrame: at('stage1-crossword-frame-v2.png'),
   questionPanel: at('stage1-question-panel-v2.png'),
   progressPanel: at('stage1-progress-panel-v2.png'),

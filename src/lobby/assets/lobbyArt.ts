@@ -10,7 +10,8 @@
  * 그림을 새로 그리지 않는다. 글자(입장하기·소망역·SOMANG EXPRESS·이름·숫자)는 앱이 그린다.
  */
 
-import { orangeRoofUrl, TRAIN_W as ORANGE_TRAIN_WIDTH } from '../orangeRoof';
+import { LEGACY_TRAIN, placeTrain, SX2 } from '../../art/somangExpressV2';
+import { BOARDING_DOOR, orangeRoofUrl } from '../orangeRoof';
 
 /** 배경·지형 원본 크기 = 로비 캔버스 해상도 */
 export const ART_W = 1672;
@@ -19,12 +20,9 @@ export const ART_H = 941;
 export const K = ART_W / 960;
 
 export const ASSET_BASE = '/assets/lobby/';
-/** 처음 로비 열차 폭 (1920 기준, 주황색 지붕 소망역) */
-const ORANGE_TRAIN_W = ORANGE_TRAIN_WIDTH;
 export const FILES = {
   background: 'background/night-station-background.png',
   terrain: 'terrain/station-platform-layer.png',
-  train: 'train/salvation-train.png',
   portal: 'portal/central-portal.png',
   decor: 'decor/station-decorations-sheet.png',
   ui: 'ui/lobby-ui-frames-sheet.png',
@@ -32,7 +30,7 @@ export const FILES = {
 
 /** 납품 크기 (다르면 경고) */
 export const EXPECTED_SIZE: Record<keyof typeof FILES, [number, number]> = {
-  background: [1672, 941], terrain: [1672, 941], train: [2172, 724], portal: [1536, 1024], decor: [1536, 1024], ui: [1536, 1024],
+  background: [1672, 941], terrain: [1672, 941], portal: [1536, 1024], decor: [1536, 1024], ui: [1536, 1024],
 };
 
 type Box = readonly [x0: number, y0: number, x1: number, y1: number];
@@ -51,6 +49,7 @@ export const SHEET = {
   frameDark: [69, 390, 1463, 638],
   frameParchment: [48, 683, 1087, 975],
   bubble: [1138, 742, 1488, 929],
+  /** 예전 열차 그림(LEGACY_TRAIN) 안 몸체 경계 — 단계 사이 로비 열차 자리 계산에만 쓴다 (그림은 v2) */
   trainBody: [44, 101, 2129, 675],
   portalBody: [277, 55, 1259, 977],
 } as const satisfies Record<string, Box>;
@@ -62,6 +61,7 @@ export const SHEET = {
 export const PLACE = {
   /** 캐릭터 발이 닿는 줄 (지형 윗면 y 623 바로 아래) */
   walkY: 630,
+  /** 단계 사이 로비 열차: 예전 그림의 배치(왼쪽 위 x 1190, y 271, 0.49배) — 몸체 폭·바퀴 줄을 v2 자리 계산에 그대로 쓴다 */
   train: { x: 1190, y: 271, scale: 0.49 },
   /** QR 패널이 보일 때도 간판·소용돌이가 보이도록 0.4 → 0.355 (약 11% 축소) */
   portal: { cx: 836, bottom: 628, scale: 0.355 },
@@ -98,20 +98,38 @@ export interface Sprite {
 
 /**
  * 처음 로비 「주황색 지붕 소망역」 그림 (2026-11-12, orange-roof-approved-v1). 배치는 lobby/orangeRoof.ts (1920 기준).
- * 배경·계단은 원본 그대로, 열차는 기존 승인 열차 전체 그림을 알파 정리 후 1920 기준 폭(862)으로 한 번 축소.
+ * 배경은 원본 그대로. 열차·문·계단·창은 소망호 v2(TrainV2Art).
  */
 export interface OrangeRoofArt {
   background: HTMLImageElement;
+}
+
+/**
+ * 단계 사이 로비의 소망호 v2 자리 (에셋 픽셀): 예전 몸체의 표시 폭·왼쪽 끝·바퀴 줄을 그대로 쓰고 높이·top만 v2 비율로.
+ * (예전: 몸체 x 44–2129 × 0.49, 바퀴 674행 × 0.49 + 271)
+ */
+export const TRANSIT_TRAIN = placeTrain(
+  (SHEET.trainBody[2] - SHEET.trainBody[0]) * PLACE.train.scale,
+  PLACE.train.x + SHEET.trainBody[0] * PLACE.train.scale,
+  PLACE.train.y + LEGACY_TRAIN.wheelBottom * PLACE.train.scale,
+);
+
+/** 소망호 classic v2 그림 (art/somangExpressV2) — 처음 로비·단계 사이 로비 공용 */
+export interface TrainV2Art {
+  body: HTMLImageElement;
+  /** 탑승 문 (처음 로비, 열림) */
+  doorOpen: HTMLImageElement;
   steps: HTMLImageElement;
-  train: HTMLCanvasElement;
+  windowClip: HTMLImageElement;
+  windowGlass: HTMLImageElement;
 }
 
 export interface LobbyArt {
-  /** 처음 로비 (주황색 지붕 소망역). 단계 사이 로비는 아래 기존 그림 그대로 */
+  /** 처음 로비 (주황색 지붕 소망역). 단계 사이 로비는 아래 기존 그림 그대로 (열차만 v2) */
   orange: OrangeRoofArt;
+  trainV2: TrainV2Art;
   background: HTMLCanvasElement;
   terrain: HTMLCanvasElement;
-  train: Sprite;
   portal: Sprite & { scale: number };
   lamps: Sprite[];
   stationSign: Sprite;
@@ -189,7 +207,9 @@ let loading: Promise<LobbyArt> | null = null;
 export function loadLobbyArt(base = ASSET_BASE): Promise<LobbyArt> {
   loading ??= (async () => {
     const entries = await Promise.all((Object.keys(FILES) as (keyof typeof FILES)[]).map(async (k) => [k, await loadImage(base + FILES[k])] as const));
-    const [orangeBg, orangeSteps] = await Promise.all([loadImage(orangeRoofUrl('background')), loadImage(orangeRoofUrl('steps'))]);
+    const [orangeBg, v2Body, v2Door, v2Steps, v2Clip, v2Glass] = await Promise.all([
+      loadImage(orangeRoofUrl('background')), loadImage(SX2.body), loadImage(SX2.doors[BOARDING_DOOR].open), loadImage(SX2.steps.url), loadImage(SX2.windowClip), loadImage(SX2.windowGlass),
+    ]);
     const img = Object.fromEntries(entries) as Record<keyof typeof FILES, HTMLImageElement>;
     const warnings: string[] = [];
     for (const k of Object.keys(FILES) as (keyof typeof FILES)[]) {
@@ -202,9 +222,6 @@ export function loadLobbyArt(base = ASSET_BASE): Promise<LobbyArt> {
     const ui = cleaned(img.ui);
     const crop = (sheet: HTMLCanvasElement, box: Box) => cleaned(sheet, box);
 
-    const [tx0, ty0] = SHEET.trainBody;
-    const trainSrc = cleaned(img.train, SHEET.trainBody);
-    const train = { canvas: scaled(trainSrc, PLACE.train.scale), x: PLACE.train.x + tx0 * PLACE.train.scale, y: PLACE.train.y + ty0 * PLACE.train.scale };
 
     const pp = portalPlacement();
     const portal = { canvas: scaled(cleaned(img.portal), pp.scale), x: pp.x, y: pp.y, scale: pp.scale };
@@ -219,10 +236,10 @@ export function loadLobbyArt(base = ASSET_BASE): Promise<LobbyArt> {
     const vines = PLACE.vines.map((v) => ({ canvas: scaled(crop(decor, SHEET[v.key]), v.scale), x: v.x, y: v.y }));
 
     return {
-      orange: { background: orangeBg, steps: orangeSteps, train: scaled(cleaned(img.train), ORANGE_TRAIN_W / img.train.width) },
+      orange: { background: orangeBg },
+      trainV2: { body: v2Body, doorOpen: v2Door, steps: v2Steps, windowClip: v2Clip, windowGlass: v2Glass },
       background: cleaned(img.background),
       terrain: cleaned(img.terrain),
-      train,
       portal,
       lamps,
       stationSign: { canvas: signCanvas, x: PLACE.stationSign.x, y: PLACE.stationSign.y },

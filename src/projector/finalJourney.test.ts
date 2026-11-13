@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  AFTER_SOLVE, BANNER, FINAL_JOURNEY_ASSETS as A, finalJourneyBeat, JOURNEY_TIMING as T, malfunctionTotalMs, plazaBannerState, RAIL_Y, SIGNAL, STOP_X, TRAIN_H, TRAIN_SRC, TRAIN_W, trainBox, trainEffects,
+  AFTER_SOLVE, BANNER, FINAL_JOURNEY_ASSETS as A, finalJourneyBeat, JOURNEY_TIMING as T, malfunctionTotalMs, plazaBannerState, RAIL_Y, SIGNAL, STOP_X, TRAIN_H, TRAIN_SCALE, TRAIN_SRC, TRAIN_W, trainBox, trainLayers,
 } from './finalJourney';
 
 const pngSize = (url: string) => { const buf = readFileSync(`public${url}`); return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }; };
@@ -13,15 +13,17 @@ describe('최종 여정 배치 (1920 × 1080, ASSET_QA_REPORT)', () => {
     expect(pngSize(A.terminal)).toEqual({ w: 1920, h: 1080 });
     expect(pngSize(A.signalStop)).toEqual({ w: 80, h: 80 });
     expect(pngSize(A.signalClear)).toEqual({ w: 80, h: 80 });
-    expect(pngSize(A.warning)).toEqual({ w: 104, h: 104 });
-    expect(pngSize(A.headlightBloom)).toEqual({ w: 260, h: 260 });
-    expect(pngSize(A.headlightCore)).toEqual({ w: 72, h: 72 });
-    expect(pngSize(A.sparks)).toEqual({ w: 68, h: 54 });
+    // 열차·열차 효과는 소망호 v2 (2026-11-13)
+    expect(pngSize(A.warning)).toEqual({ w: 36, h: 20 });
+    expect(pngSize(A.headlightBloom)).toEqual({ w: 212, h: 132 });
+    expect(pngSize(A.sparks)).toEqual({ w: 336, h: 60 }); // 84 × 60 4칸
+    for (const l of [A.lampMarker, A.lampMain]) { expect(pngSize(l.on)).toEqual({ w: l.rect[2], h: l.rect[3] }); expect(pngSize(l.off)).toEqual({ w: l.rect[2], h: l.rect[3] }); }
     expect(pngSize(A.train)).toEqual({ w: TRAIN_SRC.w, h: TRAIN_SRC.h });
   });
-  it('열차 1062 × 354, 바퀴(원본 674행)가 터널 925 · 종착역 966 레일에 닿는다 — 가로 이동 어디서나', () => {
+  it('열차(소망호 v2) 폭 1062 그대로, 높이 262 × 1062 / 1520 ≈ 183, 바퀴(원본 261행)가 터널 925 · 종착역 966 레일에 닿는다 — 가로 이동 어디서나', () => {
     expect(TRAIN_W).toBe(1062);
-    expect(Math.round(TRAIN_H)).toBe(354);
+    expect(TRAIN_SRC).toEqual({ w: 1520, h: 262, wheelBottom: 261 });
+    expect(TRAIN_H).toBeCloseTo((262 * 1062) / 1520, 9);
     for (const scene of ['tunnel', 'terminal'] as const) {
       for (const x of [-TRAIN_W, STOP_X[scene], 1920]) {
         const b = trainBox(scene, x);
@@ -35,12 +37,15 @@ describe('최종 여정 배치 (1920 × 1080, ASSET_QA_REPORT)', () => {
     expect(SIGNAL.x + SIGNAL.w).toBeLessThanOrEqual(1920);
     expect(SIGNAL.y).toBeGreaterThan(BANNER.y + BANNER.h3);
   });
-  it('효과 자리: 경고등 (0.925w, 0.42h) · 전조등 빛 (0.958w, 0.72h) · 전조등 중심 (0.935w, 0.64h) 가운데, 입자 왼쪽 위 (0.8w − 4, 14)', () => {
-    const e = trainEffects(1000, 400);
-    expect([e.warning.x + 52, e.warning.y + 52]).toEqual([925, 168]);
-    expect([e.bloom.x + 130, e.bloom.y + 130]).toEqual([958, 288]);
-    expect([e.core.x + 36, e.core.y + 36]).toEqual([935, 256]);
-    expect([e.sparks.x, e.sparks.y, e.sparks.w, e.sparks.h]).toEqual([796, 14, 68, 54]);
+  it('열차 층 자리 (소망호 v2 manifest): 등 조각·경고등·전조등 빛·복구 불꽃 — 열차와 같은 원점·배율', () => {
+    // 소망호 v2 manifest: 등 조각 = scale × rect, 효과 = scale × (mount − anchor), 크기 scale × size (열차 상자 기준 상대 좌표)
+    const k = TRAIN_SCALE;
+    const e = trainLayers(k);
+    expect(e.marker).toEqual({ x: 1445 * k, y: 30 * k, w: 28 * k, h: 28 * k });
+    expect(e.main).toEqual({ x: 1452 * k, y: 138 * k, w: 64 * k, h: 36 * k });
+    expect(e.warning).toEqual({ x: (1415 - 18) * k, y: (211 - 10) * k, w: 36 * k, h: 20 * k });
+    expect(e.bloom).toEqual({ x: (1483 - 73) * k, y: (155 - 65) * k, w: 212 * k, h: 132 * k });
+    expect(e.sparks).toEqual({ x: (1279 - 42) * k, y: (23 - 48) * k, w: 84 * k, h: 60 * k });
   });
 });
 

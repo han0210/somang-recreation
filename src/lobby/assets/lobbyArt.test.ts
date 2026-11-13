@@ -1,6 +1,7 @@
 /** 승인 로비 에셋 배치·처리 규칙 테스트 (그림 파일 자체는 브라우저 렌더링 검증에서 확인) */
 import { describe, expect, it } from 'vitest';
 import { GROUND_Y, PORTAL_X, WORLD_H, WORLD_W } from '../geometry';
+import { LEGACY_TRAIN } from '../../art/somangExpressV2';
 import { ART_H, ART_W, EXPECTED_SIZE, HUD_TOP, K, PLACE, PORTAL_SIGN_TOP, portalPlacement, portalPoints, QR_PANEL, SHEET, snapAlpha } from './lobbyArt';
 
 describe('로비 에셋 좌표', () => {
@@ -26,7 +27,7 @@ describe('로비 에셋 좌표', () => {
     const sheets: Record<string, [number, number]> = {
       lamp: EXPECTED_SIZE.decor, stationSign: EXPECTED_SIZE.decor, vineLong: EXPECTED_SIZE.decor, vineShort: EXPECTED_SIZE.decor, vineCorner: EXPECTED_SIZE.decor,
       planter: EXPECTED_SIZE.decor, window: EXPECTED_SIZE.decor, frameTitle: EXPECTED_SIZE.ui, frameSmall: EXPECTED_SIZE.ui, frameDark: EXPECTED_SIZE.ui,
-      frameParchment: EXPECTED_SIZE.ui, bubble: EXPECTED_SIZE.ui, trainBody: EXPECTED_SIZE.train, portalBody: EXPECTED_SIZE.portal,
+      frameParchment: EXPECTED_SIZE.ui, bubble: EXPECTED_SIZE.ui, trainBody: [LEGACY_TRAIN.w, LEGACY_TRAIN.h], portalBody: EXPECTED_SIZE.portal,
     };
     for (const [k, [x0, y0, x1, y1]] of Object.entries(SHEET)) {
       const [w, h] = sheets[k]!;

@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PublicView } from '../game/publicView';
 import type { JoinParticipant } from '../server/participantJoin';
 import { INITIAL_SCENE, type LobbyScene, nearPortal, sceneSpawnX } from '../lobby/geometry';
-import { createLobbyRenderer, ENTER_FX_MS, type EnteringActor, type LobbyActor, PHONE_TAG_FONT, phoneCameraLeft, phoneView } from '../lobby/lobbyRenderer';
+import { createLobbyRenderer, ENTER_FX_MS, type EnteringActor, type LobbyActor, PHONE_TAG_FONT, phoneCameraLeft, phoneView, seatedIn } from '../lobby/lobbyRenderer';
 import { createLobbyMirror, createLobbyPlayer, type LobbyPlayer } from '../lobby/lobbySync';
 import type { PhoneLobbyLink } from '../lobby/supabaseLobby';
 import type { SnapshotMessage } from '../lobby/lobbySync';
@@ -116,7 +116,8 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
         const rect = canvas.getBoundingClientRect();
         const { viewW, viewH, top } = phoneView(rect.width, rect.height, sc);
         const focusX = playing || since ? selfX : sc.portalX;
-        renderer.draw({ now, actors, entering, portalReady: near, scene: sc }, { left: phoneCameraLeft(focusX, viewW), top, viewW, viewH });
+        const seated = v ? seatedIn(sc, v, entering) : [];
+        renderer.draw({ now, actors, entering, portalReady: near, scene: sc, seated }, { left: phoneCameraLeft(focusX, viewW), top, viewW, viewH });
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
