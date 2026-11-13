@@ -295,6 +295,8 @@ html:has(.join), body:has(.join) { margin: 0; height: 100%; overflow: hidden; ov
 .lobby-stage { position: absolute; inset: 0; z-index: 1; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .lobby-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .lobby-pad { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 12px; }
+/* 로비 그림을 받는 동안 (2026-11-13): 캔버스 가운데 안내 (그림이 오면 사라짐) */
+.lobby-loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; padding: 10px 16px; color: #fff; background: rgba(10, 16, 32, 0.85); font-size: 15px; text-align: center; white-space: nowrap; pointer-events: none; }
 .lobby-move, .lobby-enter { font: inherit; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border: none; }
 .lobby-move { width: clamp(64px, 19vh, 92px); height: clamp(64px, 19vh, 92px); border-radius: 50%; font-size: clamp(24px, 7vh, 34px);
   color: #fff; background: rgba(26, 20, 64, 0.62); border: 3px solid rgba(255, 255, 255, 0.75); }

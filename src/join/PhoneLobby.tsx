@@ -16,8 +16,9 @@ import { createLobbyRenderer, ENTER_FX_MS, type EnteringActor, type LobbyActor, 
 import { createLobbyMirror, createLobbyPlayer, type LobbyPlayer } from '../lobby/lobbySync';
 import type { PhoneLobbyLink } from '../lobby/supabaseLobby';
 import type { SnapshotMessage } from '../lobby/lobbySync';
-import { loadLobbyArt } from '../lobby/assets/lobbyArt';
-import { loadEndingArt } from '../lobby/endingArt';
+import { initialOnlyLobbyArt, type LobbyArt, loadInitialLobbyArt, loadLobbyArt } from '../lobby/assets/lobbyArt';
+import { type ArtProgress, canDrawScene, retryUntil } from '../lobby/assets/artProgress';
+import { type EndingArt, loadEndingArt } from '../lobby/endingArt';
 import { loadFonts } from '../shared/fonts';
 
 export interface LobbyConnector {
@@ -58,6 +59,10 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
   const readyRef = useRef(false);
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
+  /** 지금 장면을 그릴 그림이 와서 그리고 있는가 / 받기가 한 번 이상 실패해 다시 시도 중인가 */
+  const [artShown, setArtShown] = useState(false);
+  const shownRef = useRef(false);
+  const [artSlow, setArtSlow] = useState(false);
 
   // 연결·그리기 루프 (참가자·장면이 바뀌지 않는 한 한 번만)
   useEffect(() => {
@@ -88,40 +93,66 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
     window.addEventListener('pagehide', leave);
     window.addEventListener('blur', onBlur);
 
-    void Promise.all([loadFonts(), loadLobbyArt(), loadEndingArt().catch((err: unknown) => {
+    // 그림은 단계적으로 (2026-11-13): 처음 로비 그림이 오면 바로 그리고, 전체·엔딩 그림은 뒤에서 받아 오면 렌더러를 바꾼다.
+    // 실패하면 계속 다시 시도한다 (빈 화면으로 남지 않음). 그릴 수 없는 동안은 「불러오는 중」을 보여 준다.
+    let art: LobbyArt | null = null;
+    let endingArt: EndingArt | null = null;
+    const have: ArtProgress = { initial: false, full: false, ending: 'loading' };
+    let renderer: ReturnType<typeof createLobbyRenderer> | null = null;
+    const rebuild = () => {
+      if (!art || !canvasRef.current) return;
+      renderer = createLobbyRenderer(canvasRef.current, art, { tagFont: PHONE_TAG_FONT, endingArt });
+    };
+    const isStopped = () => stopped;
+    const slow = () => setArtSlow(true);
+    void retryUntil(() => Promise.all([loadFonts(), loadInitialLobbyArt()]), { stopped: isStopped, onRetry: slow }).then((r) => {
+      if (!r || have.full) return; // 전체 그림이 먼저 왔으면 그대로
+      art = initialOnlyLobbyArt(r[1]);
+      have.initial = true;
+      rebuild();
+    });
+    void retryUntil(() => Promise.all([loadFonts(), loadLobbyArt()]), { stopped: isStopped, onRetry: slow }).then((r) => {
+      if (!r) return;
+      art = r[1];
+      have.initial = true;
+      have.full = true;
+      rebuild();
+    });
+    loadEndingArt().then((e) => { endingArt = e; have.ending = 'ready'; rebuild(); }, (err: unknown) => {
       console.error('[join] 엔딩 광장 그림을 불러오지 못해 겨울 대체 배경을 씁니다', err);
-      return null;
-    })]).then(([, art, endingArt]) => {
-      if (stopped || !canvasRef.current) return;
-      const canvas = canvasRef.current;
-      const renderer = createLobbyRenderer(canvas, art, { tagFont: PHONE_TAG_FONT, endingArt });
-      const loop = () => {
-        if (stopped) return;
-        const now = Date.now();
-        const v = viewRef.current;
-        const roster = new Map((v?.participants ?? []).map((p) => [p.id, p]));
-        const playing = modeRef.current === 'play';
-        if (playing) player.tick();
-        const selfX = player.x();
-        const actors: LobbyActor[] = mirror.players(now, sc.key)
-          .filter((p) => roster.has(p.id) && stillInScene(sc, roster.get(p.id)!))
-          .map((p) => ({ ...p, name: roster.get(p.id)!.name, avatar: roster.get(p.id)!.avatar }));
-        const since = enteringRef.current;
-        const entering: EnteringActor[] = [];
-        if (playing) actors.push({ id: participant.id, name: participant.name, avatar: participant.avatar, x: selfX, dir: player.dir(), self: true });
-        else if (since && now - since < ENTER_FX_MS) entering.push({ id: participant.id, name: participant.name, avatar: participant.avatar, fromX: selfX, startedAt: since });
+      have.ending = 'failed';
+    });
 
-        const near = playing && nearPortal(selfX, undefined, sc.portalX);
-        if (near !== readyRef.current) { readyRef.current = near; setReady(near); }
-        const rect = canvas.getBoundingClientRect();
-        const { viewW, viewH, top } = phoneView(rect.width, rect.height, sc);
-        const focusX = playing || since ? selfX : sc.portalX;
-        const seated = v ? seatedIn(sc, v, entering) : [];
-        renderer.draw({ now, actors, entering, portalReady: near, scene: sc, seated }, { left: phoneCameraLeft(focusX, viewW), top, viewW, viewH });
-        raf = requestAnimationFrame(loop);
-      };
+    const loop = () => {
+      if (stopped) return;
       raf = requestAnimationFrame(loop);
-    }, (err: unknown) => console.error('[join] 로비 그림을 불러오지 못했습니다', err));
+      const canvas = canvasRef.current;
+      const drawable = !!renderer && !!canvas && canDrawScene(sc.kind, have);
+      if (drawable !== shownRef.current) { shownRef.current = drawable; setArtShown(drawable); }
+      if (!drawable || !renderer || !canvas) return;
+      const now = Date.now();
+      const v = viewRef.current;
+      const roster = new Map((v?.participants ?? []).map((p) => [p.id, p]));
+      const playing = modeRef.current === 'play';
+      if (playing) player.tick();
+      const selfX = player.x();
+      const actors: LobbyActor[] = mirror.players(now, sc.key)
+        .filter((p) => roster.has(p.id) && stillInScene(sc, roster.get(p.id)!))
+        .map((p) => ({ ...p, name: roster.get(p.id)!.name, avatar: roster.get(p.id)!.avatar }));
+      const since = enteringRef.current;
+      const entering: EnteringActor[] = [];
+      if (playing) actors.push({ id: participant.id, name: participant.name, avatar: participant.avatar, x: selfX, dir: player.dir(), self: true });
+      else if (since && now - since < ENTER_FX_MS) entering.push({ id: participant.id, name: participant.name, avatar: participant.avatar, fromX: selfX, startedAt: since });
+
+      const near = playing && nearPortal(selfX, undefined, sc.portalX);
+      if (near !== readyRef.current) { readyRef.current = near; setReady(near); }
+      const rect = canvas.getBoundingClientRect();
+      const { viewW, viewH, top } = phoneView(rect.width, rect.height, sc);
+      const focusX = playing || since ? selfX : sc.portalX;
+      const seated = v ? seatedIn(sc, v, entering) : [];
+      renderer.draw({ now, actors, entering, portalReady: near, scene: sc, seated }, { left: phoneCameraLeft(focusX, viewW), top, viewW, viewH });
+    };
+    raf = requestAnimationFrame(loop);
     return () => {
       stopped = true;
       cancelAnimationFrame(raf);
@@ -168,6 +199,11 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
   return (
     <div className="lobby-stage">
       <canvas ref={canvasRef} className="lobby-canvas" />
+      {!artShown && (
+        <div className="lobby-loading px-frame" role="status">
+          {artSlow ? '연결이 느려요. 로비를 다시 불러오는 중…' : '로비를 불러오는 중…'}
+        </div>
+      )}
       {mode === 'play' && (
         <>
           <div className={`lobby-pad${frozen ? ' is-frozen' : ''}`} aria-label="이동">

@@ -201,15 +201,57 @@ function scaled(src: HTMLCanvasElement, s: number): HTMLCanvasElement {
   return c;
 }
 
-let loading: Promise<LobbyArt> | null = null;
+/** 처음 로비(주황색 지붕 소망역)를 그리는 데 필요한 그림만 (주황 지붕 배경 + 소망호 v2, 약 4MB) */
+export type InitialLobbyArt = Pick<LobbyArt, 'orange' | 'trainV2'>;
 
-/** 모든 로비 에셋을 한 번만 불러온다 (프로젝터·휴대폰 공용) */
-export function loadLobbyArt(base = ASSET_BASE): Promise<LobbyArt> {
-  loading ??= (async () => {
-    const entries = await Promise.all((Object.keys(FILES) as (keyof typeof FILES)[]).map(async (k) => [k, await loadImage(base + FILES[k])] as const));
+let loadingInitial: Promise<InitialLobbyArt> | null = null;
+
+/**
+ * 처음 로비 그림만 먼저 불러온다 (2026-11-13: QR 동시 접속 때 휴대폰이 전체 16MB를 기다리지 않도록).
+ * 전체 로비 그림(loadLobbyArt)도 이것부터 받으므로 같은 그림을 두 번 받지 않는다.
+ */
+export function loadInitialLobbyArt(): Promise<InitialLobbyArt> {
+  loadingInitial ??= (async () => {
     const [orangeBg, v2Body, v2Door, v2Steps, v2Clip, v2Glass] = await Promise.all([
       loadImage(orangeRoofUrl('background')), loadImage(SX2.body), loadImage(SX2.doors[BOARDING_DOOR].open), loadImage(SX2.steps.url), loadImage(SX2.windowClip), loadImage(SX2.windowGlass),
     ]);
+    return {
+      orange: { background: orangeBg },
+      trainV2: { body: v2Body, doorOpen: v2Door, steps: v2Steps, windowClip: v2Clip, windowGlass: v2Glass },
+    };
+  })();
+  loadingInitial.catch(() => { loadingInitial = null; }); // 실패하면 다음 호출에서 다시 시도
+  return loadingInitial;
+}
+
+/**
+ * 처음 로비 그림만으로 만든 LobbyArt: 단계 사이 로비 그림·UI 틀 자리는 1 × 1 빈 캔버스.
+ * 처음 로비 장면만 그릴 수 있다 (다른 장면은 canDrawScene으로 막고, 전체 그림이 오면 그것으로 바꾼다).
+ */
+export function initialOnlyLobbyArt(initial: InitialLobbyArt): LobbyArt {
+  const blank = () => canvasOf(1, 1)[0];
+  const sprite = () => ({ canvas: blank(), x: 0, y: 0 });
+  return {
+    ...initial,
+    background: blank(),
+    terrain: blank(),
+    portal: { ...sprite(), scale: 1 },
+    lamps: [],
+    stationSign: sprite(),
+    planters: [],
+    vines: [],
+    frames: { title: blank(), small: blank(), dark: blank(), parchment: blank(), bubble: blank() },
+    warnings: [],
+  };
+}
+
+let loading: Promise<LobbyArt> | null = null;
+
+/** 모든 로비 에셋을 한 번만 불러온다 (프로젝터·휴대폰 공용). 처음 로비 그림을 먼저 받고 나머지를 받는다 */
+export function loadLobbyArt(base = ASSET_BASE): Promise<LobbyArt> {
+  loading ??= (async () => {
+    const initial = await loadInitialLobbyArt();
+    const entries = await Promise.all((Object.keys(FILES) as (keyof typeof FILES)[]).map(async (k) => [k, await loadImage(base + FILES[k])] as const));
     const img = Object.fromEntries(entries) as Record<keyof typeof FILES, HTMLImageElement>;
     const warnings: string[] = [];
     for (const k of Object.keys(FILES) as (keyof typeof FILES)[]) {
@@ -236,8 +278,7 @@ export function loadLobbyArt(base = ASSET_BASE): Promise<LobbyArt> {
     const vines = PLACE.vines.map((v) => ({ canvas: scaled(crop(decor, SHEET[v.key]), v.scale), x: v.x, y: v.y }));
 
     return {
-      orange: { background: orangeBg },
-      trainV2: { body: v2Body, doorOpen: v2Door, steps: v2Steps, windowClip: v2Clip, windowGlass: v2Glass },
+      ...initial,
       background: cleaned(img.background),
       terrain: cleaned(img.terrain),
       portal,

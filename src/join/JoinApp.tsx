@@ -17,7 +17,7 @@ import { createPublicSource, type PublicStateSource } from '../sync/publicChanne
 import { createRealtimePublicTransport } from '../sync/realtimePublicTransport';
 import { getSupabase } from '../sync/supabaseClient';
 import { createSupabasePublicApi } from '../sync/supabasePublicApi';
-import { frameUrls, loadLobbyArt } from '../lobby/assets/lobbyArt';
+import { frameUrls, initialOnlyLobbyArt, loadInitialLobbyArt, loadLobbyArt } from '../lobby/assets/lobbyArt';
 import { installFrameVars } from '../lobby/assets/useLobbyFrames';
 import { createLobbyRenderer } from '../lobby/lobbyRenderer';
 import { GameTitle } from '../shared/GameTitle';
@@ -357,16 +357,16 @@ function EnteredPanel({ name, started, delayMs }: { name: string; started: boole
   );
 }
 
-/** 등록 화면 뒤 배경: 승인 로비 에셋을 캐릭터 없이 한 번 그림 */
+/** 등록 화면 뒤 배경: 처음 로비 그림만으로(전체 로비 그림을 기다리지 않음, 2026-11-13) 캐릭터 없이 한 번 그림 */
 function SceneBackdrop() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let cancelled = false;
-    void Promise.all([loadFonts(), loadLobbyArt()]).then(([, art]) => {
+    void Promise.all([loadFonts(), loadInitialLobbyArt()]).then(([, initial]) => {
       if (cancelled || !ref.current) return;
       const canvas = document.createElement('canvas');
       canvas.className = 'join-backdrop-canvas';
-      createLobbyRenderer(canvas, art).draw({ now: 0, actors: [] }, { left: 0, top: 0, viewW: 960, viewH: 540 });
+      createLobbyRenderer(canvas, initialOnlyLobbyArt(initial)).draw({ now: 0, actors: [] }, { left: 0, top: 0, viewW: 960, viewH: 540 });
       ref.current.replaceChildren(canvas);
     }, () => { /* 배경 없이도 등록은 가능 */ });
     return () => { cancelled = true; };

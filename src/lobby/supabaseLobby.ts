@@ -6,6 +6,8 @@
  *                    구독하면 다른 19명의 메시지까지 받게 되어 무료 한도(초당 100건)를 넘기 때문이다.
  * - lobby-out:<세션> 공개 화면 → 휴대폰. 1초마다 전체 위치 스냅샷.
  *
+ * REST가 요청 수 한도로 거절되면(429) 웹소켓으로 바꾸지 않고 1초 쉰다 (바꾸면 받는 메시지가 늘어 한도 초과가 커짐, 2026-11-13).
+ *
  * Broadcast는 같은 주제(topic) 이름을 써야 서로 들린다. supabase-js는 같은 이름의 채널을 재사용하므로,
  * 구독 전에 남아 있는 같은 주제의 채널을 정리한다 (React 재마운트 대비, 공개 화면 연출 채널과 같은 방식).
  */
@@ -34,6 +36,17 @@ export interface PhoneLobbyLink {
 
 /** REST 전송이 이만큼 연속 실패하면 웹소켓 구독 방식으로 바꾼다 (메시지는 늘지만 동작은 유지) */
 const HTTP_FAILURES_BEFORE_FALLBACK = 2;
+/** 요청 수 한도로 거절된 뒤 이동 메시지를 쉬는 시간 (마지막 위치는 3초 알림이 다시 맞춘다) */
+export const RATE_LIMIT_PAUSE_MS = 1000;
+
+/**
+ * Realtime 요청 수 한도(무료 플랜 초당 100건)로 거절되었는가 (HTTP 429 · "Too Many Requests" · "rate limit").
+ * 이때 웹소켓 구독으로 바꾸면 이 휴대폰이 다른 19명의 이동 메시지까지 받게 되어 한도 초과가 더 커지므로 바꾸지 않는다 (2026-11-13).
+ */
+export function isRateLimited(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return /too many|rate.?limit|\b429\b/i.test(message);
+}
 
 /**
  * 휴대폰 쪽 연결.
@@ -52,6 +65,7 @@ export function connectPhoneLobby(
   let socketMode = false;
   let failures = 0;
   let closed = false;
+  let pausedUntil = 0; // 한도 거절 뒤 잠깐 이동 메시지를 보내지 않음
 
   const inChannel = () => {
     if (!inbound) inbound = freshChannel(client, lobbyInTopic(sessionId));
@@ -69,11 +83,16 @@ export function connectPhoneLobby(
       void ch.send({ type: 'broadcast', event, payload });
       return;
     }
+    if (event === 'move' && Date.now() < pausedUntil) return; // 떠남(leave)은 쉬지 않고 보낸다
     ch.httpSend(event, payload).then(
       () => { failures = 0; },
       (err: unknown) => {
-        failures += 1;
         console.warn('[lobby] 위치 전송 실패', err);
+        if (isRateLimited(err)) {
+          pausedUntil = Date.now() + RATE_LIMIT_PAUSE_MS; // 방식은 그대로, 잠깐 쉼 (연속 실패로 세지 않음)
+          return;
+        }
+        failures += 1;
         if (failures >= HTTP_FAILURES_BEFORE_FALLBACK) useSocket();
       },
     );

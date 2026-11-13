@@ -1,7 +1,7 @@
 /** Broadcast 연결 테스트: 가짜 Supabase 채널로 "같은 주제끼리 전달"을 흉내 낸다 */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createLobbyHub, type SnapshotMessage } from './lobbySync';
-import { connectLobbyHub, connectPhoneLobby, type LobbyClient } from './supabaseLobby';
+import { connectLobbyHub, connectPhoneLobby, type LobbyClient, lobbyInTopic } from './supabaseLobby';
 
 type Handler = (msg: { payload: unknown }) => void;
 
@@ -9,7 +9,7 @@ type Handler = (msg: { payload: unknown }) => void;
 function fakeRealtime() {
   const subscribed = new Map<string, Set<FakeChannel>>();
   const log = { http: 0, ws: 0, delivered: 0 };
-  let httpFails = false;
+  let httpFails: boolean | string = false;
   class FakeChannel {
     handlers: Array<{ event: string; fn: Handler }> = [];
     joined = false;
@@ -36,7 +36,7 @@ function fakeRealtime() {
     }
     async httpSend(event: string, payload: unknown) {
       log.http++;
-      if (httpFails) throw new Error('403');
+      if (httpFails) throw new Error(typeof httpFails === 'string' ? httpFails : '403');
       this.deliver(event, payload);
       return { success: true };
     }
@@ -54,7 +54,7 @@ function fakeRealtime() {
       }) as never,
     };
   };
-  return { makeClient, log, failHttp: (v: boolean) => { httpFails = v; } };
+  return { makeClient, log, failHttp: (v: boolean | string) => { httpFails = v; } };
 }
 
 const SID = '11111111-1111-4111-8111-111111111111';
@@ -103,6 +103,45 @@ describe('로비 Broadcast 연결', () => {
     phone.send({ p: 'p1', x: 120, d: 0, ts: 3 });
     await Promise.resolve();
     expect(hub.players(0)).toEqual([{ id: 'p1', x: 120, dir: 0, scene: 'initial' }]);
+  });
+  it('요청 수 한도로 거절되면(429) 웹소켓 방식으로 바꾸지 않는다 — 다른 휴대폰 메시지를 받기 시작해 한도 초과가 커지는 것을 막음 (2026-11-13)', async () => {
+    const rt = fakeRealtime();
+    const hub = createLobbyHub();
+    connectLobbyHub(rt.makeClient(), SID, hub, () => 0);
+    const client = rt.makeClient();
+    const phone = connectPhoneLobby(client, SID, { onSnapshot: () => {} });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    rt.failHttp('Too Many Requests');
+    for (let i = 0; i < 5; i++) {
+      phone.send({ p: 'p1', x: 100 + i, d: 0, ts: i + 1 });
+      await Promise.resolve(); await Promise.resolve();
+    }
+    expect(rt.log.ws).toBe(0); // 웹소켓 전송 없음
+    expect(client.channels.filter((c) => c.topic === `realtime:${lobbyInTopic(SID)}` && c.joined)).toHaveLength(0); // lobby-in 구독 안 함
+    expect(rt.log.http).toBe(1); // 거절 뒤 잠깐(1초) 이동 메시지를 보내지 않는다 (마지막 위치는 3초 알림이 다시 맞춤)
+    // 잠시 뒤 한도가 풀리면 다시 REST로 보내 공개 화면에 도착
+    rt.failHttp(false);
+    vi.advanceTimersByTime(1100);
+    phone.send({ p: 'p1', x: 150, d: 0, ts: 10 });
+    await Promise.resolve(); await Promise.resolve();
+    expect(rt.log.ws).toBe(0);
+    expect(hub.players(0)).toEqual([{ id: 'p1', x: 150, dir: 0, scene: 'initial' }]);
+  });
+  it('한도 거절 중에도 「떠남」은 보낸다 (로비에서 바로 지워지도록)', async () => {
+    const rt = fakeRealtime();
+    const hub = createLobbyHub();
+    connectLobbyHub(rt.makeClient(), SID, hub, () => 0);
+    const phone = connectPhoneLobby(rt.makeClient(), SID, { onSnapshot: () => {} });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    phone.send({ p: 'p1', x: 100, d: 0, ts: 1 });
+    await Promise.resolve(); await Promise.resolve();
+    rt.failHttp('rate limit exceeded');
+    phone.send({ p: 'p1', x: 101, d: 0, ts: 2 });
+    await Promise.resolve(); await Promise.resolve();
+    rt.failHttp(false);
+    phone.leave({ p: 'p1' });
+    await Promise.resolve(); await Promise.resolve();
+    expect(hub.players(0)).toEqual([]);
   });
   it('다시 연결(재마운트)해도 같은 주제의 옛 채널을 정리하고 새로 구독', () => {
     const rt = fakeRealtime();
