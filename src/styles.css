@@ -363,33 +363,25 @@ html:has(.join), body:has(.join) { margin: 0; height: 100%; overflow: hidden; ov
 
 /* ===== 프로젝터 로비 UI (승인 UI 틀 시트, border-image 9-slice; 960 논리 픽셀 기준) ===== */
 .projector-lobby { image-rendering: pixelated; }
-/* 처음 로비 「주황색 지붕 소망역」 프로젝터 UI (2026-11-12, OrangeRoofHud). 1920 기준 → calc(var(--px) * v / 2). 글꼴 Galmuri (상속) */
-.or-hud { position: absolute; inset: 0; pointer-events: none; color: #fff4dc; }
-.or-panel { position: absolute; box-sizing: border-box; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated; }
-.or-content { position: absolute; inset: 0; }
-.or-line { position: absolute; left: 0; right: 0; margin: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; text-shadow: calc(var(--px) * 1) calc(var(--px) * 1) 0 #1e120a; }
-.or-title-main { color: #ffd060; font-weight: 700; letter-spacing: .01em; text-shadow: calc(var(--px) * 1.5) calc(var(--px) * 1.5) 0 #1e120a; }
-.or-title-sub { color: #fbe6b4; font-weight: 700; }
-.or-count-label { color: #f2e0c0; font-weight: 700; }
-.or-count-num { color: #fff; font-weight: 700; }
-.or-count-num b { color: #ffd060; }
-.or-wait-text, .or-boarding-text { color: #fff4dc; font-weight: 700; }
-.or-qr-title { color: #fff4dc; font-weight: 700; }
-.or-qr-hint { color: #e9d6b4; }
-.or-qr-white { position: absolute; background: #fff; line-height: 0; display: flex; align-items: center; justify-content: center; }
-.or-qr-white .qr-placeholder { width: 100%; height: 100%; }
-.or-qr-white .qr-placeholder > span, .or-qr-white svg { display: block; width: 100%; height: 100%; }
-.or-qr-white svg { shape-rendering: crispEdges; }
-.or-heading { color: #ffe9b8; font-weight: 700; }
-.or-rule { position: absolute; height: calc(var(--px) * 1); background: #8a6a3a; }
-.or-step { color: #fff4dc; font-weight: 700; }
-.or-step b { color: #ffd060; margin-left: .3em; }
-.or-tab { position: absolute; display: flex; align-items: center; justify-content: center; background: #c8673a; color: #fff4dc; font-weight: 700; white-space: nowrap; box-shadow: 0 0 0 calc(var(--px) * 1) #6a3418; }
-.or-badge { position: absolute; display: flex; align-items: center; justify-content: center; color: #fff4dc; font-weight: 700; box-shadow: 0 0 0 calc(var(--px) * 1) #2a1a10; }
-.or-stop.n1 .or-badge { background: #b5503c; } .or-stop.n2 .or-badge { background: #3f7a4a; } .or-stop.n3 .or-badge { background: #8a6a3a; } .or-stop.n4 .or-badge { background: #4c4f97; }
-.or-stop-name { color: #fff4dc; font-weight: 700; }
-.or-stop-sub { color: #e9d6b4; }
-.or-arrow { color: #e9b46a; font-weight: 700; }
+/* 처음 로비 QR 화면 — Spring Frame v2 (2026-11-13, OrangeRoofHud). 1920 기준 → calc(var(--px) * v / 2). 글꼴 Galmuri (상속).
+   QR 보이기/숨기기 = 모든 층의 투명도를 함께 바꾸는 한 번의 전환 (층은 늘 그려 둠) */
+.or2-hud { position: absolute; inset: 0; pointer-events: none; }
+.or2-dim, .or2-frame { opacity: 0; transition: opacity 360ms ease; }
+.or2-dim.shown, .or2-frame.shown { opacity: 1; }
+.or2-dim { position: absolute; inset: 0; }
+.or2-frame { position: absolute; box-sizing: border-box; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated; }
+.or2-line { position: absolute; margin: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1; font-weight: 700; }
+.or2-ink { color: #344332; }
+.or2-title-big { color: #2f3a28; letter-spacing: .01em; }
+.or2-title-small { color: #2f3a28; }
+.or2-arrow { color: #344332; }
+.or2-count-num { color: #764d2d; }
+.or2-count-num b { color: #764d2d; }
+.or2-rule { position: absolute; height: calc(var(--px) * 1); background: #b08850; }
+.or2-qr { position: absolute; box-sizing: border-box; background: #fff; padding: calc(var(--px) * 10); line-height: 0; }
+.or2-qr .qr-placeholder, .or2-qr .qr-placeholder > span, .or2-qr svg { display: block; width: 100%; height: 100%; }
+.or2-qr svg { shape-rendering: crispEdges; }
+@media (prefers-reduced-motion: reduce) { .or2-dim, .or2-frame { transition: none; } }
 .lh-panel { position: absolute; box-sizing: border-box; border-style: solid; border-image-repeat: stretch; image-rendering: pixelated; font-family: Galmuri11, system-ui, sans-serif; color: #fff4dc; }
 .lh-title { left: calc(var(--px) * 14); top: calc(var(--px) * 16); width: calc(var(--px) * 232); border-width: calc(var(--px) * 20); border-image-slice: 64 fill; border-image-width: calc(var(--px) * 20); padding: calc(var(--px) * 2) 0; text-align: center; }
 .lh-title-main { margin: 0; font-size: calc(var(--px) * 34); font-weight: 700; color: #ffd060; white-space: pre; line-height: 1.02;

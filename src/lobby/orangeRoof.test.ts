@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BOARDING_DOOR_X, INITIAL_GROUND_Y, INITIAL_SCENE, PORTAL_RANGE, spawnX, TRANSIT_PORTAL_X, transitScene } from './geometry';
 import {
-  DOOR_RISE, DOOR_X, HUD, ORANGE_ROOF_FILES, ORANGE_ROOF_SIZES, orangeRoofHudMode, orangeRoofUrl, REF_TO_GAME, STATION_SIGN, STEPS, TRAIN_RAIL_Y, trainBox, WALK_Y, BOARDING_DOOR, DOOR_BOX,
+  DOOR_RISE, DOOR_X, FRAME_PAD, JOURNEY_ROUTE, lobbyQrMode, ORANGE_ROOF_FILES, ORANGE_ROOF_SIZES, orangeRoofUrl, QR_DIM_ALPHA, QR2_FILES, QR2_SIZES, QR2_VISIBLE, type Qr2Frame, qr2Box, qr2Url, REF_TO_GAME, STATION_SIGN, STEPS, TRAIN_RAIL_Y, trainBox, WALK_Y, BOARDING_DOOR, DOOR_BOX,
 } from './orangeRoof';
 
 const pngSize = (url: string) => { const buf = readFileSync(`public${url}`); return [buf.readUInt32BE(16), buf.readUInt32BE(20)]; };
@@ -33,26 +33,34 @@ describe('주황색 지붕 소망역 배치 (1920 × 1080, ASSET_QA_REPORT)', ()
     expect(DOOR_BOX.y + DOOR_BOX.h).toBeCloseTo(t.y + 197 * t.scale, 9);
     expect(STEPS.x).toBeGreaterThan(t.x);
   });
-  it('UI: QR 가운데 (가로 중심 ≈ 960), 인원 오른쪽 위, 접속 방법 왼쪽 아래, 여정 오른쪽 아래 — 모두 화면 안, 서로 겹치지 않음', () => {
-    expect(HUD.qr.x + HUD.qr.w / 2).toBeCloseTo(960, -1);
-    expect(HUD.count.x).toBeGreaterThan(1500);
-    expect(HUD.count.y).toBeLessThan(100);
-    expect(HUD.connection.x).toBeLessThan(100);
-    expect(HUD.connection.y).toBeGreaterThan(900);
-    expect(HUD.journey.x).toBeGreaterThan(HUD.connection.x + HUD.connection.w);
-    for (const box of Object.values(HUD)) {
-      expect(box.x).toBeGreaterThanOrEqual(0); expect(box.y).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.w).toBeLessThanOrEqual(1920); expect(box.y + box.h).toBeLessThanOrEqual(1080);
+  it('QR 화면 Spring Frame v2: PNG 크기 = QA 표, 캔버스 = 보이는 틀 − (4, 4), 보이는 틀 900 × 630 · 980 × 117 근처', () => {
+    if (existsSync(`public${qr2Url('info')}`)) for (const k of Object.keys(QR2_FILES) as Qr2Frame[]) expect([k, pngSize(qr2Url(k))]).toEqual([k, QR2_SIZES[k]]);
+    for (const k of Object.keys(QR2_FILES) as Qr2Frame[]) {
+      const bx = qr2Box(k);
+      expect([k, bx.x + FRAME_PAD, bx.y + FRAME_PAD]).toEqual([k, ...QR2_VISIBLE[k]]);
+      expect(bx.x + bx.w).toBeLessThanOrEqual(1920); expect(bx.y + bx.h).toBeLessThanOrEqual(1080);
     }
-    expect(HUD.qr.w).toBeCloseTo(281 * 0.86, 6);
+    const vis = (k: Qr2Frame) => ({ w: QR2_SIZES[k][0] - 2 * FRAME_PAD - 8, h: QR2_SIZES[k][1] - 2 * FRAME_PAD - 8 }); // 그림자 4px 제외 본체
+    expect(Math.abs(vis('info').w - 900)).toBeLessThanOrEqual(5); expect(Math.abs(vis('info').h - 630)).toBeLessThanOrEqual(5);
+    expect(Math.abs(vis('journey').w - 980)).toBeLessThanOrEqual(5); expect(Math.abs(vis('journey').h - 117)).toBeLessThanOrEqual(5);
+  });
+  it('배치: 안내 틀·여정 틀·제목은 가로 가운데, 인원은 오른쪽 위, 여정 틀 아래 글자 여유(화면 아래까지 30px 이상), 안내 틀과 여정 틀 겹치지 않음', () => {
+    const cx = (k: Qr2Frame) => qr2Box(k).x + qr2Box(k).w / 2;
+    for (const k of ['info', 'journey', 'title'] as const) expect(Math.abs(cx(k) - 960)).toBeLessThanOrEqual(10);
+    expect(qr2Box('count').x).toBeGreaterThan(1500); expect(qr2Box('count').y).toBeLessThan(100);
+    expect(qr2Box('title').y).toBeLessThan(100);
+    expect(1080 - (qr2Box('journey').y + qr2Box('journey').h)).toBeGreaterThanOrEqual(30);
+    expect(qr2Box('info').y + qr2Box('info').h).toBeLessThanOrEqual(qr2Box('journey').y);
+    expect(JOURNEY_ROUTE).toEqual(['소망역', '기도의 숲', '기억의 도서관', '사라진 종착역']);
+    expect(QR_DIM_ALPHA).toBeGreaterThan(0); expect(QR_DIM_ALPHA).toBeLessThan(0.6);
   });
   it('역명판 글자는 빈 판 안 (255–463 × 566–629)', () => {
     expect(STATION_SIGN.cx).toBeGreaterThan(255); expect(STATION_SIGN.cx).toBeLessThan(463);
     for (const l of [STATION_SIGN.ko, STATION_SIGN.en]) { expect(l.y).toBeGreaterThan(566); expect(l.y).toBeLessThan(629); }
   });
-  it('QR을 보이면 대기 화면(QR·인원·안내), 숨기면 탑승 화면(탑승 안내·운영자 출발 대기)', () => {
-    expect(orangeRoofHudMode(true)).toEqual({ qr: true, count: true, guides: true, boardingSign: false, operatorWait: false });
-    expect(orangeRoofHudMode(false)).toEqual({ qr: false, count: false, guides: false, boardingSign: true, operatorWait: true });
+  it('QR ON = 어둡게 + 안내 틀 + 여정 틀 + 인원 / QR OFF = 위 가운데 제목 + 탑승 안내 + 인원 (인원은 두 화면 같은 자리)', () => {
+    expect(lobbyQrMode(true)).toEqual({ dim: true, info: true, journey: true, title: false, count: true, boardingSign: false });
+    expect(lobbyQrMode(false)).toEqual({ dim: false, info: false, journey: false, title: true, count: true, boardingSign: true });
   });
 });
 

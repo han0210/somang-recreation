@@ -62,29 +62,43 @@ export const DOOR_RISE = WALK_Y - STEPS.y;
 /** 배경 역명판 빈 판 가운데와 글자 줄 (앱이 그림: 소망역 / SOMANG STATION) */
 export const STATION_SIGN = { cx: 359, ko: { y: 587, size: 27 }, en: { y: 610, size: 19 } } as const;
 
-/** UI 틀 자리 (PNG 왼쪽 위 기준, 시안에 맞춰 잰 값). scale은 PNG 대비 배율 (QR 틀만 0.86) */
-export const HUD = {
-  title: { ...b(60, 42, 444, 115), scale: 1 },
-  count: { ...b(1552, 44, 315, 123), scale: 1 },
-  qr: { ...b(841, 191, 281 * 0.86, 271 * 0.86), scale: 0.86 },
-  /** 아래 두 판은 시안에서 9-slice로 늘인 크기 (틀 본체 50–783 × 921–1066 · 812–1868) */
-  connection: { ...b(46, 917, 741, 153), scale: 1 },
-  journey: { ...b(808, 917, 1064, 153), scale: 1 },
-  boarding: { ...b(947, 564, 273, 65), scale: 1 },
-  operatorWait: { ...b(1476, 57, 385, 85), scale: 1 },
+/**
+ * 처음 로비 QR 화면 — Spring Frame v2 (2026-11-13 승인, design-references/lobby-morning-concept-v1/orange-roof/qr-modes/).
+ * 틀 그림 5장: public/assets/lobby/orange-roof-qr-spring-v2/ (SPRING_FRAME_V2_ASSET_QA.md). 글자·QR·인원 수는 앱이 그린다.
+ * 위치는 QA 보고서의 "보이는 틀" 왼쪽 위(1920 × 1080). PNG는 둘레 4px 투명 여백이 있어 (4, 4)를 빼서 놓는다.
+ */
+export const QR2_BASE = '/assets/lobby/orange-roof-qr-spring-v2/';
+export const QR2_FILES = {
+  info: 'qr-information-frame.png', // QR ON: 제목·QR·접속 방법
+  journey: 'journey-frame.png', // QR ON: 아래 여정 안내
+  title: 'title-frame.png', // QR OFF: 위 가운데 제목
+  count: 'participant-count-frame.png', // 두 모드 공통 오른쪽 위 입장 인원
+  boarding: 'boarding-frame.png', // QR OFF: 「소망호 탑승하기」 (아래 화살표 포함)
 } as const;
+export type Qr2Frame = keyof typeof QR2_FILES;
+export const qr2Url = (k: Qr2Frame) => `${QR2_BASE}${QR2_FILES[k]}`;
+/** PNG 캔버스 크기 */
+export const QR2_SIZES: Record<Qr2Frame, [number, number]> = { info: [913, 644], journey: [993, 131], title: [413, 86], count: [257, 94], boarding: [273, 68] };
+/** 보이는 틀 왼쪽 위 (QA 보고서) */
+export const QR2_VISIBLE: Record<Qr2Frame, [number, number]> = { info: [510, 225], journey: [470, 921], title: [760, 46], count: [1608, 46], boarding: [950.68, 530.51] };
 /** 틀 PNG 안 본체 시작 (투명 여백) */
 export const FRAME_PAD = 4;
-/** 9-slice 보존 테두리 (QA 보고서: 바깥 20px) */
-export const FRAME_SLICE = 20;
+/** PNG 캔버스 자리 = 보이는 틀 − (4, 4) */
+export const qr2Box = (k: Qr2Frame): Box => b(QR2_VISIBLE[k][0] - FRAME_PAD, QR2_VISIBLE[k][1] - FRAME_PAD, QR2_SIZES[k][0], QR2_SIZES[k][1]);
+/** QR ON 배경 어둡게 (시안 실측: 같은 자리 밝기 약 36% 낮음) */
+export const QR_DIM_ALPHA = 0.36;
+/** QR ON 여정 안내 (2026-11-13 승인 문구) */
+export const JOURNEY_ROUTE = ['소망역', '기도의 숲', '기억의 도서관', '사라진 종착역'] as const;
 
 /**
- * 화면 구성 (시안 두 장): 운영자가 QR을 보이는 동안 = 참가자 대기(QR·입장 인원),
- * 운영자가 QR을 숨기면 = 직접 탑승(객차 문 위 「소망호 탑승하기」 · 오른쪽 위 「운영자 출발 대기」).
- * 접속 방법·여정 안내는 대기 화면에서만 (탑승 시안에는 없음).
+ * 운영자 QR 보이기/숨기기(기존 공유 신호) → 화면 구성. 한 번에 바뀌는 묶음:
+ *  - QR ON (안내): 어둡게 + 가운데 큰 안내 틀(제목·실제 접속 QR·접속 방법) + 아래 여정 틀
+ *  - QR OFF (역 전경): 위 가운데 작은 제목 + 객차 문 위 「소망호 탑승하기」 — 큰 틀 없이 역·열차가 다 보임
+ *  - 오른쪽 위 입장 인원은 두 모드 모두 같은 자리
+ * 보이는 것만 바뀐다: 접속·캐릭터 위치·탑승·점수·늦은 참가·운영자 출발 권한은 그대로.
  */
-export function orangeRoofHudMode(qrVisible: boolean): { qr: boolean; count: boolean; guides: boolean; boardingSign: boolean; operatorWait: boolean } {
+export function lobbyQrMode(qrVisible: boolean): { dim: boolean; info: boolean; journey: boolean; title: boolean; count: boolean; boardingSign: boolean } {
   return qrVisible
-    ? { qr: true, count: true, guides: true, boardingSign: false, operatorWait: false }
-    : { qr: false, count: false, guides: false, boardingSign: true, operatorWait: true };
+    ? { dim: true, info: true, journey: true, title: false, count: true, boardingSign: false }
+    : { dim: false, info: false, journey: false, title: true, count: true, boardingSign: true };
 }

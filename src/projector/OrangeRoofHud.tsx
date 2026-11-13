@@ -1,109 +1,106 @@
 /**
- * 처음 로비 프로젝터 UI — 승인 「주황색 지붕 소망역」 (2026-11-12, orange-roof-approved-v1).
+ * 처음 로비 프로젝터 UI — 「주황색 지붕 소망역」 QR 화면 Spring Frame v2 (2026-11-13 승인).
  *
- * 시안 두 장과 짝 (orangeRoofHudMode):
- *  - 참가자 대기 (운영자가 QR을 보이는 동안): 왼쪽 위 제목 · 가운데 QR · 오른쪽 위 입장 인원 · 왼쪽 아래 접속 방법 · 오른쪽 아래 여정
- *  - 직접 탑승 (운영자가 QR을 숨기면): 객차 문 위 「소망호 탑승하기」 · 오른쪽 위 「운영자 출발 대기」
- * 틀은 승인 PNG(투명 여백 4px 포함 그대로), 글자·숫자·QR은 앱이 Galmuri로 그린다. 시안의 견본 QR은 쓰지 않는다 (실제 접속 주소 QR).
- * 아래 두 판은 시안처럼 9-slice(바깥 20px 보존)로 늘인다. 좌표는 1920 × 1080 기준(lobby/orangeRoof.ts) → px().
- * 출발은 운영자만 (게임 시작). 이 화면에는 조작이 없다.
+ * 운영자의 QR 보이기/숨기기(기존 공유 신호 → qrVisible)로 두 화면을 한 번에 바꾼다 (lobbyQrMode):
+ *  - QR ON (안내): 배경 어둡게 → 가운데 큰 안내 틀(「Patience of hope」·실제 접속 QR·접속 방법) + 아래 여정 틀
+ *  - QR OFF (역 전경): 위 가운데 작은 제목 + 객차 문 위 「소망호 탑승하기」. 역·열차를 가리는 큰 틀 없음
+ *  - 오른쪽 위 입장 인원은 두 화면 모두 같은 자리
+ * 모든 층을 계속 그려 두고 투명도만 함께 바꾼다 (한 번의 전환, QR은 다시 만들지 않음). 이 화면에는 조작이 없다.
+ * 틀은 승인 PNG(둘레 4px 투명 여백 그대로 — 보이는 틀 − (4, 4)), 글자·숫자·QR은 앱이 Galmuri로 그린다. 시안의 견본 QR·「시안용 QR」은 쓰지 않는다.
+ * 좌표는 1920 × 1080 기준(lobby/orangeRoof.ts) → px()로 화면 크기에 맞춰 함께 줄어든다.
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { APPROVED_STAGE_TITLES, stageLabel } from '../game/stageNames';
 import type { PublicView } from '../game/publicView';
-import { type Box, FRAME_SLICE, HUD, orangeRoofHudMode, orangeRoofUrl } from '../lobby/orangeRoof';
-import { GAME_SUBTITLE, GAME_TITLE } from '../shared/branding';
+import { type Box, JOURNEY_ROUTE, lobbyQrMode, QR_DIM_ALPHA, type Qr2Frame, qr2Box, qr2Url } from '../lobby/orangeRoof';
+import { GAME_TITLE } from '../shared/branding';
 import { JoinQr } from '../shared/JoinQr';
 
 /** 1920 기준 → 화면 (게임 좌표 = 1920 ÷ 2, 1 = var(--px)) */
 const px = (v: number) => `calc(var(--px) * ${(v / 2).toFixed(2)})`;
-const at = (b: Box): CSSProperties => ({ left: px(b.x), top: px(b.y), width: px(b.w), height: px(b.h) });
-/** 판 안 가운데 정렬 글줄: y = 글자 가운데 (판 기준), size = 글자 크기 (1920 기준) */
-const line = (y: number, size: number, extra: CSSProperties = {}): CSSProperties => ({ top: px(y - size * 0.7), height: px(size * 1.4), fontSize: px(size), ...extra });
+const at = (bx: Box): CSSProperties => ({ left: px(bx.x), top: px(bx.y), width: px(bx.w), height: px(bx.h) });
 
-function Frame({ box, file, slice, className, children, label }: { box: Box; file: Parameters<typeof orangeRoofUrl>[0]; slice?: boolean; className: string; children?: ReactNode; label?: string }) {
-  const style: CSSProperties = slice
-    ? { ...at(box), borderStyle: 'solid', borderWidth: px(FRAME_SLICE), borderImage: `url(${orangeRoofUrl(file)}) ${FRAME_SLICE} fill / ${px(FRAME_SLICE)} stretch`, boxSizing: 'border-box' }
-    : { ...at(box), backgroundImage: `url(${orangeRoofUrl(file)})` };
+/**
+ * 틀 하나. 안의 글자 자리는 1920 화면 절대 좌표로 주고, 틀 PNG 왼쪽 위를 빼서 틀 안 좌표로 바꾼다.
+ * @param shown 이 모드에서 보이는가 (안 보이면 투명 + 화면 읽기 프로그램에서 숨김)
+ */
+function Frame({ id, shown, className, label, children }: { id: Qr2Frame; shown: boolean; className: string; label: string; children?: (abs: (x: number, y: number) => { x: number; y: number }) => ReactNode }) {
+  const box = qr2Box(id);
+  const abs = (x: number, y: number) => ({ x: x - box.x, y: y - box.y });
   return (
-    <section className={`or-panel ${slice ? 'sliced' : ''} ${className}`} style={style} aria-label={label}>
-      {/* 9-slice는 테두리 안쪽이 내용 상자라, 판 기준 좌표를 쓰려고 테두리만큼 당긴 겹층에 글자를 둔다 */}
-      <div className="or-content" style={slice ? { inset: `calc(${px(FRAME_SLICE)} * -1)` } : undefined}>{children}</div>
+    <section className={`or2-frame ${className}${shown ? ' shown' : ''}`} style={{ ...at(box), backgroundImage: `url(${qr2Url(id)})` }} aria-label={label} aria-hidden={!shown}>
+      {children?.(abs)}
     </section>
   );
 }
 
-const STOPS: { no: number; name: string; sub: string }[] = [
-  { no: 1, name: '소망역', sub: '로비' },
-  { no: 2, name: APPROVED_STAGE_TITLES[1]!, sub: stageLabel(1) },
-  { no: 3, name: APPROVED_STAGE_TITLES[2]!, sub: stageLabel(2) },
-  { no: 4, name: APPROVED_STAGE_TITLES[3]!, sub: stageLabel(3) },
-];
-/** 여정 판 안 정류장 자리 (판 왼쪽 기준, 시안 실측): 번호 · 이름 가운데 x, 화살표 x */
-const STOP_X = [{ badge: 65, name: 169 }, { badge: 316, name: 419 }, { badge: 566, name: 669 }, { badge: 816, name: 919 }];
-const ARROW_X = [265, 515, 765];
+/** 가운데 정렬 글줄: (cx, cy) = 글자 가운데 (틀 안 좌표), size = 글자 크기 (1920 기준) */
+function Line({ c, size, w = 900, className, children }: { c: { x: number; y: number }; size: number; w?: number; className: string; children: ReactNode }) {
+  return (
+    <div className={`or2-line ${className}`} style={{ left: px(c.x - w / 2), width: px(w), top: px(c.y - size * 0.7), height: px(size * 1.4), fontSize: px(size) }}>
+      {children}
+    </div>
+  );
+}
+
+/** 여정 정류장·화살표 가운데 x (시안 실측, 1920 기준) */
+const ROUTE_X = [583, 777, 1019, 1286];
+const ARROW_X = [671, 884, 1152];
 
 export function OrangeRoofHud({ view, qrVisible }: { view: PublicView; qrVisible: boolean }) {
-  const mode = orangeRoofHudMode(qrVisible);
+  const mode = lobbyQrMode(qrVisible);
   const boarded = view.participants.filter((p) => p.boarded).length;
   const total = view.participants.length;
   return (
-    <div className="or-hud">
-      <Frame box={HUD.title} file="title" className="or-title" label="제목">
-        <h1 className="or-line or-title-main" lang="en" style={line(47, 40)}>{GAME_TITLE}</h1>
-        <div className="or-line or-title-sub" style={line(83, 18)}>{GAME_SUBTITLE}</div>
+    <div className={`or2-hud ${qrVisible ? 'qr-on' : 'qr-off'}`} data-qr={qrVisible ? 'on' : 'off'}>
+      {/* 1. 배경 어둡게 (안내 틀·인원 판 뒤) */}
+      <div className={`or2-dim${mode.dim ? ' shown' : ''}`} style={{ background: `rgba(0, 0, 0, ${QR_DIM_ALPHA})` }} aria-hidden />
+
+      {/* 2. QR ON: 가운데 큰 안내 틀 */}
+      <Frame id="info" shown={mode.info} className="or2-info" label="휴대폰 접속 안내">
+        {(a) => (
+          <>
+            <Line c={a(958, 310)} size={72} className="or2-title-big" ><span lang="en">{GAME_TITLE}</span></Line>
+            <div className="or2-rule" style={{ left: px(a(562, 0).x), width: px(1358 - 562), top: px(a(0, 367).y) }} />
+            {/* 실제 접속 주소 QR (흰 바탕 350 × 350, 시안 자리) */}
+            <div className="or2-qr" style={{ left: px(a(584, 0).x), top: px(a(0, 420).y), width: px(350), height: px(350) }}><JoinQr /></div>
+            <Line c={a(1155, 455)} size={38} w={400} className="or2-ink">휴대폰으로 접속</Line>
+            <Line c={a(1155, 545)} size={32} w={400} className="or2-ink">① QR 스캔</Line>
+            <Line c={a(1155, 622)} size={32} w={400} className="or2-ink">② 이름 입력</Line>
+            <Line c={a(1155, 700)} size={30} w={420} className="or2-ink">③ 승강장에서 소망호 탑승</Line>
+          </>
+        )}
       </Frame>
 
-      {mode.count && (
-        <Frame box={HUD.count} file="count" className="or-count" label="입장 인원">
-          <div className="or-line or-count-label" style={line(29, 23)}>입장 인원</div>
-          <div className="or-line or-count-num" style={line(74, 46)}><span><b>{boarded}</b>{' / '}{total}</span></div>
-        </Frame>
-      )}
+      {/* 3. QR ON: 아래 여정 틀 (제목과 노선 사이 간격) */}
+      <Frame id="journey" shown={mode.journey} className="or2-journey" label="함께 떠나는 여정">
+        {(a) => (
+          <>
+            <Line c={a(960, 951)} size={22} w={400} className="or2-ink">함께 떠나는 여정</Line>
+            {JOURNEY_ROUTE.map((name, i) => <Line key={name} c={a(ROUTE_X[i]!, 995)} size={28} w={240} className="or2-ink">{name}</Line>)}
+            {ARROW_X.map((x) => <Line key={x} c={a(x, 995)} size={28} w={60} className="or2-arrow"><span aria-hidden>→</span></Line>)}
+          </>
+        )}
+      </Frame>
 
-      {mode.operatorWait && (
-        <Frame box={HUD.operatorWait} file="operatorWait" className="or-wait" label="출발 상태">
-          <div className="or-line or-wait-text" style={line(41, 30)}>운영자 출발 대기</div>
-        </Frame>
-      )}
+      {/* 4. QR OFF: 위 가운데 작은 제목 */}
+      <Frame id="title" shown={mode.title} className="or2-title" label="제목">
+        {(a) => <Line c={a(962, 83)} size={38} w={400} className="or2-title-small"><span lang="en">{GAME_TITLE}</span></Line>}
+      </Frame>
 
-      {mode.qr && (
-        <Frame box={HUD.qr} file="qr" className="or-qr" label="접속 QR">
-          <div className="or-line or-qr-title" style={line(22, 20)}>휴대폰으로 접속</div>
-          {/* 실제 접속 주소 QR (시안의 견본 QR 아님). 흰 여백 포함 정사각, 판 가운데 */}
-          <div className="or-qr-white" style={{ left: px((HUD.qr.w - 162) / 2), top: px(39), width: px(162), height: px(162) }}><JoinQr /></div>
-          <div className="or-line or-qr-hint" style={line(213, 14)}>카메라로 찍어 주세요</div>
-        </Frame>
-      )}
+      {/* 5. QR OFF: 객차 문 위 탑승 안내 (그림 아래 화살표가 문을 가리킨다) */}
+      <Frame id="boarding" shown={mode.boardingSign} className="or2-boarding" label="탑승 안내">
+        {(a) => <Line c={a(1080, 553)} size={26} w={270} className="or2-ink">소망호 탑승하기</Line>}
+      </Frame>
 
-      {mode.boardingSign && (
-        <Frame box={HUD.boarding} file="boarding" className="or-boarding" label="탑승 안내">
-          <div className="or-line or-boarding-text" style={line(32, 30)}>소망호 탑승하기</div>
-        </Frame>
-      )}
-
-      {mode.guides && (
-        <Frame box={HUD.connection} file="connection" slice className="or-connection" label="접속 방법">
-          <div className="or-line or-heading" style={line(27, 26)}>접속 방법</div>
-          <div className="or-rule" style={{ left: px(36), right: px(36), top: px(46) }} />
-          <div className="or-line or-step" style={line(67, 25)}>① 중앙 QR 스캔 → ② 이름 입력</div>
-          <div className="or-line or-step" style={line(104, 25)}>③ 승강장에서 <b>소망호 탑승</b></div>
-        </Frame>
-      )}
-
-      {mode.guides && (
-        <Frame box={HUD.journey} file="journey" slice className="or-journey" label="함께 떠나는 여정">
-          <div className="or-tab" style={{ left: px(414), top: px(9), width: px(238), height: px(31), fontSize: px(22) }}>함께 떠나는 여정</div>
-          {STOPS.map((s, i) => (
-            <div key={s.no} className={`or-stop n${s.no}`}>
-              <span className="or-badge" style={{ left: px(STOP_X[i]!.badge - 13), top: px(61), width: px(26), height: px(26), fontSize: px(19) }}>{s.no}</span>
-              <span className="or-line or-stop-name" style={line(69, s.name.length > 6 ? 21 : 24, { left: px(STOP_X[i]!.name - 90), width: px(180), right: 'auto' })}>{s.name}</span>
-              <span className="or-line or-stop-sub" style={line(99, 18, { left: px(STOP_X[i]!.name - 90), width: px(180), right: 'auto' })}>{s.sub}</span>
-            </div>
-          ))}
-          {ARROW_X.map((x) => <span key={x} className="or-line or-arrow" aria-hidden style={line(74, 26, { left: px(x - 20), width: px(40), right: 'auto' })}>→</span>)}
-        </Frame>
-      )}
+      {/* 6. 두 모드 공통: 오른쪽 위 입장 인원 (같은 자리) */}
+      <Frame id="count" shown={mode.count} className="or2-count" label="입장 인원">
+        {(a) => (
+          <>
+            <Line c={a(1729, 66)} size={19} w={240} className="or2-ink">입장 인원</Line>
+            <Line c={a(1729, 97)} size={32} w={240} className="or2-count-num"><span><b>{boarded}</b>{' / '}{total}</span></Line>
+          </>
+        )}
+      </Frame>
     </div>
   );
 }
