@@ -11,7 +11,7 @@
  */
 import type { CSSProperties, ReactNode } from 'react';
 import type { PublicView } from '../game/publicView';
-import { type Box, JOURNEY_ROUTE, lobbyQrMode, QR_DIM_ALPHA, type Qr2Frame, qr2Box, qr2Url } from '../lobby/orangeRoof';
+import { BOARDING_SIGN_AT, BOARDING_SIGN_TEXT_OFFSET, type Box, JOURNEY_ROUTE, lobbyQrMode, QR_DIM_ALPHA, type Qr2Frame, qr2Box, qr2Url } from '../lobby/orangeRoof';
 import { GAME_TITLE } from '../shared/branding';
 import { JoinQr } from '../shared/JoinQr';
 
@@ -89,7 +89,7 @@ export function OrangeRoofHud({ view, qrVisible }: { view: PublicView; qrVisible
 
       {/* 5. QR OFF: 객차 문 위 탑승 안내 (그림 아래 화살표가 문을 가리킨다) */}
       <Frame id="boarding" shown={mode.boardingSign} className="or2-boarding" label="탑승 안내">
-        {(a) => <Line c={a(1080, 553)} size={26} w={270} className="or2-ink">소망호 탑승하기</Line>}
+        {(a) => <Line c={a(BOARDING_SIGN_AT[0] + BOARDING_SIGN_TEXT_OFFSET[0], BOARDING_SIGN_AT[1] + BOARDING_SIGN_TEXT_OFFSET[1])} size={26} w={270} className="or2-ink">소망호 탑승하기</Line>}
       </Frame>
 
       {/* 6. 두 모드 공통: 오른쪽 위 입장 인원 (같은 자리) */}

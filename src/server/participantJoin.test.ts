@@ -142,10 +142,11 @@ describe('포털 입장 (enter)', () => {
     expect(rs.map((r) => r.status)).toEqual([200, 200, 200]);
     expect(events.map((e) => (e as { participantId?: string }).participantId).sort()).toEqual(['p1', 'p2', 'p3']);
   });
-  it('처음 로비 탑승 = 소망호 객차 문 앞 (예전 가운데 포털 자리에서 멀리 왼쪽은 거절)', async () => {
+  it('처음 로비 탑승 = 소망호 객차 문 앞 (문 범위 밖은 거절, 2026-11-13 문 가운데 게임 x 415)', async () => {
     const { repo, events } = memoryJoinRepo();
     const deviceToken = await identify(repo);
-    expect(PORTAL_X).toBeGreaterThan(OLD_PORTAL_X); // 문은 예전 포털보다 오른쪽
+    expect(PORTAL_X).not.toBe(OLD_PORTAL_X); // 탑승 자리는 예전 가운데 포털이 아니라 객차 문 (2026-11-13 배율 승인 후 x 415)
+    expect(PORTAL_X).toBe(415);
     expect((await call(repo, { action: 'enter', deviceToken, x: PORTAL_X - PORTAL_ENTER_RANGE - 1 })).status).toBe(422);
     expect(events).toHaveLength(0);
     expect((await call(repo, { action: 'enter', deviceToken, x: PORTAL_X + PORTAL_ENTER_RANGE - 1 })).status).toBe(200);

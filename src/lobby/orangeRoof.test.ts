@@ -4,6 +4,7 @@ import { BOARDING_DOOR_X, INITIAL_GROUND_Y, INITIAL_SCENE, PORTAL_RANGE, spawnX,
 import {
   DOOR_RISE, DOOR_X, FRAME_PAD, JOURNEY_ROUTE, lobbyQrMode, ORANGE_ROOF_FILES, ORANGE_ROOF_SIZES, orangeRoofUrl, QR_DIM_ALPHA, QR2_FILES, QR2_SIZES, QR2_VISIBLE, type Qr2Frame, qr2Box, qr2Url, REF_TO_GAME, STATION_SIGN, STEPS, TRAIN_RAIL_Y, trainBox, WALK_Y, BOARDING_DOOR, DOOR_BOX,
 } from './orangeRoof';
+import { SOMANG_EXPRESS_SCALE } from '../art/somangExpressV2';
 
 const pngSize = (url: string) => { const buf = readFileSync(`public${url}`); return [buf.readUInt32BE(16), buf.readUInt32BE(20)]; };
 
@@ -12,18 +13,21 @@ describe('주황색 지붕 소망역 배치 (1920 × 1080, ASSET_QA_REPORT)', ()
     if (!existsSync(`public${orangeRoofUrl('background')}`)) return;
     for (const k of Object.keys(ORANGE_ROOF_FILES) as (keyof typeof ORANGE_ROOF_FILES)[]) expect([k, pngSize(orangeRoofUrl(k))]).toEqual([k, ORANGE_ROOF_SIZES[k]]);
   });
-  it('열차(소망호 v2): 승인 로비의 표시 폭 862·정차 x 1010 그대로, 높이 262 × 862/1680, 바퀴(261행)가 레일 y 855', () => {
+  it('열차(소망호 v2, 2026-11-13 배율 승인): 공통 배율 0.68, 바퀴(261행)가 앞쪽 레일 윗면 y 851, 앞부분까지 화면 안, 역명판을 가리지 않음', () => {
     const t = trainBox();
-    expect(t.x).toBe(1010);
-    expect(t.w).toBe(862);
-    expect(t.h).toBeCloseTo((262 * 862) / 1680, 9);
+    expect(t.scale).toBe(SOMANG_EXPRESS_SCALE);
+    expect(SOMANG_EXPRESS_SCALE).toBe(0.68);
+    expect(t.w).toBeCloseTo(1680 * 0.68, 9);
+    expect(t.h).toBeCloseTo(262 * 0.68, 9);
+    expect(TRAIN_RAIL_Y).toBe(851); // station-background.png 실측: 앞쪽 레일 윗면 850–851 (뒤쪽 레일 823)
     expect(t.y + 261 * t.scale).toBeCloseTo(TRAIN_RAIL_Y, 9);
-    expect(t.x + t.w).toBeLessThanOrEqual(1920); // 화면 안
+    expect(t.x + t.w).toBeLessThanOrEqual(1910); // 기관차 앞부분까지 화면 안
+    expect(t.y).toBeGreaterThan(629); // 역명판(y 566–629) 아래
   });
-  it('탑승 문 = 뒤 객차 문 (예전 탑승 줄 x ≈ 1081 근처), 계단 위 = 문턱, 아래 = 걷는 줄 903, 폭 = 열차 배율', () => {
+  it('탑승 문 = 뒤 객차 문 (가운데 x 830), 계단 위 = 문턱, 아래 = 걷는 줄 903, 폭 = 열차 배율', () => {
     const t = trainBox();
     expect(BOARDING_DOOR).toBe('rear');
-    expect(Math.abs(DOOR_X - 1081.18)).toBeLessThan(20); // 승인 로비의 탑승 줄과 거의 같은 자리
+    expect(DOOR_X).toBeCloseTo(830, 9); // 2026-11-13 배율 승인: 문 가운데 x 830 (게임 415, 처음 나타나는 자리 밖)
     expect(DOOR_X).toBeCloseTo(t.x + 102 * t.scale, 9); // 뒤 문 기준점
     expect(STEPS.y).toBeCloseTo(t.y + 187 * t.scale, 9); // 문턱
     expect(STEPS.y + STEPS.h).toBeCloseTo(WALK_Y, 9);
@@ -32,6 +36,12 @@ describe('주황색 지붕 소망역 배치 (1920 × 1080, ASSET_QA_REPORT)', ()
     expect(DOOR_BOX.x).toBeCloseTo(t.x + 68 * t.scale, 9);
     expect(DOOR_BOX.y + DOOR_BOX.h).toBeCloseTo(t.y + 197 * t.scale, 9);
     expect(STEPS.x).toBeGreaterThan(t.x);
+  });
+  it('「소망호 탑승하기」 판은 탑승 문을 따라간다 (문 가운데·문 윗변과의 간격은 승인 QR 시안 그대로)', () => {
+    const [bx, by] = QR2_VISIBLE.boarding;
+    expect(bx - DOOR_X).toBeCloseTo(950.68 - 1062.3418367346939, 6);
+    expect(by - DOOR_BOX.y).toBeCloseTo(530.51 - 751.8935714285714, 6);
+    expect(by).toBeGreaterThan(0);
   });
   it('QR 화면 Spring Frame v2: PNG 크기 = QA 표, 캔버스 = 보이는 틀 − (4, 4), 보이는 틀 900 × 630 · 980 × 117 근처', () => {
     if (existsSync(`public${qr2Url('info')}`)) for (const k of Object.keys(QR2_FILES) as Qr2Frame[]) expect([k, pngSize(qr2Url(k))]).toEqual([k, QR2_SIZES[k]]);

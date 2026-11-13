@@ -11,18 +11,25 @@
  *   새로 연 화면·재접속은 직전 상태가 없으므로 연출하지 않는다 (점수는 서버 값 그대로, 연출은 표시만).
  */
 import type { PublicCrossword, PublicParticipant, PublicView } from '../game/publicView';
-import { placeTrain } from '../art/somangExpressV2';
+import { placeTrain, SOMANG_EXPRESS_W } from '../art/somangExpressV2';
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
 /** 승인 시안 좌표(1920 × 1080, layout.json의 [x, y, w, h]) → 게임 좌표(÷ 2) */
 const d = (x: number, y: number, w: number, h: number): Rect => ({ x: x / 2, y: y / 2, w: w / 2, h: h / 2 });
 /**
- * 소망호 정차 자리 (도착·완료 공통). 2026-11-13 classic v2 그림: 예전 표시 폭 742·왼쪽 x 589·레일 접촉선 y 974(1920 기준)는 그대로,
- * scale = 742 / 1680, 높이 = 262 × scale, top = 974 − 261 × scale (art/somangExpressV2). 예전 그림 자리는 layout.json railwayRevision.trainStop.
+ * 소망호 정차 자리 (도착·완료 공통). 2026-11-13 배율 승인: 로비와 같은 공통 배율 SOMANG_EXPRESS_SCALE(0.68, 폭 1142.4)로 화면 가로 가운데,
+ * 바퀴(261행)는 앞쪽 레일 윗면 y 1005 (stage1-forest-background-with-railway.png 실측: 뒤쪽 레일 973–974, 앞쪽 1004–1006).
+ * top = 1005 − 261 × 0.68. 예전: 폭 742 · x 589 · 뒤쪽 레일 974 (layout.json railwayRevision.trainStop).
  */
-export const STAGE1_TRAIN_RAIL_Y = 974;
-const STAGE1_TRAIN = (() => { const t = placeTrain(742, 589, STAGE1_TRAIN_RAIL_Y); return d(t.x, t.y, t.w, t.h); })();
+export const STAGE1_TRAIN_RAIL_Y = 1005;
+const STAGE1_TRAIN = (() => { const t = placeTrain(SOMANG_EXPRESS_W, 960 - SOMANG_EXPRESS_W / 2, STAGE1_TRAIN_RAIL_Y); return d(t.x, t.y, t.w, t.h); })();
+/**
+ * 열차 바닥 그림자: layout.json에서 열차(폭 742)에 맞춘 비율 그대로 — 왼쪽 +10/742, 폭 700/742, 바퀴 줄 14px 위에서 높이 24.
+ * 덩굴 봉인(두 쪽 258 × 310, 크기 그대로)은 맨 아래 가로대가 이 그림자 아래끝에 오도록 같이 내린다.
+ */
+const STAGE1_TRAIN_SHADOW = d(STAGE1_TRAIN.x * 2 + (STAGE1_TRAIN.w * 2 * 10) / 742, STAGE1_TRAIN_RAIL_Y - 14, (STAGE1_TRAIN.w * 2 * 700) / 742, 24);
+const VINE_Y = STAGE1_TRAIN_RAIL_Y - 14 + 24 - 310;
 
 /**
  * 십자말 화면 배치 — 승인 시안 approved-concept-v1 (2026-11-11, public/assets/stage1/approved-concept-v1/layout.json ÷ 2).
@@ -54,22 +61,22 @@ export const STAGE1_V3 = {
 export const STAGE1_ARRIVAL = {
   // 2026-11-11 확정: 열차는 숲길 입구 가운데 돌 아치 바로 앞(1920 x 960)에 멈추고, 그 자리에서 봉인된다.
   // 그림·크기·높이는 layout.json 그대로, 가로 자리만 옮겼다 (layout.json 열차 x 28 → 589).
-  // 봉인(덩굴 두 쪽 + 「봉인」 판)은 열차 가운데(x 960 · y 867)에 맞추고, 덩굴 그림 맨 아래 가로대가 열차 그림자 아래끝(y 984)에 오게 했다
-  vineLeft: d(702, 674, 258, 310),
-  vineRight: d(960, 674, 258, 310),
+  // 봉인(덩굴 두 쪽 + 「봉인」 판)은 열차 가운데(x 960)에 맞추고, 덩굴 그림 맨 아래 가로대가 열차 그림자 아래끝(2026-11-13: y 1015, 예전 984)에 오게 했다
+  vineLeft: d(702, VINE_Y, 258, 310), // 크기·가로 자리는 시안 그대로, 아래 가로대가 열차 그림자 아래끝에 오게 (예전 y 674)
+  vineRight: d(960, VINE_Y, 258, 310),
   seal: d(889, (STAGE1_TRAIN.y + STAGE1_TRAIN.h / 2) * 2 - 81 / 2, 143, 81), // 열차 세로 중앙에 봉인을 맞춘다
   // 브리핑 판: 좌우만 화면 가운데 (2026-11-11, 높이·크기는 layout.json 그대로 y 130 · 690 × 294, 글자 영역은 판 기준 같은 안쪽 여백)
   mission: d(615, 130, 690, 294),
   missionText: d(647, 150, 626, 254), // 미션 판 안쪽 글자 영역
   train: STAGE1_TRAIN,
-  trainShadow: d(599, 960, 700, 24),
+  trainShadow: STAGE1_TRAIN_SHADOW,
 } as const;
 
 /** 완료 연출 화면 배치 — 같은 layout.json의 complete */
 export const STAGE1_COMPLETE = {
   // 완료: 도착 때 봉인된 열차와 같은 자리(가운데 아치 앞, 같은 크기)에서 덩굴이 좌우로 열리며 사라진 뒤 열차 출발 (2026-11-11)
-  vineLeft: d(702, 674, 258, 310),
-  vineRight: d(960, 674, 258, 310),
+  vineLeft: d(702, VINE_Y, 258, 310),
+  vineRight: d(960, VINE_Y, 258, 310),
   frame: d(0, 194, 778, 539),
   frameBacking: d(75, 268, 631, 411),
   board: d(78, 273, 627, 363), // tileGrid: 완성 판 자리 (12 × 9 → 1920에서 칸 40px, 가운데)
@@ -79,7 +86,7 @@ export const STAGE1_COMPLETE = {
   progressText: d(1530, 38, 326, 36),
   progressBar: d(1538, 80, 310, 12),
   train: STAGE1_TRAIN, // = STAGE1_ARRIVAL.train (layout.json complete.train [48, 767, 654, 218] 대신)
-  trainShadow: d(599, 960, 700, 24), // = STAGE1_ARRIVAL.trainShadow
+  trainShadow: STAGE1_TRAIN_SHADOW, // = STAGE1_ARRIVAL.trainShadow
 } as const;
 
 /** 활성 판 크기 (STAGE1_EXPECTED와 같은 값 — 화면은 공개 상태의 rows·cols를 쓰고, 이 값은 기본값·테스트용) */

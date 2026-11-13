@@ -57,6 +57,16 @@ export const SX2 = {
   previewCapacity: 20,
 } as const;
 
+/**
+ * 소망호 공통 표시 배율 (2026-11-13 승인): 처음 로비와 Stage 1이 같은 1920 × 1080 좌표에서 같은 크기로 보이도록.
+ * 1680 × 262 → 1142.4 × 178.16. 캐릭터 키(약 133)의 1.34배, 문 안쪽 높이 121 × 0.68 ≈ 82.
+ * 로비에서 기관차 앞부분까지 화면 안에 두고(오른쪽 끝 ≤ 1910), 탑승 문이 처음 나타나는 자리 밖에 있는 가장 큰 값.
+ * (Stage 2·마지막 스테이지는 아직 각자의 표시 폭을 쓴다)
+ */
+export const SOMANG_EXPRESS_SCALE = 0.68;
+/** 공통 배율로 그린 열차 폭 (1920 기준) */
+export const SOMANG_EXPRESS_W = SX2.w * SOMANG_EXPRESS_SCALE;
+
 export type DoorId = keyof typeof SX2.doors;
 export type EffectId = keyof typeof SX2.effects;
 

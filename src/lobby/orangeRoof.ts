@@ -3,12 +3,12 @@
  *
  * - 시안: design-references/lobby-morning-concept-v1/orange-roof/ (역 전경 · 참가자 대기 · 직접 탑승) — 배치 참고만.
  * - 그림: public/assets/lobby/orange-roof-approved-v1/ (ASSET_QA_REPORT). 열차는 소망호 classic v2 (art/somangExpressV2, 2026-11-13).
- *   열차 표시 폭(862)·정차 x(1010)·레일 y(855)는 승인 로비 그대로, 높이·top은 v2 비율로 다시 계산한다.
+ *   열차는 공통 배율 0.68(2026-11-13 승인), 바퀴는 앞쪽 레일 윗면 y 851, 탑승 문 가운데 x 830 (아래 TRAIN_* 참고).
  * - 좌표는 1920 × 1080 기준. 로비 캔버스(1672 × 941 에셋 픽셀)에는 REF_TO_ART배, 게임 좌표(960 × 540)에는 ÷ 2.
  * - 단계 사이 로비·엔딩 광장은 이 값을 쓰지 않는다 (기존 그림·기존 좌표 그대로).
  * - UI 틀 위치는 시안에 틀 PNG를 맞춰 잰 값 (왼쪽 위 = PNG 왼쪽 위, 틀 본체는 PNG 안 (4, 4)부터).
  */
-import { type DoorId, patchBox, placeTrain, stairsBox, SX2, type TrainPlacement } from '../art/somangExpressV2';
+import { type DoorId, patchBox, placeTrain, SOMANG_EXPRESS_SCALE, SOMANG_EXPRESS_W, stairsBox, SX2, type TrainPlacement } from '../art/somangExpressV2';
 
 export const OR_BASE = '/assets/lobby/orange-roof-approved-v1/';
 export const ORANGE_ROOF_FILES = {
@@ -38,16 +38,21 @@ export const REF_TO_GAME = 960 / REF_W;
 export interface Box { x: number; y: number; w: number; h: number }
 const b = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
 
-/** 열차: 표시 폭 862, 정차 x 1010, 바퀴 = 레일 y 855 (승인 로비 값 그대로, 그림은 v2) */
-export const TRAIN_W = 862;
-export const TRAIN_X = 1010;
-export const TRAIN_RAIL_Y = 855;
+/**
+ * 2026-11-13 배율 승인: 공통 배율 SOMANG_EXPRESS_SCALE(0.68)로 키우고, 바퀴(261행)를 앞쪽 레일 윗면 y 851에 둔다
+ * (station-background.png 실측: 뒤쪽 레일 823, 앞쪽 레일 850–851). 예전: 폭 862 · x 1010 · 레일 855.
+ * 탑승 문(뒤 객차 문 기준점 x 102) 가운데를 x 830(게임 415)에 둔다 — 처음 나타나는 자리(게임 ≤ 356, ≥ 604)의 문 범위(±54) 밖.
+ */
+export const TRAIN_W = SOMANG_EXPRESS_W;
+export const BOARDING_DOOR_CENTER_X = 830;
+export const TRAIN_X = BOARDING_DOOR_CENTER_X - SX2.doors.rear.anchor[0] * SOMANG_EXPRESS_SCALE;
+export const TRAIN_RAIL_Y = 851;
 export const trainBox = (): TrainPlacement => placeTrain(TRAIN_W, TRAIN_X, TRAIN_RAIL_Y);
 /** 참가자 발 기준선 (시안의 걷는 줄) */
 export const WALK_Y = 903;
 /**
- * 탑승 문 = v2 뒤 객차 문 (2026-11-13). v2 시안은 앞 객차 문이지만 이 로비에서는 앞 문이 x ≈ 1486(오른쪽 대기 줄 한가운데)이라,
- * 승인 로비의 탑승 줄(예전 계단 가운데 x ≈ 1081)에 가까운 뒤 문(x ≈ 1068)을 쓴다. 문은 탑승 가능한 동안 열림.
+ * 탑승 문 = v2 뒤 객차 문 (2026-11-13). v2 시안은 앞 객차 문이지만 이 로비에서는 앞 문이 x ≈ 1386(오른쪽에서 처음 나타나는 자리 한가운데)이라,
+ * 뒤 객차 문을 쓴다 (가운데 x 830, 2026-11-13). 문은 탑승 가능한 동안 열림.
  */
 export const BOARDING_DOOR: DoorId = 'rear';
 /** 객차 문 계단: 위 = 문턱, 아래 = 걷는 줄, 폭 = 열차 배율 (v2 계단 5단을 세로로만 맞춤) */
@@ -79,8 +84,15 @@ export type Qr2Frame = keyof typeof QR2_FILES;
 export const qr2Url = (k: Qr2Frame) => `${QR2_BASE}${QR2_FILES[k]}`;
 /** PNG 캔버스 크기 */
 export const QR2_SIZES: Record<Qr2Frame, [number, number]> = { info: [913, 644], journey: [993, 131], title: [413, 86], count: [257, 94], boarding: [273, 68] };
-/** 보이는 틀 왼쪽 위 (QA 보고서) */
-export const QR2_VISIBLE: Record<Qr2Frame, [number, number]> = { info: [510, 225], journey: [470, 921], title: [760, 46], count: [1608, 46], boarding: [950.68, 530.51] };
+/**
+ * 「소망호 탑승하기」 판(아래 화살표가 문을 가리킴)은 탑승 문을 따라간다: 승인 QR 시안(예전 문 가운데 1062.34 · 문 윗변 751.89)에서의
+ * 간격 그대로 (판 보이는 왼쪽 위 950.68, 530.51 → 문 가운데 −111.66, 문 윗변 −221.38).
+ */
+export const BOARDING_SIGN_AT: [number, number] = [DOOR_X + (950.68 - 1062.3418367346939), DOOR_BOX.y + (530.51 - 751.8935714285714)];
+/** 판 안 「소망호 탑승하기」 글자 가운데 (판 보이는 왼쪽 위 기준, 시안 1080, 553) */
+export const BOARDING_SIGN_TEXT_OFFSET: [number, number] = [1080 - 950.68, 553 - 530.51];
+/** 보이는 틀 왼쪽 위 (QA 보고서). 탑승 안내 판만 탑승 문 기준 (BOARDING_SIGN_AT) */
+export const QR2_VISIBLE: Record<Qr2Frame, [number, number]> = { info: [510, 225], journey: [470, 921], title: [760, 46], count: [1608, 46], boarding: BOARDING_SIGN_AT };
 /** 틀 PNG 안 본체 시작 (투명 여백) */
 export const FRAME_PAD = 4;
 /** PNG 캔버스 자리 = 보이는 틀 − (4, 4) */
