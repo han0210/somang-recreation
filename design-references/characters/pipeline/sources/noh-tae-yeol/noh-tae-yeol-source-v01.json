@@ -1,0 +1,76 @@
+{
+  "characterId": "noh-tae-yeol",
+  "version": "v01",
+  "source": "noh-tae-yeol-source-v01.png",
+  "originalFilename": "노태열.png",
+  "sha256": "c0e42e34861df9e54cc0cfe2aed89a66a1b826e0cbe73135b0ae90e5b6bc8c2f",
+  "registeredAt": "2026-11-13T05:35:26.336Z",
+  "note": null,
+  "inspection": {
+    "width": 1254,
+    "height": 1254,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1152587,
+      "opaque": 1703,
+      "partial": 418226,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 334,
+      "minY": 55,
+      "maxX": 918,
+      "maxY": 1210,
+      "width": 585,
+      "height": 1156
+    },
+    "opaqueColors": 31534,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7168857356789656,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.509,
+          "offsetX": 0,
+          "offsetY": 1
+        },
+        {
+          "cell": 3,
+          "score": 0.344,
+          "offsetX": 2,
+          "offsetY": 2
+        },
+        {
+          "cell": 4,
+          "score": 0.26,
+          "offsetX": 2,
+          "offsetY": 0
+        },
+        {
+          "cell": 5,
+          "score": 0.217,
+          "offsetX": 3,
+          "offsetY": 3
+        },
+        {
+          "cell": 6,
+          "score": 0.189,
+          "offsetX": 4,
+          "offsetY": 5
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 71.7%: 아트 재생성 검토 권장"
+    ]
+  }
+}

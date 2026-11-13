@@ -10,7 +10,7 @@
  * 움직임: 오른쪽 1초 → 멈춤 1초 → 왼쪽 1초 → 멈춤 2초 반복 (로비 걷기 속도, 서로 겹치지 않게 짧게).
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { lobbyTestCast, testHeadSpriteFor, testWalkSpriteFor } from '../data/lobbyTestCast';
+import { lobbyTestCast, testHeadSpriteFor, testWalkSpriteFor, walkPreviewCast } from '../data/lobbyTestCast';
 import { officialParticipants } from '../data/officialRoster';
 import type { PublicView } from '../game/publicView';
 import { clampX, WALK_SPEED } from '../lobby/geometry';
@@ -45,8 +45,14 @@ export function castPreviewWalk(t: number, startX: number): { x: number; dir: -1
 const CAST_WALKERS: Record<string, number> = { 김하선: 60, 유영훈: 170, 김의종: 280, 박예은: 520, 이혜진: 630 };
 
 export function HeadPreview() {
-  const castMode = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('cast') === '1';
-  return castMode ? <CastPreview /> : <CompareKim />;
+  const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+  const cast = params.get('cast');
+  if (cast === 'all') {
+    // 걷기 시트 전체 미리보기 (2026-11-13): #/head?cast=all, 반씩 보기 &part=1 · &part=2
+    const part = params.get('part') === '1' ? 1 : params.get('part') === '2' ? 2 : undefined;
+    return <CastPreview all={part ?? 0} />;
+  }
+  return cast === '1' ? <CastPreview /> : <CompareKim />;
 }
 
 /** 직접 조작 한 번(1프레임)만큼 이동: 누른 방향으로 기존 걷기 속도, 화면 양끝에서 멈춤 */
@@ -54,8 +60,10 @@ export function manualStep(x: number, dir: -1 | 0 | 1, dtMs: number): number {
   return clampX(x + (dir * WALK_SPEED * Math.min(dtMs, 100)) / 1000);
 }
 
-function CastPreview() {
-  const cast = useMemo(() => lobbyTestCast(), []);
+/** @param all 없으면 로비 테스트 출연자, 0이면 걷기 시트 전체, 1·2면 그 절반 (모두 lobbyX에서 출발해 같은 순서로 걷는다) */
+function CastPreview({ all }: { all?: 0 | 1 | 2 } = {}) {
+  const cast = useMemo(() => (all === undefined ? lobbyTestCast() : walkPreviewCast(all === 0 ? undefined : all)), [all]);
+  const starts = useMemo<Record<string, number>>(() => (all === undefined ? CAST_WALKERS : Object.fromEntries(cast.map((p) => [p.name, p.lobbyX]))), [all, cast]);
   const view = useMemo(() => ({ participants: cast.map((p) => ({ ...p, boarded: false, enteredNext: false })) }) as unknown as PublicView, [cast]);
   // 직접 조작 상태 (렌더링과 무관하게 매 프레임 읽으므로 ref)
   const manual = useRef({ on: false, x: CAST_WALKERS['이혜진']!, dir: 0 as -1 | 0 | 1, last: 0 });
@@ -83,11 +91,11 @@ function CastPreview() {
           m.last = now;
           return { id: p.id, x: m.x, dir: m.dir, scene: 'initial' };
         }
-        const start = CAST_WALKERS[p.name];
+        const start = starts[p.name];
         return { id: p.id, ...(start === undefined ? { x: p.lobbyX, dir: 0 as const } : castPreviewWalk(now - t0, start)), scene: 'initial' };
       }),
     };
-  }, [cast]);
+  }, [cast, starts]);
   const hold = (dir: -1 | 1) => ({
     onPointerDown: (e: React.PointerEvent) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); press(dir); },
     onPointerUp: () => press(0), onPointerCancel: () => press(0), onPointerLeave: () => { if (manual.current.dir === dir) press(0); },

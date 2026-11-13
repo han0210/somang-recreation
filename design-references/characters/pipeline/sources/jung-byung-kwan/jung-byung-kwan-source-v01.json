@@ -1,0 +1,76 @@
+{
+  "characterId": "jung-byung-kwan",
+  "version": "v01",
+  "source": "jung-byung-kwan-source-v01.png",
+  "originalFilename": "정병관.png",
+  "sha256": "3d37641090d0453d5c369aed8584f1c8c0f8e8690a47b6d676af8f56f821140d",
+  "registeredAt": "2026-11-13T05:35:29.945Z",
+  "note": null,
+  "inspection": {
+    "width": 1174,
+    "height": 1339,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1220672,
+      "opaque": 665,
+      "partial": 350649,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 339,
+      "minY": 153,
+      "maxX": 814,
+      "maxY": 1206,
+      "width": 476,
+      "height": 1054
+    },
+    "opaqueColors": 38714,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7545756897837435,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.51,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 3,
+          "score": 0.348,
+          "offsetX": 1,
+          "offsetY": 2
+        },
+        {
+          "cell": 4,
+          "score": 0.288,
+          "offsetX": 3,
+          "offsetY": 3
+        },
+        {
+          "cell": 5,
+          "score": 0.214,
+          "offsetX": 0,
+          "offsetY": 3
+        },
+        {
+          "cell": 6,
+          "score": 0.179,
+          "offsetX": 1,
+          "offsetY": 5
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 75.5%: 아트 재생성 검토 권장"
+    ]
+  }
+}

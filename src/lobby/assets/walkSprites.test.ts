@@ -168,6 +168,19 @@ const PILOT_SHEETS = [
   { name: '김의종 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/kim-ui-jong-walk-v01-128x128x6.png', project: 'design-references/characters/animations/kim-ui-jong/kim-ui-jong-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
   { name: '박예은 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/park-ye-eun-walk-v01-128x128x6.png', project: 'design-references/characters/animations/park-ye-eun/park-ye-eun-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
   { name: '이혜진 walk v03 (64색·문워크 수정)', sheet: '/assets/characters/test/lee-hye-jin-walk-v03-128x128x6.png', project: 'design-references/characters/animations/lee-hye-jin/lee-hye-jin-walk-v03-128x128x6.png', maxColors: 64, forwardStep: true },
+  { name: '이혜진 walk v04 (핑크 트위드)', sheet: '/assets/characters/test/lee-hye-jin-walk-v04-128x128x6.png', project: 'design-references/characters/animations/lee-hye-jin/lee-hye-jin-walk-v04-128x128x6.png', maxColors: 64, forwardStep: true },
+  // 2026-11-13 남은 승인 캐릭터 9명 (공통 생성기 scripts/pipeline/walk_sheet.py, cast-b128-p64-avg-v2)
+  { name: '반예선 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/ban-ye-seon-walk-v01-128x128x6.png', project: 'design-references/characters/animations/ban-ye-seon/ban-ye-seon-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  { name: '노태열 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/noh-tae-yeol-walk-v01-128x128x6.png', project: 'design-references/characters/animations/noh-tae-yeol/noh-tae-yeol-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  { name: '백창대 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/baek-chang-dae-walk-v01-128x128x6.png', project: 'design-references/characters/animations/baek-chang-dae/baek-chang-dae-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  { name: '안우리 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/ahn-woo-ri-walk-v01-128x128x6.png', project: 'design-references/characters/animations/ahn-woo-ri/ahn-woo-ri-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  { name: '이차영 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/lee-cha-young-walk-v01-128x128x6.png', project: 'design-references/characters/animations/lee-cha-young/lee-cha-young-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  // 이차영 v02: 발끝 방향 수정 승인본(approved/이차영-v03.png, 2026-11-13) 기준
+  { name: '이차영 walk v02 (발끝 방향 수정본)', sheet: '/assets/characters/test/lee-cha-young-walk-v02-128x128x6.png', project: 'design-references/characters/animations/lee-cha-young/lee-cha-young-walk-v02-128x128x6.png', maxColors: 64, forwardStep: true },
+  { name: '정병관 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/jung-byung-kwan-walk-v01-128x128x6.png', project: 'design-references/characters/animations/jung-byung-kwan/jung-byung-kwan-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  { name: '정의찬 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/jung-eui-chan-walk-v01-128x128x6.png', project: 'design-references/characters/animations/jung-eui-chan/jung-eui-chan-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  { name: '양은하 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/yang-eun-ha-walk-v01-128x128x6.png', project: 'design-references/characters/animations/yang-eun-ha/yang-eun-ha-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  { name: '윤소정 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/yoon-so-jung-walk-v01-128x128x6.png', project: 'design-references/characters/animations/yoon-so-jung/yoon-so-jung-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
 ];
 
 describe.each(PILOT_SHEETS as Array<{ name: string; sheet: string; project: string; maxColors?: number; forwardStep?: boolean; blinkSame?: boolean }>)('파일럿 시트 파일 ($name, 128 기준)', ({ sheet: SHEET, project: PROJECT, maxColors = 40, forwardStep = false, blinkSame = false }) => {

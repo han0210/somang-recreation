@@ -1,0 +1,76 @@
+{
+  "characterId": "yang-eun-ha",
+  "version": "v01",
+  "source": "yang-eun-ha-source-v01.png",
+  "originalFilename": "양은하.png",
+  "sha256": "dc18773da6bcb0b44d90f3521eac76575061746321cd2156ede81092453d0965",
+  "registeredAt": "2026-11-13T05:35:31.142Z",
+  "note": null,
+  "inspection": {
+    "width": 1174,
+    "height": 1339,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1222474,
+      "opaque": 1241,
+      "partial": 348271,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 328,
+      "minY": 133,
+      "maxX": 833,
+      "maxY": 1163,
+      "width": 506,
+      "height": 1031
+    },
+    "opaqueColors": 33245,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7291885454041542,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.505,
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "cell": 3,
+          "score": 0.337,
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "cell": 4,
+          "score": 0.256,
+          "offsetX": 3,
+          "offsetY": 3
+        },
+        {
+          "cell": 5,
+          "score": 0.238,
+          "offsetX": 3,
+          "offsetY": 1
+        },
+        {
+          "cell": 6,
+          "score": 0.178,
+          "offsetX": 2,
+          "offsetY": 0
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 72.9%: 아트 재생성 검토 권장"
+    ]
+  }
+}

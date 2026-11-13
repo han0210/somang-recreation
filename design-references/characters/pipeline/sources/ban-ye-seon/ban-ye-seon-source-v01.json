@@ -1,0 +1,76 @@
+{
+  "characterId": "ban-ye-seon",
+  "version": "v01",
+  "source": "ban-ye-seon-source-v01.png",
+  "originalFilename": "반예선.png",
+  "sha256": "c7dc943d1b1c3afc7f1942b2e19cd5445a744c996e07f8af9430af2070d5b53b",
+  "registeredAt": "2026-11-13T05:35:25.240Z",
+  "note": null,
+  "inspection": {
+    "width": 1236,
+    "height": 1273,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 999428,
+      "opaque": 1559,
+      "partial": 572441,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 344,
+      "minY": 159,
+      "maxX": 885,
+      "maxY": 1192,
+      "width": 542,
+      "height": 1034
+    },
+    "opaqueColors": 29003,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7137891952154098,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.504,
+          "offsetX": 1,
+          "offsetY": 0
+        },
+        {
+          "cell": 3,
+          "score": 0.349,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 4,
+          "score": 0.265,
+          "offsetX": 2,
+          "offsetY": 0
+        },
+        {
+          "cell": 5,
+          "score": 0.22,
+          "offsetX": 4,
+          "offsetY": 3
+        },
+        {
+          "cell": 6,
+          "score": 0.183,
+          "offsetX": 0,
+          "offsetY": 1
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 71.4%: 아트 재생성 검토 권장"
+    ]
+  }
+}

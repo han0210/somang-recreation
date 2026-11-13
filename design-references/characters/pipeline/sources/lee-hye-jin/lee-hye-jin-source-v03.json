@@ -1,0 +1,76 @@
+{
+  "characterId": "lee-hye-jin",
+  "version": "v03",
+  "source": "lee-hye-jin-source-v03.png",
+  "originalFilename": "이혜진-핑크트위드-v01.png",
+  "sha256": "d6457bdeef81e2309385ed5feb0b0358a51cc534b6b632434278f91bb5f177a2",
+  "registeredAt": "2026-11-13T17:19:39.807Z",
+  "note": null,
+  "inspection": {
+    "width": 1060,
+    "height": 1484,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1100563,
+      "opaque": 1099,
+      "partial": 471378,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 245,
+      "minY": 173,
+      "maxX": 789,
+      "maxY": 1337,
+      "width": 545,
+      "height": 1165
+    },
+    "opaqueColors": 45751,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7901287235226472,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.505,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 3,
+          "score": 0.347,
+          "offsetX": 2,
+          "offsetY": 1
+        },
+        {
+          "cell": 4,
+          "score": 0.265,
+          "offsetX": 3,
+          "offsetY": 1
+        },
+        {
+          "cell": 5,
+          "score": 0.216,
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "cell": 6,
+          "score": 0.185,
+          "offsetX": 3,
+          "offsetY": 1
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 79.0%: 아트 재생성 검토 권장"
+    ]
+  }
+}

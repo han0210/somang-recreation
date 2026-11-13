@@ -1,0 +1,76 @@
+{
+  "characterId": "lee-cha-young",
+  "version": "v02",
+  "source": "lee-cha-young-source-v02.png",
+  "originalFilename": "이차영-v03.png",
+  "sha256": "44ad04e5bfc906b4bbc9d832e183f9618e6b6d9c98a9b2a4ac67d8413e8e6fa8",
+  "registeredAt": "2026-11-13T10:56:21.202Z",
+  "note": null,
+  "inspection": {
+    "width": 1174,
+    "height": 1339,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1117747,
+      "opaque": 790,
+      "partial": 453449,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 314,
+      "minY": 172,
+      "maxX": 858,
+      "maxY": 1265,
+      "width": 545,
+      "height": 1094
+    },
+    "opaqueColors": 41674,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7083037422397711,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.51,
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "cell": 3,
+          "score": 0.349,
+          "offsetX": 0,
+          "offsetY": 1
+        },
+        {
+          "cell": 4,
+          "score": 0.266,
+          "offsetX": 2,
+          "offsetY": 2
+        },
+        {
+          "cell": 5,
+          "score": 0.214,
+          "offsetX": 2,
+          "offsetY": 1
+        },
+        {
+          "cell": 6,
+          "score": 0.182,
+          "offsetX": 3,
+          "offsetY": 1
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 70.8%: 아트 재생성 검토 권장"
+    ]
+  }
+}

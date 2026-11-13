@@ -54,3 +54,17 @@
 - 검사: 발 줄 6프레임 모두 125, 흔들림 1px, 64색 모두 후보 팔레트 안, 2–5 서로 다름, 0≠1.
 - 내부 탈락: `evidence/TEST-REJECTED-internal-walk-v03-attempt1-eye-white-left.png` (깜빡임 때 흰자 1px 남음)
 - **상태: APPROVED (2026-11-12 사용자 명시 승인)** — 이 시트와 128 후보, 설정 cast-b128-p64-avg-v2. 이전 버전은 보존만(미승인). 원본 승인 그림은 바꾸지 않음.
+
+---
+
+## v04 (2026-11-14) — 핑크 트위드 승인본 기준 · 테스트 파생본 (승인 아트 아님) · 현재 런타임 사용본
+
+- 원본: `approved/이혜진-핑크트위드-v01.png` (ROSTER 2026-11-13 승인, 1060×1484 캔버스 예외, SHA-256 `d6457bde…`) — 바꾸지 않음
+- 등록 원본: `pipeline/sources/lee-hye-jin/lee-hye-jin-source-v03.png` (같은 바이트)
+- 128 후보: `pipeline/candidates/lee-hye-jin/v03/lee-hye-jin-B128-p64avg-logical-128.png` (cast-b128-p64-avg-v2, 64색, SHA-256 `03608b07…`)
+- 걷기 시트: `lee-hye-jin-walk-v04-128x128x6.png` (SHA-256 `084eadbe…`) — `lee-hye-jin-walk-v04-generator.py`
+  (공통 생성기 `scripts/pipeline/walk_sheet.py`: 치마 단 아래 다리(107줄~)만 비스듬히 ±3px, 뒤에 있던 발을 7줄(구두) 듦 = 앞으로 걷기)
+- 런타임 복사본(같은 바이트): `public/assets/characters/test/lee-hye-jin-walk-v04-128x128x6.png`,
+  대체 그림 `public/assets/characters/test/lee-hye-jin-idle-b128avg-v04-128x128.png` (= 후보, 원래 왼쪽)
+- 검사: 발 줄 6프레임 모두 125, 머리 위 10/11(흔들림 1px), 64색 모두 후보 팔레트 안, 알파 0/255, 2–5 서로 다름, 0≠1, 0프레임 = 후보 거울 복사.
+- **상태: APPROVED (2026-11-14 사용자 명시 승인)** — v04 시트와 128 후보(v03). v03(아이보리 코트, 승인)은 보존만. 원본 승인 그림은 바꾸지 않음.
