@@ -1,11 +1,13 @@
 /**
  * 단계 사이 로비 화면 판정 (프로젝터·휴대폰·운영자 공용 순수 함수, 2026-11-06).
+ * 2026-11-14부터 새 세션은 로비 없이 바로 다음 스테이지로 간다. 이 화면들은 예전 기록(로비 상태)을 복원한 세션에서만 쓰인다.
  * 화면은 공유 상태만 따른다: 입장 연출은 새로 enteredNext가 된 사람만, 처음 연 화면·장면이 바뀐 직후는 연출 없음.
  */
 import { describe, expect, it } from 'vitest';
 import { officialContent } from '../data/officialRoster';
 import { createGameEngine } from '../game/engine';
 import { toPublicView } from '../game/publicView';
+import type { GameEvent, StageClear } from '../game/types';
 import { INITIAL_SCENE, transitScene, TRANSIT_PORTAL_X } from '../lobby/geometry';
 import { portalSignText } from '../lobby/lobbyRenderer';
 import { stillInScene } from '../join/PhoneLobby';
@@ -23,7 +25,16 @@ function transitView() {
     e.dispatch({ type: 'REVEAL_ANSWER' });
     e.dispatch({ type: 'NEXT_QUESTION' });
   }
-  return { c, e };
+  // 예전 세션 기록으로 (완료 기록에 direct 없음 → 단계 사이 로비)
+  const legacy = e.events.map((x) => {
+    const cl = (x as { clears?: StageClear }).clears;
+    if (!cl?.direct) return x;
+    const { direct: _d, ...rest } = cl;
+    return { ...x, clears: rest } as GameEvent;
+  });
+  const old = createGameEngine(c, legacy);
+  expect(old.state.stagePhase).toBe('transit');
+  return { c, e: old };
 }
 
 describe('단계 사이 로비 화면 판정', () => {

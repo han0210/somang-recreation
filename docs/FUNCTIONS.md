@@ -206,9 +206,9 @@ A special animation plays when a participant gains a level.
 
 ### FR-016 — Operator-Controlled Stage Start
 
-**Status:** ✅ Confirmed (revised 2026-11-06: inter-stage lobby, FR-050)
+**Status:** ✅ Confirmed (revised 2026-11-14: direct transition, no inter-stage lobby)
 
-The next stage starts only from an explicit operator command (「STAGE n 브리핑 시작」 = `START_STAGE`, then 게임 시작 = `BEGIN_STAGE`). The train travels from left to right with the locomotive facing right; it remains part of the world (initial boarding, lobby and completion artwork) but no longer carries participants into the next stage.
+The next stage starts from the operator's stage completion (Stage 1 「Stage 1 완료」, Stage 2 last 「다음」): the projector plays the completion animation → blackout → next-stage arrival, and the operator presses 게임 시작 (`BEGIN_STAGE`) on the briefing. 「복구: STAGE n 수동 시작」 (`START_STAGE`) remains for recovery only. The train travels from left to right with the locomotive facing right; it remains part of the world (initial boarding, lobby and completion artwork) but no longer carries participants into the next stage.
 
 ✅ D1 (2026-10-29): no train movement occurs between individual questions; small decorative train elements in the approved stage screens may remain. Earlier wording that the train "departs" between stages, or departs automatically after completion, is superseded by FR-050.
 
@@ -216,7 +216,7 @@ The next stage starts only from an explicit operator command (「STAGE n 브리�
 
 - EXP awards never start a stage.
 - Repeated advance commands do not skip questions or repeat a transition.
-- Stage completion moves everyone to the inter-stage lobby (FR-050); the next stage starts only from the operator's command.
+- Stage completion is recorded once and moves everyone directly into the next stage (2026-11-14; the inter-stage lobby of FR-050 is retired, old logs still replay).
 - No train movement occurs between questions of the same stage.
 
 ### FR-017 — Stage Transitions

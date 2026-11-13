@@ -1,13 +1,14 @@
 /**
- * 단계 사이 로비의 서버 권한 (2026-11-06): 참가자 기기는 자기 입장(ENTER_STAGE / BOARD)만 기록할 수 있고,
- * 공유 진행(다음 스테이지 시작)은 운영자 명령(game-command)으로만 바뀐다.
- * 늦게 온 사람·재접속: 지금 공유 단계에 맞는 곳으로 (이미 끝난 스테이지로 보내지 않음).
+ * 스테이지 사이 전환의 서버 권한.
+ * - 지금 흐름 (2026-11-14): 스테이지 완료 기록 하나로 바로 다음 스테이지 → 휴대폰은 입구 입장 없이 대기, 늦게 온 사람은 그 스테이지에 바로 참가(BOARD).
+ * - 예전 세션 (2026-11-06~11-13 기록, 완료 → 단계 사이 로비): 참가자 기기는 자기 입장(ENTER_STAGE / BOARD)만 기록할 수 있고,
+ *   공유 진행(다음 스테이지 시작)은 운영자 명령(game-command)으로만 바뀐다. 아래 「예전 세션」 테스트가 그 복원을 지킨다.
  */
 import { describe, expect, it } from 'vitest';
 import { officialContent } from '../data/officialRoster';
 import { createGameEngine } from '../game/engine';
 import { participantLocation, toPublicView } from '../game/publicView';
-import type { GameCommand, GameContext, GameEvent } from '../game/types';
+import type { GameCommand, GameContext, GameEvent, StageClear } from '../game/types';
 import { BOARDING_DOOR_X as PORTAL_X, TRANSIT_PORTAL_X } from '../lobby/geometry'; // 처음 로비 탑승 자리 = 객차 문
 import { type AppendInput, type GameRepository, handleGameCommand } from './commandService';
 import { handleParticipantJoin } from './participantJoin';
@@ -17,8 +18,8 @@ const SESSION = '11111111-1111-4111-8111-111111111111';
 const content = (): GameContext => officialContent();
 const name = (c: GameContext, id: string) => c.participants.find((p) => p.id === id)!.name;
 
-/** 공식 명단: b01·s01 입장 → 시작 → Stage 2 (복구 경로) → 모든 문제 공개 → 완료 = Stage 2 → 3 단계 사이 로비 */
-function transitEvents(c: GameContext): GameEvent[] {
+/** 공식 명단: b01·s01 입장 → 시작 → Stage 2 (복구 경로) → 모든 문제 공개 → 완료 (지금 흐름: 바로 Stage 3) */
+function clearedEvents(c: GameContext): GameEvent[] {
   const e = createGameEngine(c);
   const run = (cmd: GameCommand) => { const r = e.dispatch(cmd, 1); if (!r.ok) throw new Error(r.error); };
   run({ type: 'BOARD', participantId: 'b01' });
@@ -32,8 +33,20 @@ function transitEvents(c: GameContext): GameEvent[] {
     if (i === 0) run({ type: 'GRANT_EXP', participantId: 'b01' });
     run({ type: 'NEXT_QUESTION' });
   }
-  expect(e.state.stagePhase).toBe('transit');
+  expect(e.state.stageId).toBe(3);
   return [...e.events];
+}
+
+/** 예전 세션 기록 (2026-11-14 전): 같은 진행이지만 완료 기록에 direct가 없다 → 단계 사이 로비로 복원 */
+function transitEvents(c: GameContext): GameEvent[] {
+  const events = clearedEvents(c).map((x) => {
+    const cl = (x as { clears?: StageClear }).clears;
+    if (!cl?.direct) return x;
+    const { direct: _d, ...rest } = cl;
+    return { ...x, clears: rest } as GameEvent;
+  });
+  expect(createGameEngine(c, events).state.stagePhase).toBe('transit');
+  return events;
 }
 
 async function setup() {
@@ -47,7 +60,42 @@ async function setup() {
   return { c, ...m, call, identify, view };
 }
 
-describe('단계 사이 로비의 개별 입장 (participant-join enter)', () => {
+describe('지금 흐름: 완료 → 바로 다음 스테이지 (입구 입장 없음, 2026-11-14)', () => {
+  async function setupDirect() {
+    const c = content();
+    const m = memoryJoinRepo(c);
+    m.events.push(...clearedEvents(c));
+    const call = (payload: Record<string, unknown>) => handleParticipantJoin({ payload: { sessionId: SESSION, ...payload }, now: 5 }, m.repo);
+    const identify = async (id: string) => ((await call({ action: 'confirm', participantId: id, name: name(c, id) })).body as { deviceToken: string; entered: boolean });
+    const view = async () => toPublicView(createGameEngine(c, await m.repo.loadEvents(SESSION)).state, c);
+    return { c, ...m, call, identify, view };
+  }
+  it('완료 뒤 이미 참가한 사람은 입구 입장 없이 그 스테이지 안 (요청해도 기록 없음)', async () => {
+    const { call, identify, events, view } = await setupDirect();
+    const v = await view();
+    expect([v.stage?.id, v.transit]).toEqual([3, null]);
+    expect(participantLocation(v, 'b01')).toBe('stage');
+    const { deviceToken, entered } = await identify('b01');
+    expect(entered).toBe(true);
+    const n = events.length;
+    const r = await call({ action: 'enter', deviceToken, x: TRANSIT_PORTAL_X });
+    expect(r.body).toMatchObject({ ok: true, alreadyEntered: true, scene: 'stage' });
+    expect(events.length).toBe(n);
+    expect(events.some((x) => x.type === 'ENTER_STAGE')).toBe(false);
+  });
+  it('완료 뒤 처음 접속한 늦은 참가자: 위치 확인 없이 지금 스테이지에 바로 참가(BOARD 1건)', async () => {
+    const { call, identify, events, view } = await setupDirect();
+    const late = await identify('b05');
+    expect(late.entered).toBe(false);
+    expect(participantLocation(await view(), 'b05')).toBe('stageJoin');
+    const r = await call({ action: 'enter', deviceToken: late.deviceToken });
+    expect(r.body).toMatchObject({ ok: true, alreadyEntered: false, scene: 'stage' });
+    expect(events.at(-1)).toMatchObject({ type: 'BOARD', participantId: 'b05' });
+    expect(participantLocation(await view(), 'b05')).toBe('stage');
+  });
+});
+
+describe('예전 세션: 단계 사이 로비의 개별 입장 (participant-join enter)', () => {
   it('오른쪽 입구 근처에서만 입장 → ENTER_STAGE 1건, 공유 진행은 그대로, 같은 요청 반복은 기록 없음', async () => {
     const { call, identify, events, view } = await setup();
     const { deviceToken } = await identify('b01');
@@ -114,7 +162,7 @@ describe('단계 사이 로비의 개별 입장 (participant-join enter)', () =>
   });
 });
 
-describe('공유 진행은 운영자만 (game-command)', () => {
+describe('예전 세션: 공유 진행은 운영자만 (game-command)', () => {
   function repoFor(c: GameContext, events: GameEvent[]): GameRepository {
     return {
       loadContent: async () => c,
@@ -148,7 +196,7 @@ describe('공유 진행은 운영자만 (game-command)', () => {
   });
 });
 
-describe('늦게 도착한 입장 요청 (지연·중복)', () => {
+describe('예전 세션: 늦게 도착한 입장 요청 (지연·중복)', () => {
   it('운영자가 다음 스테이지를 시작한 뒤 도착한 예전 입구 입장 요청: 이미 참가자면 기록 없이 성공, 공유 진행 변화 없음', async () => {
     const c = officialContent();
     const m = memoryJoinRepo(c);

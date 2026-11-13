@@ -13,6 +13,7 @@ import type { OperatorStore } from './operatorStore';
 import { PixelAvatar } from '../shared/PixelAvatar';
 import { CrosswordPanel } from './CrosswordPanel';
 import { LibraryPanel } from './LibraryPanel';
+import { useStageHandoff } from '../projector/useStageHandoff';
 import { isLibraryStage } from '../game/stage2';
 import { TransitPanel } from './TransitPanel';
 import { PhotoRoomPanel } from './PhotoRoomPanel';
@@ -38,6 +39,9 @@ export function HostPanel({ store, ctx, compact }: Props) {
   const summary = summarizeParticipants(ctx.participants.map((p) => p.id), state.boarded, devices);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  // 스테이지 사이 전환 (2026-11-14): 공개 화면의 완료 연출 → 블랙아웃 동안 다음 스테이지 「게임 시작」을 잠깐 막는다.
+  // 스테이지마다 바뀌는 패널은 새로 그려져 전환을 볼 수 없으므로 여기(계속 그려지는 진행자 화면)에서 본다
+  const handoff = useStageHandoff(view);
   const question = currentQuestion(state, ctx);
   const q = view.question;
   const answerRevealed = isAnswerRevealed(state);
@@ -131,10 +135,10 @@ export function HostPanel({ store, ctx, compact }: Props) {
         {crossword && (
           <>
             <span className="hint">Stage 1 십자말 진행 중 — 힌트는 연관 회원이 말로 줍니다 (디지털 힌트 없음).</span>
-            {/* 복구용 수동 시작: 평소에는 모든 낱말을 풀면 단계 사이 로비로 이동하고, 거기서 다음 스테이지를 시작한다 */}
+            {/* 복구용 수동 시작: 평소에는 모든 낱말을 풀고 「Stage 1 완료」를 누르면 바로 다음 스테이지로 이어진다 (2026-11-14) */}
             {upcomingStage !== null && (confirmManualDepart ? (
               <>
-                <button className="danger" onClick={() => { setConfirmManualDepart(false); void send({ type: 'START_STAGE', stageId: upcomingStage }); }}>정말 수동 시작 (Stage 1 미완료, 단계 사이 로비 없음)</button>
+                <button className="danger" onClick={() => { setConfirmManualDepart(false); void send({ type: 'START_STAGE', stageId: upcomingStage }); }}>정말 수동 시작 (Stage 1 미완료로 넘어감)</button>
                 <button onClick={() => setConfirmManualDepart(false)}>취소</button>
               </>
             ) : <button onClick={() => setConfirmManualDepart(true)}>복구: {stageLabel(upcomingStage)} 수동 시작</button>)}
@@ -181,7 +185,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
       {plaza && <EndingPanel view={view} send={async (cmd, ok) => { await send(cmd, ok); }} />}
       {seasonsRoom && seasonsView && <SeasonsRoomPanel room={seasonsRoom} view={seasonsView} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
       {photoRoom && <PhotoRoomPanel room={photoRoom} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
-      {library && <LibraryPanel view={view} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
+      {library && <LibraryPanel view={view} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} handoffActive={!!handoff} />}
 
       {view.phase === 'playing' && !transit && !crossword && !library && question && (
         <section className="host-question">

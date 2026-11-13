@@ -3,7 +3,7 @@
  *
  * 흐름: 미션 브리핑 → [게임 시작] → 문제 표시 (객관식: 보기 4개, 정답은 이 화면에만 ✓ / 주관식: 정답·판정 안내는 이 화면에만) → 참가자가 손들고 말로 답함 →
  *       (선택) [타이머 시작] → [정답 공개] → 아래 참가자 카드를 눌러 정답자마다 점수 지급 → [다음 문제] → 반복.
- * 마지막 문제는 정답 공개 후 [기억의 문 열기]를 2단계로 확인하면 스테이지가 완료되고 모두 단계 사이 로비로 이동한다 (다음 스테이지는 운영자가 시작)
+ * 마지막 문제는 정답 공개 후 [기억의 문 열기]를 2단계로 확인하면 스테이지가 완료되고, 완료 연출 → 블랙아웃 뒤 바로 다음 스테이지로 이어진다 (2026-11-14)
  * (엔진 NEXT_QUESTION clears, 한 번만 기록). 타이머는 정보 표시용이라 점수·진행에 영향이 없다 (D4).
  * 버튼 비활성화는 편의일 뿐, 규칙은 엔진·서버(game-command 운영자 권한)가 다시 검사한다.
  */
@@ -21,9 +21,11 @@ interface Props {
   state: GameState;
   ctx: GameContext;
   send: (cmd: GameCommand, success?: string) => Promise<void>;
+  /** 앞 스테이지 완료 연출 → 블랙아웃이 공개 화면에 나오는 중 (HostPanel이 계산, 2026-11-14): 이 동안 「게임 시작」을 막는다 (편의일 뿐 규칙은 엔진이 검사) */
+  handoffActive?: boolean;
 }
 
-export function LibraryPanel({ view, state, ctx, send }: Props) {
+export function LibraryPanel({ view, state, ctx, send, handoffActive = false }: Props) {
   const [busy, setBusy] = useState(false);
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [confirmManual, setConfirmManual] = useState(false);
@@ -44,7 +46,7 @@ export function LibraryPanel({ view, state, ctx, send }: Props) {
       <section className="xw-op">
         <div className="xw-op-briefing">
           <b>{view.stage && stageHeading(view.stage.id, view.stage.title)}</b> 미션 브리핑이 공개 화면에 표시되고 있습니다.
-          <button className="primary" disabled={busy} onClick={() => run({ type: 'BEGIN_STAGE' }, '게임 시작!')}>▶ 게임 시작</button>
+          <button className="primary" disabled={busy || handoffActive} onClick={() => run({ type: 'BEGIN_STAGE' }, '게임 시작!')}>{handoffActive ? '앞 스테이지 완료 연출 중…' : '▶ 게임 시작'}</button>
         </div>
       </section>
     );
@@ -105,7 +107,7 @@ export function LibraryPanel({ view, state, ctx, send }: Props) {
         {isLast && canNext && (confirmFinish ? (
           <>
             <button className="primary" disabled={busy} onClick={() => { setConfirmFinish(false); void run({ type: 'NEXT_QUESTION' }, '기억의 문이 열렸습니다'); }}>
-              정말 완료 · {upcoming !== null ? `단계 사이 로비로 (${stageLabel(upcoming)} 입구)` : '스테이지 완료'}
+              정말 완료 · {upcoming !== null ? `${stageLabel(upcoming)}로 바로 이어짐` : '스테이지 완료'}
             </button>
             <button onClick={() => setConfirmFinish(false)}>취소</button>
           </>

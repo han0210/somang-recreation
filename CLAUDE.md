@@ -85,7 +85,7 @@ After implementation:
 - Click-to-award EXP
 - Duplicate EXP prevention
 - EXP Undo support
-- Inter-stage lobby (2026-11-06): completing a stage automatically moves everyone into a shared lobby; each participant walks right and enters the next-stage entrance individually; only the operator starts the next stage (briefing, then 게임 시작). No automatic direct stage entry and no train-driven stage advance
+- Stage-to-stage transition (2026-11-14, replaces the 2026-11-06 inter-stage lobby): the operator's stage completion (Stage 1 「Stage 1 완료」, Stage 2 last 「다음」) is recorded once and moves everyone directly into the next stage; the projector plays the completion animation → blackout → next-stage arrival. Stage 2 opens on its briefing and the operator only presses 게임 시작. There is no inter-stage lobby and no phone entrance 「입장하기」; old session logs that recorded the lobby still replay unchanged. The operator's manual next-stage start remains as a recovery control. No train-driven stage advance
 - Server-authoritative gameplay state
 - Operator observer mode: the operator is an authenticated controller (`OPERATOR` role), never a participant (`docs/ARCHITECTURE.md` Section 14)
 - `/operator` (private controls) and `/display` (read-only public screen) are separate routes; the display never shows controls or unrevealed answers

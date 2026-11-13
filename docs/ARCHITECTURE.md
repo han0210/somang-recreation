@@ -181,12 +181,13 @@ TRAVELING
 
 The application must also support interruption and recovery.
 
-**Stage-level states (✅ implemented, 2026-11-06 inter-stage lobby):** the engine's `phase` (`lobby` → `playing` → `finished`) and, while playing, `stagePhase`:
+**Stage-level states (✅ implemented; 2026-11-14 direct transition replaces the 2026-11-06 inter-stage lobby):** the engine's `phase` (`lobby` → `playing` → `finished`) and, while playing, `stagePhase`:
 
 ```text
-briefing --BEGIN_STAGE (operator)--> playing --stage completed (recorded once)--> transit (inter-stage lobby, transitTo = next stage)
-transit --ENTER_STAGE (participant, own location only)--> transit
-transit --START_STAGE next (operator)--> briefing of the next stage   (everyone boarded is now in that stage)
+briefing --BEGIN_STAGE (operator)--> playing --stage completed (recorded once, clears.direct)--> briefing (or playing) of the next stage
+   (projector: completion animation → blackout → next-stage arrival; everyone boarded is now in that stage)
+legacy logs only (clears without direct, before 2026-11-14):
+playing --stage completed--> transit --ENTER_STAGE (participant)--> transit --START_STAGE next (operator)--> briefing of the next stage
 playing --final stage completed--> cleared --FINISH_GAME (operator)--> finished
 ```
 
@@ -367,7 +368,7 @@ participant phones ──> participant-join function (name match, device token) 
 ```
 
 - `game-command` checks the caller's operator role on every request, runs the shared engine, appends the event, and publishes the new `PublicView`.
-- `participant-join` accepts only name matching and character confirmation and can only record the matched participant's own entry: `BOARD` at the initial portal or when joining a stage already in progress, `ENTER_STAGE` at the inter-stage lobby's right entrance (2026-11-06). It can never change the shared phase. `ENTER_STAGE` is not accepted from `game-command`.
+- `participant-join` accepts only name matching and character confirmation and can only record the matched participant's own entry: `BOARD` at the initial portal or when joining a stage already in progress, `ENTER_STAGE` at the inter-stage lobby's right entrance (2026-11-06; reachable only in sessions restored from pre-2026-11-14 logs). It can never change the shared phase. `ENTER_STAGE` is not accepted from `game-command`.
 - The display and participants read `public_state` only. Row-level security blocks every write from them.
 - Question content with answers is stored server-side and readable only by the operator role.
 

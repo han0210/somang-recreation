@@ -8,6 +8,7 @@
  *    → 이미 지난 연출은 다시 틀지 않고(끝 상태), 진행 중이면 그 지점부터 이어 간다.
  * 다음 단계로 넘어갈 때만 타이머 하나로 다시 그린다 (매 프레임 갱신 없음, 움직임은 CSS 애니메이션).
  * STAGE 1(십자말)과 STAGE 2(기억의 도서관)가 같은 훅을 쓰고, 스테이지별로 도착 시간(IntroTiming)만 다르다 (2026-11-11).
+ * 앞 스테이지 완료와 함께 바로 들어온 경우(2026-11-14)는 revealAt(블랙아웃이 걷히는 시각)부터 도착 연출을 튼다.
  */
 import { useEffect, useReducer, useRef } from 'react';
 import type { PublicView } from '../game/publicView';
@@ -37,7 +38,10 @@ export function useStage1Intro(view: PublicView): Stage1IntroView | null {
   return intro?.stage === 'stage1' ? intro : null;
 }
 
-export function useStageIntro(view: PublicView): Stage1IntroView | null {
+/**
+ * @param revealAt 스테이지 사이 전환(useStageHandoff) 중이면 다음 스테이지가 드러나는 시각. 이때 도착 연출을 시작한다
+ */
+export function useStageIntro(view: PublicView, revealAt: number | null = null): Stage1IntroView | null {
   const stage = introStageOf(view);
   const active = stage !== null && (view.stagePhase === 'briefing' || view.stagePhase === 'playing');
   const key = active ? `${view.stage?.id ?? ''}|${view.stagePhase}` : null;
@@ -49,7 +53,7 @@ export function useStageIntro(view: PublicView): Stage1IntroView | null {
     const now = Date.now();
     seen.current = {
       key,
-      enter: live && view.stagePhase === 'briefing' ? now : view.stageEnteredAt ?? null,
+      enter: live && view.stagePhase === 'briefing' ? revealAt ?? now : view.stageEnteredAt ?? null,
       begin: live && view.stagePhase === 'playing' && prevBriefing ? now : view.stageBegunAt ?? null,
     };
   }

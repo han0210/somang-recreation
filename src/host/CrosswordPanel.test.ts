@@ -41,7 +41,7 @@ describe('CrosswordPanel 마지막 낱말·완료 버튼', () => {
     for (const id of s1) { e.dispatch({ type: 'SELECT_QUESTION', questionId: id }); e.dispatch({ type: 'SOLVE_CLUE', questionId: id, participantId: null }); }
     expect(e.state.stagePhase).toBe('playing');
     const h = html(e);
-    expect(h).toContain('Stage 1 완료 (숲길 개방 → 단계 사이 로비)');
+    expect(h).toContain('Stage 1 완료 (숲길 개방 → Stage 2 도착)');
     expect(h).toContain('공개됨');
   });
 });

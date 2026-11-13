@@ -12,7 +12,7 @@
  * - 전체 문제 목록은 프로젝터에 보이지 않는다 (운영자 화면에만). 선택한 문제 한 개만 공개 상태의 question으로 온다.
  * - 판 글자는 공개 상태의 풀린 칸만. 정답 문자열은 이 화면에 오지 않는다 (보기의 정답 표시는 view.answer가 생긴 뒤에만).
  * - 점수는 서버가 기록한 값만 표시한다. 정답 연출(+점수 배지·방금 해결 칸)은 표시일 뿐 점수에 영향이 없다.
- * - 미션 브리핑(도착: 숲길·덩굴 봉인·열차·미션 판)과 완료 연출(완성된 판 → 덩굴 열림 → 열차 출발 → 단계 사이 로비)도 여기서 그린다.
+ * - 미션 브리핑(도착: 숲길·덩굴 봉인·열차·미션 판)과 완료 연출(완성된 판 → 덩굴 열림 → 열차 출발, 뒤이어 블랙아웃 → Stage 2 도착 — useStageHandoff)도 여기서 그린다.
  * - 도착·시작 전환 (2026-11-11): 열차 이동 → 정차 → 봉인 → 브리핑 판 → (운영자 「게임 시작」) → 검은 화면 → 십자말.
  *   단계는 useStage1Intro(공개 상태 + 기준 시각)가 정하고, 움직임은 CSS 애니메이션을 그 지점부터 이어 튼다 (stage1Intro.ts).
  */
@@ -338,7 +338,7 @@ function ForestBackdrop({ assets = STAGE1_ASSETS, path = false }: { assets?: Sta
 
 /**
  * 완료 연출: 스테이지가 완료되어 다음 스테이지로 바뀌는 순간(같은 화면 안에서 본 경우만) 한 번 보여 준다.
- * 새로 연 화면에서는 이미 지난 일이라 보여 주지 않는다. 단계 사이 로비 전환은 서버가 이미 한 번 기록했다.
+ * 새로 연 화면에서는 이미 지난 일이라 보여 주지 않는다. 다음 스테이지 진입은 서버가 완료와 함께 한 번 기록했다 (2026-11-14).
  * 완성된 판은 서버 공개 상태의 clearedCrossword(모든 낱말이 풀린 뒤에만 있음)를 쓴다. 예전 서버라 없으면 판 없이 글자 연출만.
  */
 export function useStageClear(view: PublicView, durationMs = 6500): PublicCrossword | 'no-board' | null {
@@ -360,7 +360,7 @@ export function useStageClear(view: PublicView, durationMs = 6500): PublicCrossw
 
 /**
  * 완료 연출 (useStageClear 시간 그대로): 열린 숲길 배경 → 덩굴 두 쪽이 좌우로 열리며 사라짐 → 왼쪽 틀에 완성된 판(전체 「완료」 칸),
- * 오른쪽에 완료 문구, 열차가 오른쪽으로 출발. 운영자 조작 없음 (단계 사이 로비 전환은 서버가 이미 기록).
+ * 오른쪽에 완료 문구, 열차가 오른쪽으로 출발. 운영자 조작 없음 (다음 스테이지 진입은 서버가 이미 기록, 화면은 이 연출 뒤 블랙아웃 → 도착).
  */
 export function StageClearOverlay({ title, board = null, assets = STAGE1_ASSETS }: { title: string; board?: PublicCrossword | null; assets?: Stage1Assets }) {
   const C = STAGE1_COMPLETE;

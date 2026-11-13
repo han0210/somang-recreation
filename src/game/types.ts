@@ -243,6 +243,17 @@ export type GameCommandBody =
  */
 export type GameCommand = GameCommandBody & { commandId?: string };
 
+/**
+ * 스테이지 완료 기록 (한 번만): next = 다음 스테이지 진입 정보 (없으면 마지막 스테이지 완료).
+ * direct: 다음 스테이지로 바로 들어간다 (2026-11-14 단계 사이 로비 제거: 완료 연출 → 블랙아웃 → 다음 스테이지 도착).
+ * direct가 없는 예전 기록은 예전처럼 단계 사이 로비(transit)로 간다 — 이미 진행한 세션을 새로고침해도 같은 상태.
+ */
+export interface StageClear {
+  stageId: StageId;
+  next: StageEntry | null;
+  direct?: true;
+}
+
 /** 스테이지 진입 정보 (검증 시점에 고정) */
 export interface StageEntry {
   stageId: StageId;
@@ -260,14 +271,14 @@ type DerivedEventBody =
    * 십자말 정답 처리. amount: 지급 점수(참가자 없으면 0).
    * clears: 예전 로그 호환용(2026-11-13 전에는 마지막 정답에 완료가 함께 기록됨). 지금은 만들지 않고 COMPLETE_CROSSWORD가 완료한다.
    */
-  | { type: 'SOLVE_CLUE'; questionId: QuestionId; participantId: ParticipantId | null; amount: number; clears?: { stageId: StageId; next: StageEntry | null } }
+  | { type: 'SOLVE_CLUE'; questionId: QuestionId; participantId: ParticipantId | null; amount: number; clears?: StageClear }
   /** 십자말 완료 (모든 낱말이 풀린 뒤 운영자 확인): 완료 + 단계 사이 로비로(next, 없으면 null = 마지막 스테이지 완료). 한 번만 기록된다 */
-  | { type: 'COMPLETE_CROSSWORD'; clears: { stageId: StageId; next: StageEntry | null } }
+  | { type: 'COMPLETE_CROSSWORD'; clears: StageClear }
   /**
-   * clears: Stage 2(기억의 도서관)의 마지막 문제에서 정답 공개 후 '다음'을 누르면 스테이지 완료 + 단계 사이 로비로.
-   * 한 번만 기록된다 (Stage 1의 SOLVE_CLUE clears와 같은 방식).
+   * clears: Stage 2(기억의 도서관)의 마지막 문제에서 정답 공개 후 '다음'을 누르면 스테이지 완료 + 다음 스테이지로 (StageClear).
+   * 한 번만 기록된다 (Stage 1의 COMPLETE_CROSSWORD와 같은 방식).
    */
-  | { type: 'NEXT_QUESTION'; toQuestionId: QuestionId | null; clears?: { stageId: StageId; next: StageEntry | null } }
+  | { type: 'NEXT_QUESTION'; toQuestionId: QuestionId | null; clears?: StageClear }
   | { type: 'START_TIMER'; durationMs: number }
   | { type: 'RESET_TIMER'; durationMs: number }
   | { type: 'ENTER_STAGE'; participantId: ParticipantId; stageId: StageId } // stageId: 입장한 목적지 (검증 시 고정)

@@ -49,7 +49,7 @@ describe('Stage 2 진입·브리핑', () => {
     expect(e.dispatch({ type: 'BEGIN_STAGE' }).ok).toBe(true);
     expect(toPublicView(e.state, c).stagePhase).toBe('playing');
   });
-  it('Stage 1을 모두 풀면 단계 사이 로비 → 운영자 브리핑 시작으로 Stage 2 브리핑 (2026-11-06)', () => {
+  it('Stage 1을 모두 풀고 「Stage 1 완료」를 누르면 바로 Stage 2 브리핑 (단계 사이 로비 없음, 2026-11-14)', () => {
     const c = content();
     const e = createGameEngine(c);
     e.dispatch({ type: 'BOARD', participantId: 'b01' });
@@ -61,9 +61,7 @@ describe('Stage 2 진입·브리핑', () => {
     }
     expect(e.state.stagePhase).toBe('playing'); // 마지막 정답 연출 (2026-11-13)
     expect(e.dispatch({ type: 'COMPLETE_CROSSWORD' }).ok).toBe(true);
-    expect(e.state).toMatchObject({ stageId: 1, stagePhase: 'transit', transitTo: 2, currentQuestionId: null });
-    expect(e.dispatch({ type: 'START_STAGE', stageId: 2 }).ok).toBe(true);
-    expect(e.state).toMatchObject({ stageId: 2, stagePhase: 'briefing', currentQuestionId: s2(c)[0]!.id });
+    expect(e.state).toMatchObject({ stageId: 2, stagePhase: 'briefing', currentQuestionId: s2(c)[0]!.id }); // 바로 Stage 2 브리핑 (2026-11-14)
   });
 });
 
@@ -123,7 +121,7 @@ describe('Stage 2 문제 진행 (4지선다, 운영자 공개)', () => {
   });
 });
 
-describe('Stage 2 완료 → 기억의 문 → 단계 사이 로비', () => {
+describe('Stage 2 완료 → 기억의 문 → Stage 3', () => {
   function toLast(e: GameEngine, c: GameContext) {
     for (let i = 1; i < s2(c).length; i++) expect(e.dispatch({ type: 'NEXT_QUESTION' }).ok).toBe(true);
     expect(e.state.currentQuestionId).toBe(s2(c).at(-1)!.id);
@@ -137,16 +135,16 @@ describe('Stage 2 완료 → 기억의 문 → 단계 사이 로비', () => {
     expect(r.ok ? '' : r.error).toMatch(/정답을 공개/);
     expect(e.state.stageId).toBe(2);
   });
-  it('마지막 문제 정답 공개 후 「다음」: 완료가 한 번 기록되고 단계 사이 로비로 (Stage 3는 운영자가 시작)', () => {
+  it('마지막 문제 정답 공개 후 「다음」: 완료가 한 번 기록되고 바로 Stage 3로 (단계 사이 로비 없음, 2026-11-14)', () => {
     const c = content();
     const e = playing(c);
     toLast(e, c);
     e.dispatch({ type: 'REVEAL_ANSWER' });
     e.dispatch({ type: 'GRANT_EXP', participantId: 's02' });
     expect(e.dispatch({ type: 'NEXT_QUESTION', commandId: 'finish-s2' }).ok).toBe(true);
-    expect(e.events.at(-1)).toMatchObject({ type: 'NEXT_QUESTION', toQuestionId: null, clears: { stageId: 2, next: { stageId: 3 } } });
+    expect(e.events.at(-1)).toMatchObject({ type: 'NEXT_QUESTION', toQuestionId: null, clears: { stageId: 2, next: { stageId: 3 }, direct: true } });
     expect(e.state.clearedStageIds).toEqual([2]);
-    expect(e.state).toMatchObject({ stageId: 2, stagePhase: 'transit', transitTo: 3 });
+    expect(e.state).toMatchObject({ stageId: 3, transitTo: null });
     expect(e.dispatch({ type: 'NEXT_QUESTION', commandId: 'finish-s2' })).toMatchObject({ ok: true, duplicate: true }); // 재전송
     expect(e.events.filter((x) => x.type === 'NEXT_QUESTION' && x.clears)).toHaveLength(1);
     // 재접속·새로고침: 같은 상태, 점수 유지

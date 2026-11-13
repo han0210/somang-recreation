@@ -294,7 +294,7 @@ describe.skipIf(!HAS_DEF)('Stage 1 진행 (실제 판, 공식 명단)', () => {
     expect(e.dispatch({ type: 'HIDE_ANSWER', questionId: all.at(-1)! }).ok).toBe(true);
     expect(e.dispatch({ type: 'COMPLETE_CROSSWORD' }).ok).toBe(false); // 한 낱말이 다시 비었으니 완료 불가
   });
-  it('모든 낱말이 풀린 뒤 운영자 「Stage 1 완료」(COMPLETE_CROSSWORD) → 숲길 개방 → 단계 사이 로비 → 운영자가 STAGE 2 브리핑 시작', () => {
+  it('모든 낱말이 풀린 뒤 운영자 「Stage 1 완료」(COMPLETE_CROSSWORD) → 숲길 개방 → 바로 STAGE 2 브리핑 (단계 사이 로비 없음, 2026-11-14)', () => {
     const c = content();
     const e = playing(c);
     const all = ids(c);
@@ -305,8 +305,8 @@ describe.skipIf(!HAS_DEF)('Stage 1 진행 (실제 판, 공식 명단)', () => {
     expect(e.dispatch({ type: 'NEXT_QUESTION' }).ok).toBe(true); // 「선택 해제」는 판 보기만, 완료되지 않음
     expect(e.state.stagePhase).toBe('playing');
     expect(e.dispatch({ type: 'COMPLETE_CROSSWORD' }).ok).toBe(true);
-    expect(e.events.at(-1)).toMatchObject({ type: 'COMPLETE_CROSSWORD', clears: { stageId: 1, next: { stageId: 2 } } });
-    expect(e.state).toMatchObject({ stageId: 1, stagePhase: 'transit', transitTo: 2, currentQuestionId: null }); // 단계 사이 로비 유지
+    expect(e.events.at(-1)).toMatchObject({ type: 'COMPLETE_CROSSWORD', clears: { stageId: 1, next: { stageId: 2 }, direct: true } });
+    expect(e.state).toMatchObject({ stageId: 2, stagePhase: 'briefing', transitTo: null }); // 바로 Stage 2 브리핑
     expect(e.state.clearedStageIds).toEqual([1]);
     expect(e.dispatch({ type: 'COMPLETE_CROSSWORD' }).ok).toBe(false); // 정확히 한 번
     expect(e.events.filter((x) => x.type === 'START_STAGE' || x.type === 'COMPLETE_CROSSWORD' || (x.type === 'SOLVE_CLUE' && x.clears))).toHaveLength(1);
@@ -316,31 +316,32 @@ describe.skipIf(!HAS_DEF)('Stage 1 진행 (실제 판, 공식 명단)', () => {
     // 완료 연출용 완성 판: 완료 뒤에만, 모든 칸 글자
     const done = toPublicView(e.state, c);
     expect(done.question).toBeNull();
-    expect(done.transit).toMatchObject({ fromStageId: 1, toStageId: 2 });
+    expect(done.transit).toBeNull();
+    expect(done.crossword).toBeNull();
     expect(done.clearedCrossword).toMatchObject({ rows: def.board.height, cols: def.board.width, solved: 21, total: 21 });
     expect(done.clearedCrossword!.cells.every((x) => x.letter)).toBe(true);
-    // 단계 사이 로비: 참가자 개별 입장은 공유 진행을 바꾸지 않고, 자동으로 STAGE 2가 시작되지 않는다
-    expect(e.dispatch({ type: 'ENTER_STAGE', participantId: 'b02' }).ok).toBe(true);
-    expect(e.state).toMatchObject({ stageId: 1, stagePhase: 'transit', transitTo: 2 });
+    // 입구 개별 입장·운영자 브리핑 시작이 따로 없다
+    expect(e.dispatch({ type: 'ENTER_STAGE', participantId: 'b02' }).ok).toBe(false);
+    expect(e.dispatch({ type: 'START_STAGE', stageId: 2 }).ok).toBe(false);
     // 다시 불러와도(재접속·새로고침) 같은 상태
     const replay = createGameEngine(c, e.events);
     expect(replay.state).toEqual(e.state);
     expect(toPublicView(replay.state, c)).toEqual(toPublicView(e.state, c));
-    expect(e.dispatch({ type: 'START_STAGE', stageId: 2 }).ok).toBe(true); // 운영자 브리핑 시작
-    expect(e.state).toMatchObject({ stageId: 2, stagePhase: 'briefing' });
-    expect(toPublicView(e.state, c).crossword).toBeNull();
+    expect(e.dispatch({ type: 'BEGIN_STAGE' }).ok).toBe(true); // 운영자는 Stage 2 브리핑에서 「게임 시작」만
   });
   it('예전 로그(마지막 SOLVE_CLUE에 완료가 함께 기록)도 그대로 복원된다 — 이미 진행한 세션 새로고침', () => {
     const c = content();
     const e = playing(c);
     ids(c).forEach((id) => solve(e, id, null));
     e.dispatch({ type: 'COMPLETE_CROSSWORD' });
-    e.dispatch({ type: 'START_STAGE', stageId: 2 });
-    // 예전 형식으로 바꾼다: COMPLETE_CROSSWORD의 clears를 마지막 SOLVE_CLUE로 옮기고 COMPLETE_CROSSWORD는 없앤다
+    // 예전 형식으로 바꾼다: COMPLETE_CROSSWORD의 clears(그때는 direct 없음)를 마지막 SOLVE_CLUE로 옮기고 COMPLETE_CROSSWORD는 없앤다
     const done = e.events.find((x) => x.type === 'COMPLETE_CROSSWORD')!;
-    const legacy = e.events.filter((x) => x !== done).map((x) => (x.seq === done.seq - 1 ? { ...x, clears: (done as Extract<GameEvent, { type: 'COMPLETE_CROSSWORD' }>).clears } : x)) as GameEvent[];
+    const { direct: _d, ...oldClears } = (done as Extract<GameEvent, { type: 'COMPLETE_CROSSWORD' }>).clears;
+    const legacy = e.events.filter((x) => x !== done).map((x) => (x.seq === done.seq - 1 ? { ...x, clears: oldClears } : x)) as GameEvent[];
     const restored = createGameEngine(c, legacy);
     expect(restored.events).toHaveLength(legacy.length);
+    expect(restored.state).toMatchObject({ stageId: 1, stagePhase: 'transit', transitTo: 2, clearedStageIds: [1] }); // 그때처럼 단계 사이 로비
+    expect(restored.dispatch({ type: 'START_STAGE', stageId: 2 }).ok).toBe(true); // 예전 세션은 운영자가 이어서 시작
     expect(restored.state).toMatchObject({ stageId: 2, stagePhase: 'briefing', clearedStageIds: [1] });
     // 조작된 clears(다른 다음 스테이지)는 받아들이지 않는다
     const forged = legacy.map((x) => (x.seq === done.seq - 1 ? { ...x, clears: { stageId: 1, next: { stageId: 3, toQuestionId: null } } } : x)) as GameEvent[];

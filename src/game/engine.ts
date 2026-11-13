@@ -12,12 +12,13 @@
  * 스테이지 진행 (DEVELOPMENT_PLAN.md 18.2)
  * - sequence 스테이지: NEXT_QUESTION으로 같은 스테이지의 다음 문제로 이동
  * - select 스테이지(크로스워드): SELECT_QUESTION으로 문제를 고르고, NEXT_QUESTION은 보드로 복귀
- * - 스테이지 사이 이동은 START_STAGE만 가능 (D1: 열차 출발은 스테이지 사이에서만)
+ * - 스테이지 사이 이동 (2026-11-14): 스테이지를 완료하면(Stage 1 COMPLETE_CROSSWORD, Stage 2 마지막 「다음」) 그 완료 기록 하나로
+ *   바로 다음 스테이지에 들어간다 (단계 사이 로비 없음). START_STAGE는 운영자 복구용 수동 시작만 (D1: 열차 출발은 스테이지 사이에서만)
  * - escape 스테이지(Stage 3): ESCAPE_* 명령은 escape.ts가 검증·적용하고, 개인 EXP 지급은 거부한다
  * - crossword 스테이지(Stage 1 십자말): 브리핑 → BEGIN_STAGE(게임 시작) → SELECT_QUESTION으로 낱말 선택 →
  *   SOLVE_CLUE(정답 처리 +점수 또는 점수 없이 공개). 마지막 낱말도 보통 정답 처리라 화면에 정답 연출이 나온다.
- *   모든 낱말이 풀린 뒤 운영자가 COMPLETE_CROSSWORD(「Stage 1 완료」)를 누르면 완료가 기록되고 모두 단계 사이 로비(transit)로
- *   이동한다 — 완료·전환은 정확히 한 번 (다음 스테이지는 운영자 START_STAGE). 2026-11-13 변경: 예전에는 마지막 SOLVE_CLUE에 완료가 함께 기록됨.
+ *   모든 낱말이 풀린 뒤 운영자가 COMPLETE_CROSSWORD(「Stage 1 완료」)를 누르면 완료가 기록되고 모두 바로 Stage 2 브리핑으로
+ *   들어간다 — 완료·전환은 정확히 한 번 (2026-11-14). 예전 기록(마지막 SOLVE_CLUE에 완료, 또는 direct 없는 완료 → 단계 사이 로비)도 그대로 재생된다.
  */
 import { applyEscapeEvent, createEscapeState, escapeAnswerReward, validateEscapeCommand } from './escape';
 import type { EscapeCommand } from './escapeTypes';
@@ -26,7 +27,7 @@ import { isLibraryStage } from './stage2';
 import { isValidTimerDuration, timerView } from './timer';
 import type {
   CommandResult, GameCommand, GameCommandBody, GameContext, GameEvent, GameEventBody, GameState,
-  Question, QuestionId, StageEntry, StageId, StageMode,
+  Question, QuestionId, StageClear, StageEntry, StageId, StageMode,
 } from './types';
 
 export function createInitialState(): GameState {
@@ -114,6 +115,11 @@ function stageEntry(ctx: GameContext, stageId: StageId): StageEntry {
     ...escapeFlag(ctx, stageId),
     ...(meta?.briefing ? { briefing: true as const } : {}),
   };
+}
+
+/** 스테이지 완료 기록: 다음 스테이지가 있으면 바로 들어간다(direct, 2026-11-14 단계 사이 로비 제거), 없으면 마지막 완료 */
+function stageClear(ctx: GameContext, stageId: StageId, next: StageId | null): StageClear {
+  return next === null ? { stageId, next: null } : { stageId, next: stageEntry(ctx, next), direct: true };
 }
 
 /** commandId 형식 검사: 1~100자의 공백이 아닌 문자열 */
@@ -230,7 +236,7 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
       const left = stageQuestions(ctx, state.stageId).filter((q) => !state.revealedQuestionIds.includes(q.id)).length;
       if (left > 0) return fail(`아직 풀리지 않은 낱말이 ${left}개 있습니다. 모두 풀린 뒤 완료할 수 있습니다.`);
       const next = nextStageId(ctx, state.stageId);
-      return { ok: true, body: { type: cmd.type, clears: { stageId: state.stageId, next: next === null ? null : stageEntry(ctx, next) } } };
+      return { ok: true, body: { type: cmd.type, clears: stageClear(ctx, state.stageId, next) } };
     }
     case 'HIDE_ANSWER': {
       if (!playing) return fail('진행 중인 게임이 아닙니다.');
@@ -287,7 +293,7 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
         if (isLibraryStage(meta) && state.stagePhase === 'playing') {
           if (!isAnswerRevealed(state)) return fail('마지막 문제입니다. 정답을 공개한 뒤 「다음」을 누르면 스테이지가 완료됩니다.');
           const following = nextStageId(ctx, state.stageId);
-          return { ok: true, body: { type: cmd.type, toQuestionId: null, clears: { stageId: state.stageId, next: following === null ? null : stageEntry(ctx, following) } } };
+          return { ok: true, body: { type: cmd.type, toQuestionId: null, clears: stageClear(ctx, state.stageId, following) } };
         }
         return fail('이 스테이지의 마지막 문제입니다. 다음 스테이지로 출발하거나 게임을 종료해 주세요.');
       }
@@ -389,13 +395,16 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
     next.transitEntered = {};
   };
   /**
-   * 스테이지 완료 (한 번만 기록): 다음 스테이지가 있으면 모두 자동으로 단계 사이 로비로 (다음 스테이지는 운영자가 시작),
-   * 없으면 완료 상태로 남는다 (마지막 스테이지 → 기존 게임 종료 흐름).
+   * 스테이지 완료 (한 번만 기록). 다음 스테이지가 있으면 (2026-11-14) 모두 바로 다음 스테이지로 들어간다
+   * (브리핑이 있으면 브리핑부터 — 공개 화면은 완료 연출 → 블랙아웃 → 도착 연출 순으로 보여 준다).
+   * direct가 없는 예전 기록은 예전처럼 단계 사이 로비로 (다음 스테이지는 운영자가 시작). 다음이 없으면 완료 상태.
    */
-  const clearStage = (clears: { stageId: StageId; next: StageEntry | null }) => {
+  const clearStage = (clears: StageClear) => {
     next.clearedStageIds = [...state.clearedStageIds, clears.stageId];
     moveTo(null);
-    if (clears.next) {
+    if (clears.next && clears.direct) {
+      enterStage(clears.next);
+    } else if (clears.next) {
       next.stagePhase = 'transit';
       next.transitTo = clears.next.stageId;
       next.transitEntered = {};
@@ -439,14 +448,14 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
       if (event.clears) clearStage(event.clears); // 예전 로그 호환: 마지막 정답에 완료가 함께 기록된 경우
       break;
     case 'COMPLETE_CROSSWORD':
-      clearStage(event.clears); // 숲길 개방 → 완료 연출 → 단계 사이 로비
+      clearStage(event.clears); // 숲길 개방 → 완료 연출 → 블랙아웃 → Stage 2 도착
       break;
     case 'SELECT_QUESTION':
       moveTo(event.questionId);
       break;
     case 'NEXT_QUESTION':
       if (event.clears) {
-        clearStage(event.clears); // 기억의 문 열림 → 완료 연출 → 단계 사이 로비 (마지막 스테이지면 완료 상태)
+        clearStage(event.clears); // 기억의 문 열림 → 완료 연출 → 블랙아웃 → 다음 스테이지 (마지막 스테이지면 완료 상태)
         break;
       }
       moveTo(event.toQuestionId);
@@ -594,7 +603,25 @@ function isLegacyCrosswordClear(state: GameState, event: GameEvent, recomputed: 
   if (!sameDerivedBody(recomputed, rest)) return false;
   const solved = applyEvent(state, { ...event, clears: undefined });
   const done = validateCommand(solved, { type: 'COMPLETE_CROSSWORD' }, ctx, event.at);
-  return done.ok && done.body.type === 'COMPLETE_CROSSWORD' && canonicalJson(done.body.clears) === canonicalJson(clears);
+  return done.ok && done.body.type === 'COMPLETE_CROSSWORD' && canonicalJson(withoutDirect(done.body.clears)) === canonicalJson(clears);
+}
+
+/** 완료 기록에서 direct만 뺀 것 (예전 형식과 비교용) */
+function withoutDirect(clears: StageClear): StageClear {
+  const { direct: _d, ...rest } = clears;
+  return rest;
+}
+
+/**
+ * 예전 로그 호환 (2026-11-14 전): 스테이지 완료 기록에 direct가 없다 (그때는 단계 사이 로비로 갔다).
+ * 지금 규칙으로 다시 계산한 완료 기록에서 direct만 빼면 같을 때 그대로 받아들인다 → 예전처럼 로비 상태로 복원되고,
+ * 뒤이은 개별 입장(ENTER_STAGE)·운영자 시작(START_STAGE)도 그대로 재생된다.
+ */
+function isLegacyTransitClear(recomputed: GameEventBody, recorded: GameEventBody): boolean {
+  const r = recomputed as { clears?: StageClear };
+  const o = recorded as { clears?: StageClear };
+  if (!r.clears?.direct || !o.clears || o.clears.direct) return false;
+  return sameDerivedBody({ ...recomputed, clears: withoutDirect(r.clears) } as GameEventBody, recorded);
 }
 
 /**
@@ -609,7 +636,7 @@ export function replayEvents(events: readonly GameEvent[], ctx: GameContext) {
     if (event.seq <= state.lastSeq) continue;
     if (event.commandId !== undefined && (!isValidCommandId(event.commandId) || state.commandIds[event.commandId])) continue;
     const check = validateCommand(state, toCommand(event), ctx, event.at);
-    if (!check.ok || !(sameDerivedBody(check.body, bodyOf(event)) || isLegacyCrosswordClear(state, event, check.body, ctx))) continue;
+    if (!check.ok || !(sameDerivedBody(check.body, bodyOf(event)) || isLegacyTransitClear(check.body, bodyOf(event)) || isLegacyCrosswordClear(state, event, check.body, ctx))) continue;
     state = applyEvent(state, event);
     applied.push(event);
   }

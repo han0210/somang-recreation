@@ -1339,3 +1339,12 @@ button.r3-hintbar:disabled { opacity: .6; cursor: default; }
 .walk-test-pad { position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px;
   padding: 6px 10px; background: rgba(10, 14, 30, .85); color: #e8e8f0; border: 1px solid #3a4470; border-radius: 8px; font-size: 13px; user-select: none; }
 .walk-test-pad button { padding: 10px 18px; font-size: 15px; touch-action: none; }
+
+/* 스테이지 사이 전환 (2026-11-14, stageHandoff): 완료 연출 끝 → 검게 → 유지 → 다음 스테이지가 드러남 */
+.stage-handoff-black { position: absolute; inset: 0; z-index: 60; background: #000; pointer-events: none; }
+.stage-handoff-black.out { animation: stage-handoff-in 500ms ease-in forwards; }
+.stage-handoff-black.black { opacity: 1; }
+.stage-handoff-black.reveal { animation: stage-handoff-out 600ms ease-out forwards; }
+@keyframes stage-handoff-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes stage-handoff-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stage-handoff-black.out, .stage-handoff-black.reveal { animation-duration: 1ms; } }

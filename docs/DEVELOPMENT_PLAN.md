@@ -397,9 +397,9 @@ Stage metadata gains `mode: 'select' | 'sequence'` (Stage 1 switches to `select`
 Commands (all accept an optional `commandId`; a repeated `commandId` returns the original result and records nothing):
 
 - `SELECT_QUESTION { questionId }`: selection-mode stage; the question belongs to the current stage; revealed entries may be selected again.
-- `NEXT_QUESTION`: sequence mode moves to the next question of the same stage; at the end of Stage 2 (after the reveal) it completes the stage and moves everyone to the inter-stage lobby (2026-11-06); selection mode returns to the board. It never enters the next stage.
-- `START_STAGE { stageId }`: only the next stage that has questions; in the inter-stage lobby only its destination. The operator's next-stage briefing start (2026-11-06; formerly the D1 departure command).
-- `ENTER_STAGE { participantId }` (2026-11-06): inter-stage lobby only; recorded by `participant-join` for the participant's own device; changes only that participant's location.
+- `NEXT_QUESTION`: sequence mode moves to the next question of the same stage; at the end of Stage 2 (after the reveal) it completes the stage and moves everyone directly into the next stage (2026-11-14; formerly the inter-stage lobby); selection mode returns to the board. It never enters the next stage.
+- `START_STAGE { stageId }`: only the next stage that has questions; in the inter-stage lobby only its destination. Since 2026-11-14 a recovery control only (stage completion enters the next stage directly); still used by sessions restored from older logs.
+- `ENTER_STAGE { participantId }` (2026-11-06): inter-stage lobby only (sessions restored from pre-2026-11-14 logs); recorded by `participant-join` for the participant's own device; changes only that participant's location.
 - `REVEAL_ANSWER`: adds the current question to `revealedQuestionIds`.
 - `HIDE_ANSWER { questionId }`: D5 rollback for a revealed question of the current stage; EXP is unchanged.
 - `START_TIMER`, `PAUSE_TIMER`, `RESET_TIMER { durationMs? }`: D4; affect only `timer`. Changing the question returns the timer to the stopped default.

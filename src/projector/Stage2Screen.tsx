@@ -387,7 +387,7 @@ function Stage2Briefing({ view, intro }: { view: PublicView; intro: Stage1IntroV
 /**
  * Stage 2 완료 연출: 도서관 스테이지에서 완료가 기록되는 순간(같은 화면에서 본 경우만) 한 번 (detectLibraryClear).
  * 숨기는 타이머는 시작할 때 한 번만 건다 → 그동안 공개 상태가 바뀌어도(로비 이동 등) 다시 시작하거나 멈추지 않는다.
- * @returns 보여 줄 동안 { total: 그 스테이지 문제 수 }, 아니면 null. 끝나면 단계 사이 로비(FINAL STAGE 입구)가 보인다
+ * @returns 보여 줄 동안 { total: 그 스테이지 문제 수 }, 아니면 null. 끝나면 블랙아웃 뒤 다음 스테이지가 보인다 (2026-11-14)
  */
 export function useLibraryClear(view: PublicView, durationMs = stage2DepartureTotalMs()): { total: number } | null {
   const last = useRef<LibraryClearSnapshot | null>(null);
@@ -408,7 +408,7 @@ export function useLibraryClear(view: PublicView, durationMs = stage2DepartureTo
 /**
  * C · 퀴즈 완료 → 소망호 통과: 원래 도서관 벽 + 레일 + 가운데 완료 판(「퀴즈 완료 N / N」 · 문구)이 잠깐 보인 뒤 사라지고,
  * 소망호가 장면 왼쪽 밖에서 오른쪽 밖까지 일정한 속도로 지나간다 (가운데에서 시작·정지하지 않음, 그림 반전 없음).
- * 시간은 STAGE2_DEPARTURE. 다음 단계 사이 로비 전환은 서버가 이미 기록했고, 이 화면이 끝난 뒤 보인다.
+ * 시간은 STAGE2_DEPARTURE. 다음 스테이지 진입은 서버가 이미 기록했고, 이 화면 → 블랙아웃 뒤 보인다 (2026-11-14).
  */
 export function LibraryClearOverlay({ total }: { total: number }) {
   const R = L.complete;

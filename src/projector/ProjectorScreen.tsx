@@ -24,6 +24,7 @@ import { FinalRankingOverlay } from './FinalRankingOverlay';
 import { LobbyHud } from './LobbyHud';
 import { type LobbyFeed, ProjectorLobby } from './ProjectorLobby';
 import { Stage1Screen, StageClearOverlay, useStageClear } from './Stage1Screen';
+import { useStageHandoff } from './useStageHandoff';
 import { useStageIntro } from './useStage1Intro';
 import { LibraryClearOverlay, Stage2Screen, useLibraryClear } from './Stage2Screen';
 import { isLibraryStage } from '../game/stage2';
@@ -107,28 +108,31 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
   // Stage 1 십자말: 전용 화면이 기존 문제·순위 패널을 대신한다
   // 단계 사이 로비 (2026-11-06): 완료 연출(약 6.5초)이 끝나면 공유 로비를 보여 준다. 공유 상태만 따르고 첫 입장자를 따라가지 않는다
   const transit = view.phase === 'playing' && view.stagePhase === 'transit' ? view.transit ?? null : null;
+  // 스테이지 사이 전환 (2026-11-14): 완료 연출 → 블랙아웃 동안 다음 스테이지 화면을 그리지 않는다 (검은 화면이 걷힐 때 도착 연출 시작)
+  const handoff = useStageHandoff(view);
+  const hold = !!handoff?.holdNext;
   // ROOM 3 힌트 기부자 이름 표시용 (공개 명단의 화면 이름만)
   const participantNames = useMemo(() => Object.fromEntries(view.participants.map((p) => [p.id, p.name])), [view.participants]);
   const transitLobby = useMemo(() => (transit ? transitScene(transit.toStageId, transit.toTitle) : null), [transit?.toStageId, transit?.toTitle]); // eslint-disable-line react-hooks/exhaustive-deps
-  const crossword = view.phase === 'playing' && view.stageMode === 'crossword' && !transit;
+  const crossword = view.phase === 'playing' && view.stageMode === 'crossword' && !transit && !hold;
   // Stage 2 기억의 도서관: 전용 퀴즈쇼 화면 (Option A)
-  const library = view.phase === 'playing' && isLibraryStage(view.stage) && !transit;
+  const library = view.phase === 'playing' && isLibraryStage(view.stage) && !transit && !hold;
   // Stage 3 Room 1 「가려진 하계수양회 단체사진」: 사진 추리 방이 있는 챕터의 조사·해결 단계
-  const photoRoom = view.phase === 'playing' && !transit && !!view.escape?.photoRoom;
+  const photoRoom = view.phase === 'playing' && !transit && !hold && !!view.escape?.photoRoom;
   // Stage 3 ROOM 2 「사계절의 봉인」: 장치 방 (조작 없는 보기 전용)
-  const seasons = view.phase === 'playing' && !transit ? view.escape?.seasonsRoom ?? null : null;
+  const seasons = view.phase === 'playing' && !transit && !hold ? view.escape?.seasonsRoom ?? null : null;
   // Stage 3 ROOM 3 「마지막 약속」과 엔딩 광장 (광장에서만 참가자가 움직인다)
-  const finalRoom = view.phase === 'playing' && !transit ? view.escape?.finalRoom ?? null : null;
+  const finalRoom = view.phase === 'playing' && !transit && !hold ? view.escape?.finalRoom ?? null : null;
   const plaza = view.phase === 'playing' && !transit ? view.escape?.plaza ?? null : null;
   const plazaBanner = plaza?.invitation ?? null;
   const plazaScene = useMemo(() => (plaza ? endingScene(plazaBanner) : null), [!!plaza, plazaBanner?.title, plazaBanner?.message, plazaBanner?.call]); // eslint-disable-line react-hooks/exhaustive-deps
   const photo = usePhotoPhase(plaza?.photo);
   // Stage 3 방·광장이 아닌 단계 (이동·장애물·해결): 공용 단계 화면 (버스 퀴즈 화면 대신)
-  const s3Step = view.phase === 'playing' && !transit && !!view.escape && !photoRoom && !seasons && !finalRoom && !plaza;
+  const s3Step = view.phase === 'playing' && !transit && !hold && !!view.escape && !photoRoom && !seasons && !finalRoom && !plaza;
   const libraryClear = useLibraryClear(view);
   const clearing = useStageClear(view) ?? (libraryClear ? 'library' as const : null);
   // STAGE 1·2 도착·시작 전환 연출 단계 (보이는 모습만, 화면이 계속 켜져 있는 이 단계에서 따라가야 로비 → 브리핑 변화를 실시간으로 안다)
-  const stageIntro = useStageIntro(view);
+  const stageIntro = useStageIntro(view, handoff?.revealAt ?? null);
 
   return (
     <div className="projector-frame">
@@ -150,12 +154,13 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
           {s3Step && <Stage3StepScreen view={view} />}
           {clearing === 'library' && <LibraryClearOverlay total={libraryClear?.total ?? 0} />}
           {clearing && clearing !== 'library' && <StageClearOverlay title={APPROVED_STAGE_TITLES[1]!} board={clearing === 'no-board' ? null : clearing} />}
-          {view.phase !== 'lobby' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && <Hud view={view} />}
+          {view.phase !== 'lobby' && !transit && !hold && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && <Hud view={view} />}
           {view.phase === 'lobby' && <LobbyHud view={view} qrVisible={qrVisible} />}
           {transit && !clearing && <LobbyHud view={view} qrVisible={qrVisible} transit={transit} />}
-          {travel && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && <TravelBanner info={travel} />}
-          {view.phase === 'playing' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && arrived && <QuestionPanel view={view} />}
-          {view.phase === 'playing' && !transit && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && (view.boss ? <BossPanel boss={view.boss} /> : <TopPanel view={view} />)}
+          {travel && !transit && !hold && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && <TravelBanner info={travel} />}
+          {view.phase === 'playing' && !transit && !hold && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && arrived && <QuestionPanel view={view} />}
+          {view.phase === 'playing' && !transit && !hold && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && (view.boss ? <BossPanel boss={view.boss} /> : <TopPanel view={view} />)}
+          {handoff && handoff.phase !== 'clear' && <div className={`stage-handoff-black ${handoff.phase}`} aria-hidden />}
           {view.phase === 'finished' && <FinalRanking view={view} />}
           {closeup && <CloseupCard card={closeup} />}
         </div>

@@ -4,7 +4,7 @@
  * 흐름: 미션 브리핑 → [게임 시작] → 낱말 선택 → (참가자가 말로 답하고, 연관 회원이 말로 힌트) →
  *       정답자 선택 → [정답 처리 · +100점] 또는 [정답만 공개] → 판 공개 → 반복.
  * 마지막 낱말도 보통 정답 처리라 공개 화면에 정답 연출이 나온다. 모든 낱말이 풀리면 [Stage 1 완료](2단계 확인)를 눌러야
- * 숲길이 열리고 모두 단계 사이 로비로 이동한다 (엔진 COMPLETE_CROSSWORD가 한 번만 기록, 다음 스테이지는 운영자가 시작) — 2026-11-13.
+ * 숲길이 열리고 블랙아웃 뒤 모두 바로 Stage 2 도착·브리핑으로 이어진다 (엔진 COMPLETE_CROSSWORD가 한 번만 기록, 2026-11-14 단계 사이 로비 제거) — 2026-11-13.
  * 버튼 비활성화는 편의일 뿐, 규칙(득점 제외·중복·권한)은 엔진·서버가 다시 검사한다.
  */
 import { stageHeading } from '../game/stageNames';
@@ -92,17 +92,17 @@ export function CrosswordPanel({ view, state, ctx, send, respondent, setResponde
   const complete = () => {
     if (!confirmComplete) { setConfirmComplete(true); return; }
     setConfirmComplete(false);
-    void run({ type: 'COMPLETE_CROSSWORD' }, 'Stage 1 완료 — 숲길이 열리고 단계 사이 로비로 이동합니다');
+    void run({ type: 'COMPLETE_CROSSWORD' }, 'Stage 1 완료 — 숲길이 열리고 Stage 2로 이어집니다');
   };
 
   return (
     <section className="xw-op">
-      <div className="xw-op-progress">진행 <b>{clues.length - remaining} / {clues.length}</b> · 남은 낱말 {remaining}개 (모두 푼 뒤 「Stage 1 완료」를 누르면 숲길이 열리고 단계 사이 로비로 이동){switching && <> · <b>공개 화면 전환 중…</b></>}</div>
+      <div className="xw-op-progress">진행 <b>{clues.length - remaining} / {clues.length}</b> · 남은 낱말 {remaining}개 (모두 푼 뒤 「Stage 1 완료」를 누르면 숲길이 열리고 Stage 2로 바로 이어짐){switching && <> · <b>공개 화면 전환 중…</b></>}</div>
       {remaining === 0 && clues.length > 0 && state.stagePhase === 'playing' && (
         <div className="xw-op-complete">
           <span>모든 낱말을 풀었습니다. 공개 화면의 마지막 정답 연출을 확인한 뒤 완료하세요.</span>
           <button className="primary" disabled={busy} onClick={complete}>
-            {confirmComplete ? '정말 완료 (숲길 개방 → 단계 사이 로비, 되돌릴 수 없음)' : 'Stage 1 완료 (숲길 개방 → 단계 사이 로비)'}
+            {confirmComplete ? '정말 완료 (숲길 개방 → Stage 2 도착, 되돌릴 수 없음)' : 'Stage 1 완료 (숲길 개방 → Stage 2 도착)'}
           </button>
           {confirmComplete && <button onClick={() => setConfirmComplete(false)}>취소</button>}
         </div>
@@ -154,7 +154,7 @@ export function CrosswordPanel({ view, state, ctx, send, respondent, setResponde
                       정답만 공개 (점수 없음)
                     </button>
                   </div>
-                  {remaining === 1 && <div className="hint">마지막 낱말입니다. 정답 처리 후 공개 화면에 정답이 표시되고, 위의 「Stage 1 완료」로 단계 사이 로비로 이동합니다.</div>}
+                  {remaining === 1 && <div className="hint">마지막 낱말입니다. 정답 처리 후 공개 화면에 정답이 표시되고, 위의 「Stage 1 완료」로 Stage 2로 이어집니다.</div>}
                 </>
               )}
               {solved.has(current.id) && !winner.has(current.id) && (
