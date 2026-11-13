@@ -87,10 +87,10 @@ describe('창가 자리 (처음 로비, 소망호 v2)', () => {
     expect(seated.map((p) => p.id)).toEqual(people.filter((p) => p.boarded && p.id !== 'p2').map((p) => p.id));
     expect(seatedIn(transitScene(2, 'X'), { participants: people })).toEqual([]);
   });
-  it('20명이 모두 탑승해도 명단에서 빠지지 않는다 — 보이는 자리는 16개 (17–20번째는 자리 없음, 탑승은 그대로)', () => {
+  it('20명이 모두 탑승해도 20명 모두 창가에 표시된다', () => {
     const all = seatedIn(INITIAL_SCENE, { participants: people.map((p) => ({ ...p, boarded: true })) });
     expect(all).toHaveLength(20);
-    expect(all.map((_, k) => seatOf(k) !== null)).toEqual([...Array(16).fill(true), ...Array(4).fill(false)]);
+    expect(all.map((_, k) => seatOf(k) !== null)).toEqual(Array(20).fill(true));
   });
   it('창 안 크기: 머리가 창 윗변 아래에서 시작하고, 창(높이 61)보다 커서 아래는 창틀에 가려진다', () => {
     expect(SEAT_HEAD_TOP).toBeGreaterThan(0);

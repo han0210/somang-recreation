@@ -23,7 +23,7 @@ export const FINAL_JOURNEY_ASSETS = {
    * 열차와 열차 상태 그림은 소망호 classic v2 (2026-11-13, art/somangExpressV2): 등 켜짐/꺼짐 조각, 경고등, 복구 불꽃 4칸, 전조등 빛.
    * 예전 v1 열차 효과(train-warning-light · train-headlight-* · train-repair-sparks)는 public에 되돌리기용으로 남기고 쓰지 않는다.
    */
-  train: SX2.body, // 1520×262, 오른쪽을 향함, SOMANG EXPRESS 글자 포함
+  train: SX2.body, // 1680×262, 오른쪽을 향함, SOMANG EXPRESS 글자 포함
   lampMarker: SX2.lights.marker,
   lampMain: SX2.lights.main,
   warning: SX2.effects.warning.url,
@@ -35,7 +35,7 @@ export const FINAL_JOURNEY_ASSETS = {
 
 /** 열차 그림 원본 크기와 바퀴 닿는 행 (소망호 v2 = Stage 2 TRAIN_IMAGE와 같음). 예전: LEGACY_TRAIN 2172 × 724, 674행 */
 export const TRAIN_SRC = { w: SX2.w, h: SX2.h, wheelBottom: SX2.wheelContactY } as const;
-/** 화면 폭: 승인 시안의 열차 폭 1062 그대로 (높이는 v2 비율 → 262 × 1062 / 1520) */
+/** 화면 폭: 승인 시안의 열차 폭 1062 그대로 (높이는 v2 비율 → 262 × 1062 / 1680) */
 export const TRAIN_W = 1062;
 export const TRAIN_SCALE = TRAIN_W / TRAIN_SRC.w;
 export const TRAIN_H = TRAIN_SRC.h * TRAIN_SCALE;

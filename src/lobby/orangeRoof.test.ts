@@ -12,11 +12,11 @@ describe('주황색 지붕 소망역 배치 (1920 × 1080, ASSET_QA_REPORT)', ()
     if (!existsSync(`public${orangeRoofUrl('background')}`)) return;
     for (const k of Object.keys(ORANGE_ROOF_FILES) as (keyof typeof ORANGE_ROOF_FILES)[]) expect([k, pngSize(orangeRoofUrl(k))]).toEqual([k, ORANGE_ROOF_SIZES[k]]);
   });
-  it('열차(소망호 v2): 승인 로비의 표시 폭 862·정차 x 1010 그대로, 높이 262 × 862/1520, 바퀴(261행)가 레일 y 855', () => {
+  it('열차(소망호 v2): 승인 로비의 표시 폭 862·정차 x 1010 그대로, 높이 262 × 862/1680, 바퀴(261행)가 레일 y 855', () => {
     const t = trainBox();
     expect(t.x).toBe(1010);
     expect(t.w).toBe(862);
-    expect(t.h).toBeCloseTo((262 * 862) / 1520, 9);
+    expect(t.h).toBeCloseTo((262 * 862) / 1680, 9);
     expect(t.y + 261 * t.scale).toBeCloseTo(TRAIN_RAIL_Y, 9);
     expect(t.x + t.w).toBeLessThanOrEqual(1920); // 화면 안
   });

@@ -1,5 +1,5 @@
 {
-  "id": "somang-express-classic-v2",
+  "id": "somang-express-classic-v2-20-seat",
   "name": {
     "ko": "소망호",
     "en": "SOMANG EXPRESS"
@@ -7,7 +7,7 @@
   "orientation": "right",
   "coordinateSystem": "top-left, source pixels, rectangles [x,y,width,height] and points [x,y]",
   "size": [
-    1520,
+    1680,
     262
   ],
   "wheelContactY": 261,
@@ -21,7 +21,7 @@
       "rect": [
         0,
         0,
-        742,
+        822,
         262
       ]
     },
@@ -29,7 +29,7 @@
       "id": "coupler",
       "file": "coupler.png",
       "rect": [
-        742,
+        822,
         0,
         32,
         262
@@ -39,9 +39,9 @@
       "id": "front-car",
       "file": "front-car.png",
       "rect": [
-        774,
+        854,
         0,
-        746,
+        826,
         262
       ]
     }
@@ -81,11 +81,11 @@
     {
       "id": "front",
       "anchor": [
-        839,
+        919,
         187
       ],
       "clearOpening": [
-        811,
+        891,
         67,
         57,
         120
@@ -93,7 +93,7 @@
       "closed": {
         "file": "door-front-closed.png",
         "rect": [
-          806,
+          886,
           61,
           67,
           136
@@ -102,7 +102,7 @@
       "open": {
         "file": "door-front-open.png",
         "rect": [
-          806,
+          886,
           61,
           67,
           136
@@ -115,18 +115,18 @@
       "id": 1,
       "car": "rear",
       "rect": [
-        171,
+        170,
         75,
-        118,
+        108,
         61
       ],
       "previewSeats": [
         [
-          200,
+          197,
           133
         ],
         [
-          260,
+          251,
           133
         ]
       ]
@@ -135,18 +135,18 @@
       "id": 2,
       "car": "rear",
       "rect": [
-        311,
+        298,
         75,
-        118,
+        106,
         61
       ],
       "previewSeats": [
         [
-          340,
+          324,
           133
         ],
         [
-          400,
+          378,
           133
         ]
       ]
@@ -155,18 +155,18 @@
       "id": 3,
       "car": "rear",
       "rect": [
-        454,
+        427,
         75,
-        117,
+        106,
         61
       ],
       "previewSeats": [
         [
-          483,
+          453,
           133
         ],
         [
-          542,
+          507,
           133
         ]
       ]
@@ -175,38 +175,38 @@
       "id": 4,
       "car": "rear",
       "rect": [
-        592,
+        553,
         75,
-        117,
+        108,
         61
       ],
       "previewSeats": [
         [
-          621,
+          580,
           133
         ],
         [
-          680,
+          634,
           133
         ]
       ]
     },
     {
       "id": 5,
-      "car": "front",
+      "car": "rear",
       "rect": [
-        903,
+        680,
         75,
-        106,
+        110,
         61
       ],
       "previewSeats": [
         [
-          929,
+          707,
           133
         ],
         [
-          983,
+          763,
           133
         ]
       ]
@@ -215,18 +215,18 @@
       "id": 6,
       "car": "front",
       "rect": [
-        1032,
+        982,
         75,
-        105,
+        97,
         61
       ],
       "previewSeats": [
         [
-          1058,
+          1006,
           133
         ],
         [
-          1111,
+          1055,
           133
         ]
       ]
@@ -235,18 +235,18 @@
       "id": 7,
       "car": "front",
       "rect": [
-        1157,
+        1100,
         75,
-        105,
+        100,
         61
       ],
       "previewSeats": [
         [
-          1183,
+          1125,
           133
         ],
         [
-          1236,
+          1175,
           133
         ]
       ]
@@ -255,18 +255,58 @@
       "id": 8,
       "car": "front",
       "rect": [
-        1283,
+        1218,
         75,
-        104,
+        96,
         61
       ],
       "previewSeats": [
         [
-          1309,
+          1242,
           133
         ],
         [
-          1361,
+          1290,
+          133
+        ]
+      ]
+    },
+    {
+      "id": 9,
+      "car": "front",
+      "rect": [
+        1334,
+        75,
+        98,
+        61
+      ],
+      "previewSeats": [
+        [
+          1358,
+          133
+        ],
+        [
+          1408,
+          133
+        ]
+      ]
+    },
+    {
+      "id": 10,
+      "car": "front",
+      "rect": [
+        1451,
+        75,
+        97,
+        61
+      ],
+      "previewSeats": [
+        [
+          1475,
+          133
+        ],
+        [
+          1524,
           133
         ]
       ]
@@ -277,7 +317,7 @@
       "on": {
         "file": "light-marker-on.png",
         "rect": [
-          1445,
+          1605,
           30,
           28,
           28
@@ -286,7 +326,7 @@
       "off": {
         "file": "light-marker-off.png",
         "rect": [
-          1445,
+          1605,
           30,
           28,
           28
@@ -297,7 +337,7 @@
       "on": {
         "file": "light-main-on.png",
         "rect": [
-          1452,
+          1612,
           138,
           64,
           36
@@ -306,7 +346,7 @@
       "off": {
         "file": "light-main-off.png",
         "rect": [
-          1452,
+          1612,
           138,
           64,
           36
@@ -327,7 +367,7 @@
         65
       ],
       "mount": [
-        1483,
+        1643,
         155
       ]
     },
@@ -342,7 +382,7 @@
         10
       ],
       "mount": [
-        1415,
+        1575,
         211
       ]
     },
@@ -359,12 +399,12 @@
         48
       ],
       "mount": [
-        1279,
+        1439,
         23
       ]
     }
   },
-  "boardingDoorDefault": "front",
+  "boardingDoorDefault": "rear",
   "steps": {
     "file": "boarding-steps.png",
     "size": [
@@ -384,7 +424,7 @@
   "windowLayers": {
     "clip": "window-clip.png",
     "glaze": "window-glass-overlay.png",
-    "previewCapacity": 16,
+    "previewCapacity": 20,
     "clipBehavior": "Clip avatar artwork to the intersection of one window rect and window-clip alpha; glaze is optional above clipped avatars."
   }
 }

@@ -5,7 +5,7 @@
  * - 참가자: 승인 캐릭터 그림만 빌려 쓰고 이름은 가상(참가자 01 …). 실명은 화면·캡처에 쓰지 않는다.
  * - 「탑승」: 한 명씩 공개 상태의 boarded를 켜서 객차 문으로 들어가는 연출을 본다 (실제는 participant-join BOARD).
  * - 「직접 조작」: 참가자 01을 ←/→로 움직여 문 앞 범위를 확인한다.
- * - #/lobby?n=20: 가상 참가자 수 (기본 10, 최대 20) — 창가 16자리와 17–20번째 확인. 「모두 탑승」으로 한 번에.
+ * - #/lobby?n=20&boarded=17: 가상 참가자 수(기본 10, 최대 20)와 처음부터 탑승한 사람 수 — 창가 20자리 확인. 「모두 탑승」으로 한 번에.
  * - #/lobby?scene=transit: 단계 사이 로비(예전 역 그림 + 소망호 v2 열차) 확인.
  * - #/lobby?phone=1: 휴대폰 가로 화면(PhoneLobby, 844 × 390) — 연결 없이 내 캐릭터만. 문 앞에서 「탑승하기」가 켜진다.
  */
@@ -41,7 +41,11 @@ function ProjectorPreview() {
   const cast = useMemo(previewCast, []);
   const [size, setSize] = useState(0);
   const [qr, setQr] = useState(true);
-  const [boarded, setBoarded] = useState<string[]>([]);
+  // #/lobby?n=20&boarded=17: 처음부터 탑승한 사람 수 (소망호 20자리 검수, 2026-11-13)
+  const [boarded, setBoarded] = useState<string[]>(() => {
+    const k = Number(new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('boarded') ?? 0);
+    return cast.slice(0, Number.isInteger(k) && k > 0 ? k : 0).map((p) => p.id);
+  });
   const [panel, setPanel] = useState(true);
   const manual = useRef({ x: cast[0]!.x, dir: 0 as -1 | 0 | 1, last: 0 });
   useEffect(() => {

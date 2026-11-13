@@ -20,10 +20,10 @@ describe('최종 여정 배치 (1920 × 1080, ASSET_QA_REPORT)', () => {
     for (const l of [A.lampMarker, A.lampMain]) { expect(pngSize(l.on)).toEqual({ w: l.rect[2], h: l.rect[3] }); expect(pngSize(l.off)).toEqual({ w: l.rect[2], h: l.rect[3] }); }
     expect(pngSize(A.train)).toEqual({ w: TRAIN_SRC.w, h: TRAIN_SRC.h });
   });
-  it('열차(소망호 v2) 폭 1062 그대로, 높이 262 × 1062 / 1520 ≈ 183, 바퀴(원본 261행)가 터널 925 · 종착역 966 레일에 닿는다 — 가로 이동 어디서나', () => {
+  it('열차(소망호 v2) 폭 1062 그대로, 높이 262 × 1062 / 1680 ≈ 166, 바퀴(원본 261행)가 터널 925 · 종착역 966 레일에 닿는다 — 가로 이동 어디서나', () => {
     expect(TRAIN_W).toBe(1062);
-    expect(TRAIN_SRC).toEqual({ w: 1520, h: 262, wheelBottom: 261 });
-    expect(TRAIN_H).toBeCloseTo((262 * 1062) / 1520, 9);
+    expect(TRAIN_SRC).toEqual({ w: 1680, h: 262, wheelBottom: 261 });
+    expect(TRAIN_H).toBeCloseTo((262 * 1062) / 1680, 9);
     for (const scene of ['tunnel', 'terminal'] as const) {
       for (const x of [-TRAIN_W, STOP_X[scene], 1920]) {
         const b = trainBox(scene, x);
@@ -41,11 +41,11 @@ describe('최종 여정 배치 (1920 × 1080, ASSET_QA_REPORT)', () => {
     // 소망호 v2 manifest: 등 조각 = scale × rect, 효과 = scale × (mount − anchor), 크기 scale × size (열차 상자 기준 상대 좌표)
     const k = TRAIN_SCALE;
     const e = trainLayers(k);
-    expect(e.marker).toEqual({ x: 1445 * k, y: 30 * k, w: 28 * k, h: 28 * k });
-    expect(e.main).toEqual({ x: 1452 * k, y: 138 * k, w: 64 * k, h: 36 * k });
-    expect(e.warning).toEqual({ x: (1415 - 18) * k, y: (211 - 10) * k, w: 36 * k, h: 20 * k });
-    expect(e.bloom).toEqual({ x: (1483 - 73) * k, y: (155 - 65) * k, w: 212 * k, h: 132 * k });
-    expect(e.sparks).toEqual({ x: (1279 - 42) * k, y: (23 - 48) * k, w: 84 * k, h: 60 * k });
+    expect(e.marker).toEqual({ x: 1605 * k, y: 30 * k, w: 28 * k, h: 28 * k });
+    expect(e.main).toEqual({ x: 1612 * k, y: 138 * k, w: 64 * k, h: 36 * k });
+    expect(e.warning).toEqual({ x: (1575 - 18) * k, y: (211 - 10) * k, w: 36 * k, h: 20 * k });
+    expect(e.bloom).toEqual({ x: (1643 - 73) * k, y: (155 - 65) * k, w: 212 * k, h: 132 * k });
+    expect(e.sparks).toEqual({ x: (1439 - 42) * k, y: (23 - 48) * k, w: 84 * k, h: 60 * k });
   });
 });
 

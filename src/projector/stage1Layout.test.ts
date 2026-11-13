@@ -56,9 +56,9 @@ describe('승인 시안 배치 (layout.json ÷ 2 = 게임 좌표 960 × 540)', (
     // 브리핑 판은 2026-11-11 결정으로 좌우만 화면 가운데 → 높이(y)·크기는 layout.json 그대로
     expect([A.mission.y, A.mission.w, A.mission.h]).toEqual([half(m.arrival.mission.rect).y, half(m.arrival.mission.rect).w, half(m.arrival.mission.rect).h]);
     // 열차·그림자는 2026-11-11 결정으로 가운데 아치 바로 앞에 멈춘다 → 가로 위치만 바뀌고 폭·그림자는 layout.json 그대로.
-    // 2026-11-13 소망호 classic v2: 폭은 그대로, 높이·top은 v2 비율(1520 × 262, 바퀴 261행)로 다시 계산 (레일 접촉선은 아래 레일 테스트)
+    // 2026-11-13 소망호 classic v2: 폭은 그대로, 높이·top은 v2 비율(1680 × 262, 바퀴 261행)로 다시 계산 (레일 접촉선은 아래 레일 테스트)
     expect(A.train.w).toBe(half(m.arrival.train.rect).w);
-    expect(A.train.h).toBeCloseTo((A.train.w * 262) / 1520, 9);
+    expect(A.train.h).toBeCloseTo((A.train.w * 262) / 1680, 9);
     expect([A.trainShadow.y, A.trainShadow.w, A.trainShadow.h]).toEqual([half(m.arrival.contactShadow.rect)].flatMap((r) => [r.y, r.w, r.h]));
     // 봉인(덩굴·「봉인」 판)도 자리만 옮겼다 → 크기는 layout.json 그대로
     expect([A.vineLeft.w, A.vineLeft.h, A.vineRight.w, A.vineRight.h, A.seal.w, A.seal.h]).toEqual(

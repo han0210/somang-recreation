@@ -2,7 +2,7 @@
  * 로비 그리기 (Canvas 2D, 휴대폰·프로젝터 공용).
  * 처음 로비(2026-11-12 승인 「주황색 지붕 소망역」, lobby/orangeRoof.ts): 역 배경 → 소망호 v2(2026-11-13) → 열린 뒤 객차 문 → 창 안 탑승자(창 모양으로 잘라 냄)
  *   → 창 유리 → 객차 문 계단 → 앱 글자(소망역·SOMANG STATION) → 캐릭터 → 이름표. 열차 글자 SOMANG EXPRESS는 v2 그림에 이미 있어 그리지 않는다.
- *   포털 없음: 탑승 목적지는 객차 문(계단), 탑승하면 계단을 올라 문으로 들어간 뒤 창가 자리에 앉는다(16자리). 열차는 움직이지 않는다.
+ *   포털 없음: 탑승 목적지는 객차 문(계단), 탑승하면 계단을 올라 문으로 들어간 뒤 창가 자리에 앉는다(20자리). 열차는 움직이지 않는다.
  * 단계 사이 로비는 예전 승인 에셋(public/assets/lobby/, lobbyArt.ts)을 층으로 쌓는다:
  *   밤 배경 → 열차 → 플랫폼·다리(지형) → 장식(가로등·소망역 간판·화분·덩굴) → 포털
  *   → 앱이 쓰는 글자(입장하기·소망역) → 캐릭터 → 이름표. 열차는 소망호 v2(글자 포함 그림, 2026-11-13)
@@ -71,14 +71,14 @@ export interface LobbyFrame {
   scene?: LobbyScene;
   /**
    * 처음 로비: 이미 탑승한 사람 (창가 자리에 앉아 보임). 순서 = 자리 순서(뒤 객차 1번 창부터 두 명씩).
-   * 보이는 자리는 16개 — 17번째부터는 그리지 않는다 (탑승·자격은 그대로, 화면 표시만 없음).
+   * 보이는 자리는 20개(창 10 × 2) — 21번째부터는 그리지 않는다 (탑승·자격은 그대로, 화면 표시만 없음).
    */
   seated?: Array<{ id: string; avatar: AvatarSpec }>;
 }
 
 /**
  * 처음 로비 창가 자리 (소망호 v2, 2026-11-13): 공개 상태에서 탑승(boarded)한 사람을 명단(좌석) 순서로.
- * 계단을 오르는 중(entering)인 사람은 연출이 끝난 뒤 앉는다. 다른 장면은 없음. 16자리 밖은 렌더러가 그리지 않는다.
+ * 계단을 오르는 중(entering)인 사람은 연출이 끝난 뒤 앉는다. 다른 장면은 없음. 20자리 밖은 렌더러가 그리지 않는다.
  */
 export function seatedIn(scene: LobbyScene, view: { participants: ReadonlyArray<{ id: string; boarded: boolean; avatar: AvatarSpec }> }, entering: ReadonlyArray<{ id: string }> = []): Array<{ id: string; avatar: AvatarSpec }> {
   if (scene.kind !== 'initial') return [];
@@ -352,7 +352,7 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
     lc.clearRect(0, 0, W, H);
     seated.forEach((p, i) => {
       const slot = seatOf(i);
-      if (!slot) return; // 17번째부터는 자리 없음
+      if (!slot) return; // 21번째부터는 자리 없음
       const [rx, ry, rw, rh] = slot.rect;
       lc.save();
       lc.beginPath();

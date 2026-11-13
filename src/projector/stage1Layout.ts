@@ -19,7 +19,7 @@ export interface Rect { x: number; y: number; w: number; h: number }
 const d = (x: number, y: number, w: number, h: number): Rect => ({ x: x / 2, y: y / 2, w: w / 2, h: h / 2 });
 /**
  * 소망호 정차 자리 (도착·완료 공통). 2026-11-13 classic v2 그림: 예전 표시 폭 742·왼쪽 x 589·레일 접촉선 y 974(1920 기준)는 그대로,
- * scale = 742 / 1520, 높이 = 262 × scale, top = 974 − 261 × scale (art/somangExpressV2). 예전 그림 자리는 layout.json railwayRevision.trainStop.
+ * scale = 742 / 1680, 높이 = 262 × scale, top = 974 − 261 × scale (art/somangExpressV2). 예전 그림 자리는 layout.json railwayRevision.trainStop.
  */
 export const STAGE1_TRAIN_RAIL_Y = 974;
 const STAGE1_TRAIN = (() => { const t = placeTrain(742, 589, STAGE1_TRAIN_RAIL_Y); return d(t.x, t.y, t.w, t.h); })();
@@ -57,7 +57,7 @@ export const STAGE1_ARRIVAL = {
   // 봉인(덩굴 두 쪽 + 「봉인」 판)은 열차 가운데(x 960 · y 867)에 맞추고, 덩굴 그림 맨 아래 가로대가 열차 그림자 아래끝(y 984)에 오게 했다
   vineLeft: d(702, 674, 258, 310),
   vineRight: d(960, 674, 258, 310),
-  seal: d(889, 870, 143, 81), // 소망호 v2(2026-11-13): 열차 가운데 y 910.5에 맞춰 44 내림 (크기·x 그대로)
+  seal: d(889, (STAGE1_TRAIN.y + STAGE1_TRAIN.h / 2) * 2 - 81 / 2, 143, 81), // 열차 세로 중앙에 봉인을 맞춘다
   // 브리핑 판: 좌우만 화면 가운데 (2026-11-11, 높이·크기는 layout.json 그대로 y 130 · 690 × 294, 글자 영역은 판 기준 같은 안쪽 여백)
   mission: d(615, 130, 690, 294),
   missionText: d(647, 150, 626, 254), // 미션 판 안쪽 글자 영역

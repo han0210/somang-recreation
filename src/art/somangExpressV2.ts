@@ -2,10 +2,10 @@
  * 소망호(SOMANG EXPRESS) classic v2 열차 그림 (2026-11-13 승인) — 원본 치수·사각형·기준점과 배치 계산 (순수 함수, 테스트 대상).
  *
  * - 그림: public/assets/train/somang-express-v2/ (manifest.json이 원본). 아래 값은 manifest와 같아야 한다 (somangExpressV2.test.ts가 대조).
- * - 오른쪽을 향한 1520 × 262 RGBA 한 장(train-body.png): 문 닫힘, 두 등 켜짐, 두 객차 옆면에 SOMANG EXPRESS 글자가 이미 있다
+ * - 오른쪽을 향한 1680 × 262 RGBA 한 장(train-body.png): 문 닫힘, 두 등 켜짐, 두 객차 옆면에 SOMANG EXPRESS 글자가 이미 있다
  *   → v2를 그릴 때는 앱이 열차 옆 글자를 따로 그리지 않는다.
  * - 바퀴가 레일에 닿는 행 = 261 (원본 픽셀). 장면마다 기존 표시 폭에서:
- *     scale = 표시 폭 / 1520, 높이 = 262 × scale, top = 레일 y − 261 × scale
+ *     scale = 표시 폭 / 1680, 높이 = 262 × scale, top = 레일 y − 261 × scale
  * - 상태 그림(문·등·효과)은 열차와 같은 원점·같은 배율: 사각형 = 원점 + scale × rect.xy (크기 scale × rect.wh),
  *   효과 = 원점 + scale × (mount − anchor).
  * - 예전 그림(/assets/lobby/train/salvation-train.png)은 되돌리기용으로 그 자리에 남겨 둔다 (화면에서는 쓰지 않음).
@@ -20,39 +20,41 @@ export type Point = readonly [x: number, y: number];
 export interface Box { x: number; y: number; w: number; h: number }
 
 export const SX2 = {
-  w: 1520,
+  w: 1680,
   h: 262,
   wheelContactY: 261,
   body: u('train-body.png'),
   doors: {
     rear: { anchor: [102, 187] as Point, rect: [68, 60, 69, 137] as Rect, open: u('door-rear-open.png'), closed: u('door-rear-closed.png') },
-    front: { anchor: [839, 187] as Point, rect: [806, 61, 67, 136] as Rect, open: u('door-front-open.png'), closed: u('door-front-closed.png') },
+    front: { anchor: [919, 187] as Point, rect: [886, 61, 67, 136] as Rect, open: u('door-front-open.png'), closed: u('door-front-closed.png') },
   },
-  /** 창 8개 (뒤 객차 1–4, 앞 객차 5–8) 과 창마다 두 자리 (시안 미리보기 자리 = 상반신 아래 가운데) */
+  /** 창 10개 (뒤 객차 1–5, 앞 객차 6–10), 창마다 두 자리 */
   windows: [
-    { rect: [171, 75, 118, 61] as Rect, seats: [[200, 133], [260, 133]] as Point[] },
-    { rect: [311, 75, 118, 61] as Rect, seats: [[340, 133], [400, 133]] as Point[] },
-    { rect: [454, 75, 117, 61] as Rect, seats: [[483, 133], [542, 133]] as Point[] },
-    { rect: [592, 75, 117, 61] as Rect, seats: [[621, 133], [680, 133]] as Point[] },
-    { rect: [903, 75, 106, 61] as Rect, seats: [[929, 133], [983, 133]] as Point[] },
-    { rect: [1032, 75, 105, 61] as Rect, seats: [[1058, 133], [1111, 133]] as Point[] },
-    { rect: [1157, 75, 105, 61] as Rect, seats: [[1183, 133], [1236, 133]] as Point[] },
-    { rect: [1283, 75, 104, 61] as Rect, seats: [[1309, 133], [1361, 133]] as Point[] },
+    { rect: [170, 75, 108, 61] as Rect, seats: [[197, 133], [251, 133]] as Point[] },
+    { rect: [298, 75, 106, 61] as Rect, seats: [[324, 133], [378, 133]] as Point[] },
+    { rect: [427, 75, 106, 61] as Rect, seats: [[453, 133], [507, 133]] as Point[] },
+    { rect: [553, 75, 108, 61] as Rect, seats: [[580, 133], [634, 133]] as Point[] },
+    { rect: [680, 75, 110, 61] as Rect, seats: [[707, 133], [763, 133]] as Point[] },
+    { rect: [982, 75, 97, 61] as Rect, seats: [[1006, 133], [1055, 133]] as Point[] },
+    { rect: [1100, 75, 100, 61] as Rect, seats: [[1125, 133], [1175, 133]] as Point[] },
+    { rect: [1218, 75, 96, 61] as Rect, seats: [[1242, 133], [1290, 133]] as Point[] },
+    { rect: [1334, 75, 98, 61] as Rect, seats: [[1358, 133], [1408, 133]] as Point[] },
+    { rect: [1451, 75, 97, 61] as Rect, seats: [[1475, 133], [1524, 133]] as Point[] },
   ],
-  windowClip: u('window-clip.png'), // 1520 × 262, 창 모양 알파
-  windowGlass: u('window-glass-overlay.png'), // 1520 × 262, 창 유리 (앉은 사람 위에 선택)
+  windowClip: u('window-clip.png'), // 1680 × 262, 창 모양 알파
+  windowGlass: u('window-glass-overlay.png'), // 1680 × 262, 창 유리 (앉은 사람 위에 선택)
   lights: {
-    marker: { rect: [1445, 30, 28, 28] as Rect, on: u('light-marker-on.png'), off: u('light-marker-off.png') },
-    main: { rect: [1452, 138, 64, 36] as Rect, on: u('light-main-on.png'), off: u('light-main-off.png') },
+    marker: { rect: [1605, 30, 28, 28] as Rect, on: u('light-marker-on.png'), off: u('light-marker-off.png') },
+    main: { rect: [1612, 138, 64, 36] as Rect, on: u('light-main-on.png'), off: u('light-main-off.png') },
   },
   effects: {
-    bloom: { url: u('headlight-bloom.png'), size: [212, 132] as Point, anchor: [73, 65] as Point, mount: [1483, 155] as Point },
-    warning: { url: u('warning-light.png'), size: [36, 20] as Point, anchor: [18, 10] as Point, mount: [1415, 211] as Point },
+    bloom: { url: u('headlight-bloom.png'), size: [212, 132] as Point, anchor: [73, 65] as Point, mount: [1643, 155] as Point },
+    warning: { url: u('warning-light.png'), size: [36, 20] as Point, anchor: [18, 10] as Point, mount: [1575, 211] as Point },
     /** 4프레임 가로 시트 (84 × 60 한 칸, 왼쪽부터 차례로) */
-    repair: { url: u('repair-sparks-4f.png'), size: [84, 60] as Point, frames: 4, anchor: [42, 48] as Point, mount: [1279, 23] as Point },
+    repair: { url: u('repair-sparks-4f.png'), size: [84, 60] as Point, frames: 4, anchor: [42, 48] as Point, mount: [1439, 23] as Point },
   },
   steps: { url: u('boarding-steps.png'), size: [88, 104] as Point, topAnchor: [44, 0] as Point, bottomAnchor: [44, 104] as Point, treads: 5 },
-  previewCapacity: 16,
+  previewCapacity: 20,
 } as const;
 
 export type DoorId = keyof typeof SX2.doors;
@@ -94,10 +96,10 @@ export function stairsBox(t: Pick<TrainPlacement, 'x' | 'y' | 'scale'>, door: Do
 
 /**
  * 창 자리: k번째 사람(0부터) → 창 (k ÷ 2), 그 창의 (k mod 2)번째 자리. 뒤 객차 왼쪽 창부터 차례로.
- * 보이는 자리는 16개(창 8 × 2). 넘치는 사람은 null (자리가 없어도 탑승 자격·탑승은 그대로).
+ * 보이는 자리는 20개(창 10 × 2). 넘치는 사람은 null (자리가 없어도 탑승 자격·탑승은 그대로).
  */
 export function seatOf(k: number): { window: number; seat: Point; rect: Rect } | null {
-  if (k < 0 || k >= SX2.windows.length * 2) return null;
+  if (k < 0 || k >= SX2.previewCapacity) return null;
   const w = SX2.windows[Math.floor(k / 2)]!;
   return { window: Math.floor(k / 2), seat: w.seats[k % 2]!, rect: w.rect };
 }

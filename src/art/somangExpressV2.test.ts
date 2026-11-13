@@ -35,11 +35,11 @@ describe('소망호 classic v2 — manifest.json 대조', () => {
     expect([[...SX2.steps.size], [...SX2.steps.topAnchor], [...SX2.steps.bottomAnchor], SX2.steps.treads]).toEqual([manifest.steps.size, manifest.steps.topAnchor, manifest.steps.bottomAnchor, manifest.steps.treads]);
     expect(SX2.previewCapacity).toBe(manifest.windowLayers.previewCapacity);
   });
-  it('PNG 크기: 몸체·창 가림·유리 1520 × 262, 계단 88 × 104, 불꽃 4칸 336 × 60, 예전 그림은 되돌리기용으로 그대로', () => {
+  it('PNG 크기: 몸체·창 가림·유리 1680 × 262, 계단 88 × 104, 불꽃 4칸 336 × 60, 예전 그림은 되돌리기용으로 그대로', () => {
     if (!manifest) return;
-    expect(pngSize(SX2.body)).toEqual([1520, 262]);
-    expect(pngSize(SX2.windowClip)).toEqual([1520, 262]);
-    expect(pngSize(SX2.windowGlass)).toEqual([1520, 262]);
+    expect(pngSize(SX2.body)).toEqual([1680, 262]);
+    expect(pngSize(SX2.windowClip)).toEqual([1680, 262]);
+    expect(pngSize(SX2.windowGlass)).toEqual([1680, 262]);
     expect(pngSize(SX2.steps.url)).toEqual([88, 104]);
     expect(pngSize(SX2.effects.repair.url)).toEqual([336, 60]);
     expect(pngSize(SX2.effects.bloom.url)).toEqual([212, 132]);
@@ -51,18 +51,18 @@ describe('소망호 classic v2 — manifest.json 대조', () => {
 });
 
 describe('배치 계산', () => {
-  it('scale = 표시 폭 / 1520, 높이 = 262 × scale, top = 레일 − 261 × scale → 바퀴가 레일에 닿는다', () => {
+  it('scale = 표시 폭 / 1680, 높이 = 262 × scale, top = 레일 − 261 × scale → 바퀴가 레일에 닿는다', () => {
     const t = placeTrain(862, 1010, 855);
-    expect(t.scale).toBeCloseTo(862 / 1520, 12);
+    expect(t.scale).toBeCloseTo(862 / 1680, 12);
     expect(t.h).toBeCloseTo(262 * t.scale, 9);
     expect(t.y + 261 * t.scale).toBeCloseTo(855, 9);
-    expect(t.w / t.h).toBeCloseTo(1520 / 262, 9);
+    expect(t.w / t.h).toBeCloseTo(1680 / 262, 9);
   });
   it('사각형·효과는 같은 원점·배율', () => {
-    const t = placeTrain(760, 100, 500);
+    const t = placeTrain(840, 100, 500);
     expect(patchBox(t, [10, 20, 30, 40])).toEqual({ x: 105, y: t.y + 10, w: 15, h: 20 });
     const w = effectBox(t, 'warning');
-    expect(w.x).toBeCloseTo(100 + (1415 - 18) / 2, 9);
+    expect(w.x).toBeCloseTo(100 + (1575 - 18) / 2, 9);
     expect(w.y).toBeCloseTo(t.y + (211 - 10) / 2, 9);
     expect([w.w, w.h]).toEqual([18, 10]);
   });
@@ -75,12 +75,12 @@ describe('배치 계산', () => {
     expect(s.x + s.w / 2).toBeCloseTo(sill.x, 9);
     expect(s.w).toBeCloseTo(88 * t.scale, 9);
   });
-  it('창 자리: 뒤 객차 1번 창부터 두 명씩, 16명까지, 17번째부터는 자리 없음', () => {
-    expect(seatOf(0)).toMatchObject({ window: 0, seat: [200, 133] });
-    expect(seatOf(1)).toMatchObject({ window: 0, seat: [260, 133] });
-    expect(seatOf(15)).toMatchObject({ window: 7, seat: [1361, 133] });
-    for (const k of [16, 17, 18, 19]) expect(seatOf(k)).toBeNull();
-    for (let k = 0; k < 16; k++) {
+  it('창 자리: 뒤 객차 1번 창부터 두 명씩, 20명까지, 21번째부터는 자리 없음', () => {
+    expect(seatOf(0)).toMatchObject({ window: 0, seat: [197, 133] });
+    expect(seatOf(1)).toMatchObject({ window: 0, seat: [251, 133] });
+    expect(seatOf(19)).toMatchObject({ window: 9, seat: [1524, 133] });
+    for (const k of [-1, 20, 21]) expect(seatOf(k)).toBeNull();
+    for (let k = 0; k < 20; k++) {
       const s = seatOf(k)!;
       expect(s.seat[0]).toBeGreaterThan(s.rect[0]); expect(s.seat[0]).toBeLessThan(s.rect[0] + s.rect[2]);
       expect(s.seat[1]).toBeGreaterThan(s.rect[1]); expect(s.seat[1]).toBeLessThanOrEqual(s.rect[1] + s.rect[3]);
