@@ -639,6 +639,7 @@ html:has(.join), body:has(.join) { margin: 0; height: 100%; overflow: hidden; ov
 .xw-op { border: 1px solid #ccc; border-radius: 6px; padding: 8px; margin: 8px 0; background: #fbfaf6; }
 .xw-op-briefing { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .xw-op-progress { margin-bottom: 6px; }
+.xw-op-complete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid #6fcf97; border-radius: 6px; background: rgba(111, 207, 151, 0.12); }
 .xw-op-main { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 10px; }
 .xw-op-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-height: 460px; overflow: auto; }
 .xw-op-clue { display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto; width: 100%; text-align: left; font-size: 12px; padding: 4px 6px; margin-bottom: 3px; gap: 0 4px; }

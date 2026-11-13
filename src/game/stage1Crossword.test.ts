@@ -158,7 +158,12 @@ describe.skipIf(!HAS_DEF)('검증된 퍼즐 정의 (Codex 설계 시드 3431 + �
     expect(q('B01').ineligibleParticipantIds).toBeUndefined(); // 성경: 누구나
     expect(q('P09').ineligibleParticipantIds).toBeUndefined(); // 김한승: 명단에 없음
     expect(warnings.join('\n')).toMatch(/김한승/);
-    expect(warnings.join('\n')).toMatch(/윤준혁/);
+    // P15 연관 회원 이름 정정 (2026-11-13 운영 확인: 윤준혁 → 안준혁 형제님) → 명단의 안준혁(b06)이 득점 불가, 경고 없음
+    expect(warnings.join('\n')).not.toMatch(/윤준혁|P15/);
+    expect(q('P15').associatedMember).toBe('안준혁 형제님');
+    expect(q('P15').prompt).toBe('안준혁 형제님의 조카로 하계수양회에 참석한 분은?');
+    expect(q('P15').ineligibleParticipantIds).toEqual(['b06']);
+    expect(JSON.stringify(questions)).not.toContain('윤준혁');
   });
   it('서버 등록 전 콘텐츠 검증 통과 (십자말 판 포함)', () => {
     expect(validateGameContent(content()).errors).toEqual([]);
@@ -271,36 +276,75 @@ describe.skipIf(!HAS_DEF)('Stage 1 진행 (실제 판, 공식 명단)', () => {
     const solvedCells = new Set(cellsOfId('P01').map((x) => `${x.row},${x.col}`));
     expect(letters).toEqual(solvedCells);
   });
-  it('21개를 모두 풀면 완료 → 단계 사이 로비로 (출구 조작 없이, 정확히 한 번)', () => {
+  it('마지막 낱말도 보통 정답 처리(점수·칸 공개·정답 연출)만 하고, 스테이지는 그대로 진행 중 (2026-11-13)', () => {
     const c = content();
     const e = playing(c);
     const all = ids(c);
-    all.forEach((id, i) => {
-      const r = solve(e, id, i % 2 ? null : 'b02');
-      expect(r.ok).toBe(true);
-      if (i < all.length - 1) expect(e.state.stageId).toBe(1);
-    });
+    all.forEach((id, i) => expect(solve(e, id, i % 2 ? null : 'b02').ok).toBe(true));
     const last = e.events.at(-1)!;
-    expect(last).toMatchObject({ type: 'SOLVE_CLUE', clears: { stageId: 1, next: { stageId: 2 } } });
-    expect(e.state).toMatchObject({ stageId: 1, stagePhase: 'transit', transitTo: 2 }); // 2026-11-06: 다음 스테이지는 운영자가 시작
+    expect(last.type).toBe('SOLVE_CLUE');
+    expect(last).not.toHaveProperty('clears');
+    expect(e.state).toMatchObject({ stageId: 1, stagePhase: 'playing', currentQuestionId: all.at(-1) }); // 마지막 낱말이 선택된 채 정답 연출
+    expect(e.state.clearedStageIds).toEqual([]);
+    const v = toPublicView(e.state, c);
+    expect(v.crossword).toMatchObject({ solved: 21, total: 21 });
+    expect(v.answer).not.toBeNull(); // 프로젝터가 마지막 정답을 보여 줄 수 있다
+    expect(v.clearedCrossword).toBeNull();
+    // 완료 전에는 공개를 되돌릴 수 있다
+    expect(e.dispatch({ type: 'HIDE_ANSWER', questionId: all.at(-1)! }).ok).toBe(true);
+    expect(e.dispatch({ type: 'COMPLETE_CROSSWORD' }).ok).toBe(false); // 한 낱말이 다시 비었으니 완료 불가
+  });
+  it('모든 낱말이 풀린 뒤 운영자 「Stage 1 완료」(COMPLETE_CROSSWORD) → 숲길 개방 → 단계 사이 로비 → 운영자가 STAGE 2 브리핑 시작', () => {
+    const c = content();
+    const e = playing(c);
+    const all = ids(c);
+    expect(e.dispatch({ type: 'COMPLETE_CROSSWORD' }).ok).toBe(false); // 하나도 안 풀림
+    all.slice(0, -1).forEach((id, i) => solve(e, id, i % 2 ? null : 'b02'));
+    expect(e.dispatch({ type: 'COMPLETE_CROSSWORD' }).ok).toBe(false); // 한 개 남음
+    solve(e, all.at(-1)!, 'b01');
+    expect(e.dispatch({ type: 'NEXT_QUESTION' }).ok).toBe(true); // 「선택 해제」는 판 보기만, 완료되지 않음
+    expect(e.state.stagePhase).toBe('playing');
+    expect(e.dispatch({ type: 'COMPLETE_CROSSWORD' }).ok).toBe(true);
+    expect(e.events.at(-1)).toMatchObject({ type: 'COMPLETE_CROSSWORD', clears: { stageId: 1, next: { stageId: 2 } } });
+    expect(e.state).toMatchObject({ stageId: 1, stagePhase: 'transit', transitTo: 2, currentQuestionId: null }); // 단계 사이 로비 유지
     expect(e.state.clearedStageIds).toEqual([1]);
-    expect(e.events.filter((x) => x.type === 'START_STAGE' || (x.type === 'SOLVE_CLUE' && x.clears))).toHaveLength(1);
+    expect(e.dispatch({ type: 'COMPLETE_CROSSWORD' }).ok).toBe(false); // 정확히 한 번
+    expect(e.events.filter((x) => x.type === 'START_STAGE' || x.type === 'COMPLETE_CROSSWORD' || (x.type === 'SOLVE_CLUE' && x.clears))).toHaveLength(1);
     // 완료 후에는 Stage 1 낱말을 다시 처리하거나 되돌릴 수 없다
     expect(e.dispatch({ type: 'SOLVE_CLUE', questionId: all[0]!, participantId: null }).ok).toBe(false);
     expect(e.dispatch({ type: 'HIDE_ANSWER', questionId: all[0]! }).ok).toBe(false);
-    // 완료 연출용 완성 판: 완료 뒤에만, 모든 칸 글자 (이미 모두 풀린 정답뿐)
+    // 완료 연출용 완성 판: 완료 뒤에만, 모든 칸 글자
     const done = toPublicView(e.state, c);
-    expect(done.question).toBeNull(); // 로비에서는 문제 없음
+    expect(done.question).toBeNull();
+    expect(done.transit).toMatchObject({ fromStageId: 1, toStageId: 2 });
     expect(done.clearedCrossword).toMatchObject({ rows: def.board.height, cols: def.board.width, solved: 21, total: 21 });
-    expect(done.clearedCrossword!.cells).toHaveLength(52);
     expect(done.clearedCrossword!.cells.every((x) => x.letter)).toBe(true);
-    // 다시 불러와도(재접속·새로고침) 같은 상태, 출발도 한 번
+    // 단계 사이 로비: 참가자 개별 입장은 공유 진행을 바꾸지 않고, 자동으로 STAGE 2가 시작되지 않는다
+    expect(e.dispatch({ type: 'ENTER_STAGE', participantId: 'b02' }).ok).toBe(true);
+    expect(e.state).toMatchObject({ stageId: 1, stagePhase: 'transit', transitTo: 2 });
+    // 다시 불러와도(재접속·새로고침) 같은 상태
     const replay = createGameEngine(c, e.events);
     expect(replay.state).toEqual(e.state);
     expect(toPublicView(replay.state, c)).toEqual(toPublicView(e.state, c));
     expect(e.dispatch({ type: 'START_STAGE', stageId: 2 }).ok).toBe(true); // 운영자 브리핑 시작
+    expect(e.state).toMatchObject({ stageId: 2, stagePhase: 'briefing' });
     expect(toPublicView(e.state, c).crossword).toBeNull();
-    expect(toPublicView(e.state, c).clearedCrossword).toMatchObject({ solved: 21 });
+  });
+  it('예전 로그(마지막 SOLVE_CLUE에 완료가 함께 기록)도 그대로 복원된다 — 이미 진행한 세션 새로고침', () => {
+    const c = content();
+    const e = playing(c);
+    ids(c).forEach((id) => solve(e, id, null));
+    e.dispatch({ type: 'COMPLETE_CROSSWORD' });
+    e.dispatch({ type: 'START_STAGE', stageId: 2 });
+    // 예전 형식으로 바꾼다: COMPLETE_CROSSWORD의 clears를 마지막 SOLVE_CLUE로 옮기고 COMPLETE_CROSSWORD는 없앤다
+    const done = e.events.find((x) => x.type === 'COMPLETE_CROSSWORD')!;
+    const legacy = e.events.filter((x) => x !== done).map((x) => (x.seq === done.seq - 1 ? { ...x, clears: (done as Extract<GameEvent, { type: 'COMPLETE_CROSSWORD' }>).clears } : x)) as GameEvent[];
+    const restored = createGameEngine(c, legacy);
+    expect(restored.events).toHaveLength(legacy.length);
+    expect(restored.state).toMatchObject({ stageId: 2, stagePhase: 'briefing', clearedStageIds: [1] });
+    // 조작된 clears(다른 다음 스테이지)는 받아들이지 않는다
+    const forged = legacy.map((x) => (x.seq === done.seq - 1 ? { ...x, clears: { stageId: 1, next: { stageId: 3, toQuestionId: null } } } : x)) as GameEvent[];
+    expect(createGameEngine(c, forged).state.clearedStageIds).toEqual([]);
   });
   it('완성 판(clearedCrossword)은 완료 전에는 없다 (마지막 한 낱말 직전까지 null)', () => {
     const c = content();
@@ -501,7 +545,7 @@ describe.skipIf(!HAS_DEF)('문제 문장: 정답 음절 노출 점검', () => {
       expect(q.prompt).toBe(r.revised);
       expect(q.answer).toBe(p.answer);
       expect(q.crossword).toMatchObject({ row: p.start.row, col: p.start.col, direction: p.direction });
-      expect(q.associatedMember).toBe(p.associatedMember); // 운영자 화면의 구두 힌트 담당은 유지
+      expect(q.associatedMember).toBe(r.member?.revised ?? p.associatedMember); // 구두 힌트 담당은 유지 (P15만 이름 정정)
     }
   });
   it('P09·P10은 판 번호·방향에 기대지 않는 자연스러운 문구 (김한승 형제님의 두 조카), P13은 양은하 자매님과의 관계를 원문 그대로', () => {

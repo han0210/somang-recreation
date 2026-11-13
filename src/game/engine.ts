@@ -15,8 +15,9 @@
  * - 스테이지 사이 이동은 START_STAGE만 가능 (D1: 열차 출발은 스테이지 사이에서만)
  * - escape 스테이지(Stage 3): ESCAPE_* 명령은 escape.ts가 검증·적용하고, 개인 EXP 지급은 거부한다
  * - crossword 스테이지(Stage 1 십자말): 브리핑 → BEGIN_STAGE(게임 시작) → SELECT_QUESTION으로 낱말 선택 →
- *   SOLVE_CLUE(정답 처리 +점수 또는 점수 없이 공개). 마지막 낱말을 푸는 SOLVE_CLUE 이벤트 하나에
- *   완료가 함께 기록되고 모두 단계 사이 로비(transit)로 이동하므로 완료·전환은 정확히 한 번만 일어난다 (다음 스테이지는 운영자 START_STAGE).
+ *   SOLVE_CLUE(정답 처리 +점수 또는 점수 없이 공개). 마지막 낱말도 보통 정답 처리라 화면에 정답 연출이 나온다.
+ *   모든 낱말이 풀린 뒤 운영자가 COMPLETE_CROSSWORD(「Stage 1 완료」)를 누르면 완료가 기록되고 모두 단계 사이 로비(transit)로
+ *   이동한다 — 완료·전환은 정확히 한 번 (다음 스테이지는 운영자 START_STAGE). 2026-11-13 변경: 예전에는 마지막 SOLVE_CLUE에 완료가 함께 기록됨.
  */
 import { applyEscapeEvent, createEscapeState, escapeAnswerReward, validateEscapeCommand } from './escape';
 import type { EscapeCommand } from './escapeTypes';
@@ -219,14 +220,17 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
         if (state.grants.some((g) => !g.revoked && g.questionId === target.id)) return fail('이 낱말은 이미 점수를 받은 사람이 있습니다.');
         amount = awardFor(ctx, target);
       }
-      const remaining = stageQuestions(ctx, state.stageId)
-        .filter((q) => q.id !== target.id && !state.revealedQuestionIds.includes(q.id));
-      const body: GameEventBody = { type: cmd.type, questionId: target.id, participantId: cmd.participantId, amount };
-      if (remaining.length === 0) {
-        const next = nextStageId(ctx, state.stageId);
-        body.clears = { stageId: state.stageId, next: next === null ? null : stageEntry(ctx, next) };
-      }
-      return { ok: true, body };
+      // 마지막 낱말도 여기서는 완료하지 않는다 (정답 연출을 먼저 보여 주고, 완료는 COMPLETE_CROSSWORD)
+      return { ok: true, body: { type: cmd.type, questionId: target.id, participantId: cmd.participantId, amount } };
+    }
+    case 'COMPLETE_CROSSWORD': {
+      if (!playing || state.stageId === null || mode !== 'crossword') return fail('십자말 스테이지가 아닙니다.');
+      if (inBriefing) return fail(briefingError);
+      if (state.stagePhase !== 'playing') return fail('이미 완료된 스테이지입니다.');
+      const left = stageQuestions(ctx, state.stageId).filter((q) => !state.revealedQuestionIds.includes(q.id)).length;
+      if (left > 0) return fail(`아직 풀리지 않은 낱말이 ${left}개 있습니다. 모두 풀린 뒤 완료할 수 있습니다.`);
+      const next = nextStageId(ctx, state.stageId);
+      return { ok: true, body: { type: cmd.type, clears: { stageId: state.stageId, next: next === null ? null : stageEntry(ctx, next) } } };
     }
     case 'HIDE_ANSWER': {
       if (!playing) return fail('진행 중인 게임이 아닙니다.');
@@ -432,7 +436,10 @@ export function applyEvent(state: GameState, event: GameEvent): GameState {
         }];
         addExp(event.participantId, event.amount);
       }
-      if (event.clears) clearStage(event.clears); // 숲길 개방 → 완료 연출 → 단계 사이 로비
+      if (event.clears) clearStage(event.clears); // 예전 로그 호환: 마지막 정답에 완료가 함께 기록된 경우
+      break;
+    case 'COMPLETE_CROSSWORD':
+      clearStage(event.clears); // 숲길 개방 → 완료 연출 → 단계 사이 로비
       break;
     case 'SELECT_QUESTION':
       moveTo(event.questionId);
@@ -534,6 +541,7 @@ function toCommand(event: GameEvent): GameCommand {
     case 'START_STAGE': return { type: 'START_STAGE', stageId: event.stageId };
     case 'NEXT_QUESTION': return { type: 'NEXT_QUESTION' };
     case 'SOLVE_CLUE': return { type: 'SOLVE_CLUE', questionId: event.questionId, participantId: event.participantId };
+    case 'COMPLETE_CROSSWORD': return { type: 'COMPLETE_CROSSWORD' };
     case 'START_TIMER': return { type: 'START_TIMER' };
     case 'ENTER_STAGE': return { type: 'ENTER_STAGE', participantId: event.participantId };
     case 'ESCAPE_INVESTIGATE': return { type: 'ESCAPE_INVESTIGATE', objectId: event.objectId };
@@ -576,6 +584,20 @@ function sameDerivedBody(recomputed: GameEventBody, recorded: GameEventBody): bo
 }
 
 /**
+ * 예전 로그 호환 (2026-11-13 전): 마지막 낱말의 SOLVE_CLUE에 완료(clears)가 함께 기록되어 있다.
+ * 지금 규칙으로 다시 검증하면 clears가 없으므로, clears를 뺀 본문이 같고 그 정답 뒤에 COMPLETE_CROSSWORD가
+ * 같은 clears를 만들 때만 그대로 받아들인다 (이미 진행한 세션을 새로고침해도 같은 상태).
+ */
+function isLegacyCrosswordClear(state: GameState, event: GameEvent, recomputed: GameEventBody, ctx: GameContext): boolean {
+  if (event.type !== 'SOLVE_CLUE' || !event.clears || recomputed.type !== 'SOLVE_CLUE') return false;
+  const { clears, ...rest } = bodyOf(event) as Extract<GameEventBody, { type: 'SOLVE_CLUE' }>;
+  if (!sameDerivedBody(recomputed, rest)) return false;
+  const solved = applyEvent(state, { ...event, clears: undefined });
+  const done = validateCommand(solved, { type: 'COMPLETE_CROSSWORD' }, ctx, event.at);
+  return done.ok && done.body.type === 'COMPLETE_CROSSWORD' && canonicalJson(done.body.clears) === canonicalJson(clears);
+}
+
+/**
  * 이벤트 로그 재생. 각 이벤트를 다시 검증해서 손상되거나 규칙에 어긋난 이벤트는 건너뛴다.
  * 같은 commandId가 이미 적용된 이벤트도 건너뛴다(중복 전송 방지).
  * @returns 최종 상태와 실제로 적용된 이벤트 목록
@@ -587,7 +609,7 @@ export function replayEvents(events: readonly GameEvent[], ctx: GameContext) {
     if (event.seq <= state.lastSeq) continue;
     if (event.commandId !== undefined && (!isValidCommandId(event.commandId) || state.commandIds[event.commandId])) continue;
     const check = validateCommand(state, toCommand(event), ctx, event.at);
-    if (!check.ok || !sameDerivedBody(check.body, bodyOf(event))) continue;
+    if (!check.ok || !(sameDerivedBody(check.body, bodyOf(event)) || isLegacyCrosswordClear(state, event, check.body, ctx))) continue;
     state = applyEvent(state, event);
     applied.push(event);
   }

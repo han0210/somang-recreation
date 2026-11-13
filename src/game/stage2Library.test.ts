@@ -59,6 +59,8 @@ describe('Stage 2 진입·브리핑', () => {
       e.dispatch({ type: 'SELECT_QUESTION', questionId: q.id });
       expect(e.dispatch({ type: 'SOLVE_CLUE', questionId: q.id, participantId: null }).ok).toBe(true);
     }
+    expect(e.state.stagePhase).toBe('playing'); // 마지막 정답 연출 (2026-11-13)
+    expect(e.dispatch({ type: 'COMPLETE_CROSSWORD' }).ok).toBe(true);
     expect(e.state).toMatchObject({ stageId: 1, stagePhase: 'transit', transitTo: 2, currentQuestionId: null });
     expect(e.dispatch({ type: 'START_STAGE', stageId: 2 }).ok).toBe(true);
     expect(e.state).toMatchObject({ stageId: 2, stagePhase: 'briefing', currentQuestionId: s2(c)[0]!.id });

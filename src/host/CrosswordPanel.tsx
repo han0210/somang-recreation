@@ -3,7 +3,8 @@
  *
  * 흐름: 미션 브리핑 → [게임 시작] → 낱말 선택 → (참가자가 말로 답하고, 연관 회원이 말로 힌트) →
  *       정답자 선택 → [정답 처리 · +100점] 또는 [정답만 공개] → 판 공개 → 반복.
- * 마지막 낱말을 처리하면 숲길이 열리고 모두 단계 사이 로비로 이동한다(엔진이 한 번만 기록, 다음 스테이지는 운영자가 시작). 그래서 마지막은 2단계로 확인한다.
+ * 마지막 낱말도 보통 정답 처리라 공개 화면에 정답 연출이 나온다. 모든 낱말이 풀리면 [Stage 1 완료](2단계 확인)를 눌러야
+ * 숲길이 열리고 모두 단계 사이 로비로 이동한다 (엔진 COMPLETE_CROSSWORD가 한 번만 기록, 다음 스테이지는 운영자가 시작) — 2026-11-13.
  * 버튼 비활성화는 편의일 뿐, 규칙(득점 제외·중복·권한)은 엔진·서버가 다시 검사한다.
  */
 import { stageHeading } from '../game/stageNames';
@@ -53,7 +54,7 @@ function useStartTransition(begunAt: number | null | undefined): boolean {
 export function CrosswordPanel({ view, state, ctx, send, respondent, setRespondent }: Props) {
   const [busy, setBusy] = useState(false);
   const switching = useStartTransition(state.stagePhase === 'playing' ? state.stageBegunAt : null);
-  const [confirmLast, setConfirmLast] = useState<'award' | 'reveal' | null>(null);
+  const [confirmComplete, setConfirmComplete] = useState(false);
   const run = async (cmd: GameCommand, success?: string) => {
     if (busy) return; // 연타 방지 (서버도 중복을 거부한다)
     setBusy(true);
@@ -78,22 +79,34 @@ export function CrosswordPanel({ view, state, ctx, send, respondent, setResponde
   const nameOf = (id: string) => ctx.participants.find((p) => p.id === id)?.name ?? id;
   const current = clues.find((q) => q.id === state.currentQuestionId) ?? null;
   const remaining = clues.filter((q) => !solved.has(q.id)).length;
-  const isLast = !!current && !solved.has(current.id) && remaining === 1;
   const respondentOk = !!respondent && !!current && !!state.boarded[respondent] && !isIneligible(current, respondent);
 
   const solve = (participantId: string | null) => {
     if (!current) return;
-    const kind = participantId ? 'award' : 'reveal';
-    if (isLast && confirmLast !== kind) { setConfirmLast(kind); return; }
-    setConfirmLast(null);
     void run({ type: 'SOLVE_CLUE', questionId: current.id, participantId },
       participantId ? `${clueLabel(current)} 정답! ${nameOf(participantId)} +${current.points ?? ''}점` : `${clueLabel(current)} 정답 공개 (점수 없음)`)
       .then(() => setRespondent(null));
   };
 
+  /** 모든 낱말이 풀린 뒤 완료 (2단계 확인: 되돌릴 수 없음) */
+  const complete = () => {
+    if (!confirmComplete) { setConfirmComplete(true); return; }
+    setConfirmComplete(false);
+    void run({ type: 'COMPLETE_CROSSWORD' }, 'Stage 1 완료 — 숲길이 열리고 단계 사이 로비로 이동합니다');
+  };
+
   return (
     <section className="xw-op">
-      <div className="xw-op-progress">진행 <b>{clues.length - remaining} / {clues.length}</b> · 남은 낱말 {remaining}개 (모두 풀면 숲길이 열리고 단계 사이 로비로 이동){switching && <> · <b>공개 화면 전환 중…</b></>}</div>
+      <div className="xw-op-progress">진행 <b>{clues.length - remaining} / {clues.length}</b> · 남은 낱말 {remaining}개 (모두 푼 뒤 「Stage 1 완료」를 누르면 숲길이 열리고 단계 사이 로비로 이동){switching && <> · <b>공개 화면 전환 중…</b></>}</div>
+      {remaining === 0 && clues.length > 0 && state.stagePhase === 'playing' && (
+        <div className="xw-op-complete">
+          <span>모든 낱말을 풀었습니다. 공개 화면의 마지막 정답 연출을 확인한 뒤 완료하세요.</span>
+          <button className="primary" disabled={busy} onClick={complete}>
+            {confirmComplete ? '정말 완료 (숲길 개방 → 단계 사이 로비, 되돌릴 수 없음)' : 'Stage 1 완료 (숲길 개방 → 단계 사이 로비)'}
+          </button>
+          {confirmComplete && <button onClick={() => setConfirmComplete(false)}>취소</button>}
+        </div>
+      )}
       <div className="xw-op-main">
         <div className="xw-op-list">
           {(['across', 'down'] as const).map((dir) => (
@@ -102,7 +115,7 @@ export function CrosswordPanel({ view, state, ctx, send, respondent, setResponde
               {clues.filter((q) => q.crossword!.direction === dir).map((q) => (
                 <button key={q.id} className={`xw-op-clue ${q.id === current?.id ? 'selected' : ''} ${solved.has(q.id) ? 'solved' : ''}`}
                   disabled={busy || switching || q.id === current?.id}
-                  onClick={() => { setConfirmLast(null); setRespondent(null); void run({ type: 'SELECT_QUESTION', questionId: q.id }); }}>
+                  onClick={() => { setConfirmComplete(false); setRespondent(null); void run({ type: 'SELECT_QUESTION', questionId: q.id }); }}>
                   <span className="xw-op-no">{clueLabel(q)}</span>
                   <span className="xw-op-text">{q.prompt}</span>
                   <span className="xw-op-ans">{q.answer}{solved.has(q.id) ? ` ✓${winner.has(q.id) ? ` ${nameOf(winner.get(q.id)!)}` : ''}` : ''}
@@ -135,14 +148,13 @@ export function CrosswordPanel({ view, state, ctx, send, respondent, setResponde
                   <RespondentPicker ctx={ctx} state={state} question={current} respondent={respondent} setRespondent={setRespondent} />
                   <div className="xw-op-actions">
                     <button className="primary" disabled={busy || !respondentOk} onClick={() => solve(respondent)}>
-                      {isLast && confirmLast === 'award' ? '정말 처리 (숲길 개방 → 단계 사이 로비)' : `정답 처리 · +${current.points ?? 0}점`}
+                      {`정답 처리 · +${current.points ?? 0}점`}
                     </button>
                     <button disabled={busy} onClick={() => solve(null)}>
-                      {isLast && confirmLast === 'reveal' ? '정말 공개 (숲길 개방 → 단계 사이 로비)' : '정답만 공개 (점수 없음)'}
+                      정답만 공개 (점수 없음)
                     </button>
-                    {confirmLast && <button onClick={() => setConfirmLast(null)}>취소</button>}
                   </div>
-                  {isLast && <div className="hint">마지막 낱말입니다. 처리하면 Stage 1이 완료되고 모두 단계 사이 로비로 이동합니다 (되돌릴 수 없음).</div>}
+                  {remaining === 1 && <div className="hint">마지막 낱말입니다. 정답 처리 후 공개 화면에 정답이 표시되고, 위의 「Stage 1 완료」로 단계 사이 로비로 이동합니다.</div>}
                 </>
               )}
               {solved.has(current.id) && !winner.has(current.id) && (

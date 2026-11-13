@@ -42,7 +42,8 @@ describe('점수 (정답 = +100점, 레벨 없음)', () => {
   });
   it('Stage 2 정답도 +100 (같은 지급 명령, 같은 점수)', () => {
     const e = inStage1();
-    s1.forEach((id, i) => solve(e, id, i === 0 ? 'p01' : null)); // 마지막 낱말 → 단계 사이 로비 (2026-11-06)
+    s1.forEach((id, i) => solve(e, id, i === 0 ? 'p01' : null));
+    expect(e.dispatch({ type: 'COMPLETE_CROSSWORD' }).ok).toBe(true); // 운영자 「Stage 1 완료」 → 단계 사이 로비 (2026-11-13)
     expect(e.state.stagePhase).toBe('transit');
     expect(e.dispatch({ type: 'START_STAGE', stageId: 2 }).ok).toBe(true); // 운영자가 다음 스테이지 브리핑 시작
     expect(e.state.stageId).toBe(2);

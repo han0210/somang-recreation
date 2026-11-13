@@ -40,6 +40,7 @@ function clearStage1(e: GameEngine, c: GameContext) {
     ok(e, { type: 'SELECT_QUESTION', questionId: id });
     ok(e, { type: 'SOLVE_CLUE', questionId: id, participantId: i === 0 ? 'b01' : null });
   });
+  ok(e, { type: 'COMPLETE_CROSSWORD' }); // 2026-11-13: 마지막 정답 연출 뒤 운영자 「Stage 1 완료」
 }
 /** 브리핑 후 Stage 2의 모든 문제를 공개하고 마지막에서 「다음」 = 완료 (첫 문제는 s01 정답) */
 function clearStage2(e: GameEngine, c: GameContext, grantee = 's01') {

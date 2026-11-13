@@ -227,6 +227,7 @@ export type GameCommandBody =
   | { type: 'HIDE_ANSWER'; questionId: QuestionId } // 잘못 공개한 정답 되돌리기 (D5). EXP는 그대로
   | { type: 'BEGIN_STAGE' } // 미션 브리핑 후 '게임 시작'
   | { type: 'SOLVE_CLUE'; questionId: QuestionId; participantId: ParticipantId | null } // 십자말: 정답 처리(+점수) 또는 점수 없이 공개
+  | { type: 'COMPLETE_CROSSWORD' } // 십자말: 모든 낱말이 풀린 뒤 운영자가 완료 (숲길 개방 → 단계 사이 로비)
   | { type: 'GRANT_EXP'; participantId: ParticipantId }
   | { type: 'REVOKE_GRANT'; grantId: number }
   | { type: 'ADJUST_EXP'; participantId: ParticipantId; delta: number }
@@ -257,9 +258,11 @@ type DerivedEventBody =
   | { type: 'START_STAGE'; stageId: StageId; toQuestionId: QuestionId | null; escape?: true; briefing?: true } // escape: Stage 3 상태 생성
   /**
    * 십자말 정답 처리. amount: 지급 점수(참가자 없으면 0).
-   * clears: 이 정답으로 스테이지의 모든 낱말이 풀리면 완료 + 단계 사이 로비로(next, 없으면 null = 마지막 스테이지 완료). 한 번만 기록된다.
+   * clears: 예전 로그 호환용(2026-11-13 전에는 마지막 정답에 완료가 함께 기록됨). 지금은 만들지 않고 COMPLETE_CROSSWORD가 완료한다.
    */
   | { type: 'SOLVE_CLUE'; questionId: QuestionId; participantId: ParticipantId | null; amount: number; clears?: { stageId: StageId; next: StageEntry | null } }
+  /** 십자말 완료 (모든 낱말이 풀린 뒤 운영자 확인): 완료 + 단계 사이 로비로(next, 없으면 null = 마지막 스테이지 완료). 한 번만 기록된다 */
+  | { type: 'COMPLETE_CROSSWORD'; clears: { stageId: StageId; next: StageEntry | null } }
   /**
    * clears: Stage 2(기억의 도서관)의 마지막 문제에서 정답 공개 후 '다음'을 누르면 스테이지 완료 + 단계 사이 로비로.
    * 한 번만 기록된다 (Stage 1의 SOLVE_CLUE clears와 같은 방식).

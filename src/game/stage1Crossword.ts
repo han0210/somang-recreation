@@ -10,7 +10,7 @@
  */
 import { clustersOf, computeNumbers, crossingCells, type CrosswordPuzzle, solutionGrid, validateCrossword } from './crossword';
 import { buildChoices } from './stage1Choices';
-import { reviseClue } from './stage1ClueRevisions';
+import { reviseClue, reviseMember } from './stage1ClueRevisions';
 import type { CrosswordDirection, Difficulty, Participant, Question, StageMeta } from './types';
 
 /** puzzle-definition.json에서 쓰는 부분 (schemaVersion 2) */
@@ -145,10 +145,11 @@ export function buildStage1(def: PuzzleDefinition, participants: readonly Partic
       choices: choices.get(p.id)!,
     };
     if (p.associatedMember) {
-      q.associatedMember = nfc(p.associatedMember);
-      const id = byName.get(memberName(p.associatedMember));
+      const member = reviseMember(p.id, p.associatedMember); // 이름 오기 정정 (stage1ClueRevisions)
+      q.associatedMember = nfc(member);
+      const id = byName.get(memberName(member));
       if (id && !def.scoringAndUx.associatedMemberEligibleForOwnClue) q.ineligibleParticipantIds = [id];
-      else if (!id) warnings.push(`${p.id}: 연관 회원 '${p.associatedMember}'이(가) 참가자 명단에 없어 득점 제한 없이 등록합니다.`);
+      else if (!id) warnings.push(`${p.id}: 연관 회원 '${member}'이(가) 참가자 명단에 없어 득점 제한 없이 등록합니다.`);
     }
     return q;
   });
