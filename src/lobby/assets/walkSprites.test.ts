@@ -191,6 +191,7 @@ const PILOT_SHEETS = [
   { name: '박유빈 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/park-yu-bin-walk-v01-128x128x6.png', project: 'design-references/characters/animations/park-yu-bin/park-yu-bin-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
   { name: '류수정 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/ryu-su-jeong-walk-v01-128x128x6.png', project: 'design-references/characters/animations/ryu-su-jeong/ryu-su-jeong-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true, plantedSlack: 1 }, // 앞쪽 부츠 바닥이 승인 그림에서 124줄
   { name: '안준혁 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/ahn-jun-hyuk-walk-v01-128x128x6.png', project: 'design-references/characters/animations/ahn-jun-hyuk/ahn-jun-hyuk-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  { name: '최현근 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/choi-hyun-geun-walk-v01-128x128x6.png', project: 'design-references/characters/animations/choi-hyun-geun/choi-hyun-geun-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
 ];
 
 describe.each(PILOT_SHEETS as Array<{ name: string; sheet: string; project: string; maxColors?: number; forwardStep?: boolean; blinkSame?: boolean; plantedSlack?: number }>)('파일럿 시트 파일 ($name, 128 기준)', ({ sheet: SHEET, project: PROJECT, maxColors = 40, forwardStep = false, blinkSame = false, plantedSlack = 0 }) => {

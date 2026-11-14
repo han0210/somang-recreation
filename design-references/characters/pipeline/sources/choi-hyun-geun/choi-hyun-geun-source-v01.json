@@ -1,0 +1,76 @@
+{
+  "characterId": "choi-hyun-geun",
+  "version": "v01",
+  "source": "choi-hyun-geun-source-v01.png",
+  "originalFilename": "최현근.png",
+  "sha256": "5b4cd647da47acf6c3c6ec5c1cde9c2eb3c6b8f2f9ac87cdacaed2ab0d6d176f",
+  "registeredAt": "2026-11-14T05:10:30.107Z",
+  "note": null,
+  "inspection": {
+    "width": 1254,
+    "height": 1254,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1151666,
+      "opaque": 1608,
+      "partial": 419242,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 322,
+      "minY": 107,
+      "maxX": 927,
+      "maxY": 1185,
+      "width": 606,
+      "height": 1079
+    },
+    "opaqueColors": 34642,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7111459987887588,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.51,
+          "offsetX": 1,
+          "offsetY": 0
+        },
+        {
+          "cell": 3,
+          "score": 0.351,
+          "offsetX": 2,
+          "offsetY": 1
+        },
+        {
+          "cell": 4,
+          "score": 0.282,
+          "offsetX": 1,
+          "offsetY": 2
+        },
+        {
+          "cell": 5,
+          "score": 0.215,
+          "offsetX": 2,
+          "offsetY": 4
+        },
+        {
+          "cell": 6,
+          "score": 0.184,
+          "offsetX": 2,
+          "offsetY": 4
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 71.1%: 아트 재생성 검토 권장"
+    ]
+  }
+}
