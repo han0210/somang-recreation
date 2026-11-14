@@ -30,7 +30,7 @@ import { drawEndingBackdrop, type EndingArt } from './endingArt';
 import { groundYOf, INITIAL_SCENE, type LobbyScene, PORTAL_X, WORLD_W } from './geometry';
 import { paintSeatedLayer } from './seatedPassengers';
 export { SEAT_AVATAR_H, SEAT_HEAD_TOP } from './seatedPassengers';
-import { DOOR_BOX, DOOR_RISE, DOOR_X, REF_H, REF_TO_ART, REF_W, STATION_SIGN, STEPS, trainBox, WALK_Y } from './orangeRoof';
+import { DOOR_BOX, DOOR_RISE, DOOR_X, REF_H, REF_TO_ART, REF_W, STATION_SIGN, STEPS, trainBox } from './orangeRoof';
 
 /** 창가 탑승자 (열차 원본 픽셀): 머리 꼭대기 = 창 윗변 + 10, 전체 키 80 → 창(높이 61)에는 머리·상반신만 보인다 */
 /** 캐릭터 확대 배율 (에셋 픽셀 기준, 정수 → 픽셀이 고르게 보임) */
@@ -184,7 +184,7 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
   const ctx = canvas.getContext('2d')!;
   const smooth = new Map<string, number>(); // 표시 위치 (작은 보정을 부드럽게)
   const points = portalPoints();
-  /** 이번 프레임 장면의 발 기준선 (에셋 픽셀). 처음 로비 = 주황색 지붕 소망역 903 × REF_TO_ART, 그 밖 = 기존 630 */
+  /** 이번 프레임 장면의 보행 기준선 (에셋 픽셀). */
   let walkY: number = PLACE.walkY;
   let lastNow = 0;
   // 이번 프레임의 기기 배율·카메라 위치 (기기 픽셀). Idle PNG를 기기 픽셀 격자에 맞출 때 쓴다
@@ -406,7 +406,7 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
       ctx.setTransform(s, 0, 0, s, -dev.offX, -dev.offY);
 
       const scene = frame.scene ?? INITIAL_SCENE;
-      walkY = scene.kind === 'initial' ? WALK_Y * REF_TO_ART : PLACE.walkY;
+      walkY = scene.kind === 'transit' ? PLACE.walkY : groundYOf(scene) * K;
       if (scene.kind === 'initial') {
         drawOrangeRoof(frame.seated ?? []);
       } else if (scene.kind === 'ending') {

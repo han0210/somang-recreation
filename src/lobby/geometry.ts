@@ -8,8 +8,10 @@ import { DOOR_X, REF_TO_GAME, WALK_Y } from './orangeRoof';
 
 export const WORLD_W = 960;
 export const WORLD_H = 540;
-/** 캐릭터 발이 닿는 바닥 높이 (단계 사이 로비·엔딩 광장) */
+/** 캐릭터 발이 닿는 바닥 높이 (단계 사이 로비) */
 export const GROUND_Y = 362; // 에셋 지형 윗면(1672×941 기준 y 623) 바로 아래 = 630 / K
+/** 엔딩 광장 보행 기준선: 뒤쪽 단차 아래의 열린 포장면. */
+const ENDING_GROUND_Y = 420;
 /** 처음 로비(주황색 지붕 소망역, 2026-11-12) 발 기준선: 시안 1920 기준 y 903 */
 export const INITIAL_GROUND_Y = WALK_Y * REF_TO_GAME;
 /**
@@ -61,7 +63,11 @@ export interface LobbyScene {
 }
 export const INITIAL_SCENE: LobbyScene = { key: 'initial', kind: 'initial', portalX: BOARDING_DOOR_X, destination: null };
 /** 장면의 발 기준선 (게임 좌표) */
-export const groundYOf = (scene: Pick<LobbyScene, 'kind'>) => (scene.kind === 'initial' ? INITIAL_GROUND_Y : GROUND_Y);
+export function groundYOf(scene: Pick<LobbyScene, 'kind'>): number {
+  if (scene.kind === 'initial') return INITIAL_GROUND_Y;
+  if (scene.kind === 'ending') return ENDING_GROUND_Y;
+  return GROUND_Y;
+}
 /** 단계 사이 로비 입구(포털) 중심: 오른쪽. 포털 그림(폭 약 313)이 화면 안에 들어오는 가장 오른쪽 근처 */
 export const TRANSIT_PORTAL_X = 790;
 

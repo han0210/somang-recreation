@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BOARDING_DOOR_X as PORTAL_X, endingScene, sceneSpawnX } from '../lobby/geometry';
+import { BOARDING_DOOR_X as PORTAL_X, endingScene, groundYOf, sceneSpawnX } from '../lobby/geometry';
 import { createLobbyHub, STALE_MS } from '../lobby/lobbySync';
-import { K, PLACE } from '../lobby/assets/lobbyArt';
+import { K } from '../lobby/assets/lobbyArt';
 import { ENDING_BACKGROUND_SIZE, BANNER_BOX } from '../lobby/endingArt';
 import { backingScale, CHAR_SCALE } from '../lobby/lobbyRenderer';
 import { IDLE_SPRITE_SIZE } from '../lobby/assets/idleSprites';
@@ -51,9 +51,10 @@ describe('프로젝터 엔딩 광장 캐릭터', () => {
   it.each([[1920, 1080], [1366, 768], [1280, 720]])('프로젝터 %i×%i에서 시작 위치와 발 기준선이 화면 안에 있다', (width, height) => {
     const base = ENDING_BACKGROUND_SIZE;
     const viewport = backingScale(Math.min(width, height * 16 / 9), height, 1, base.width, base.height);
-    const feet = (PLACE.walkY + 2) * viewport.s;
+    const feet = Math.round((groundYOf(scene) * K + 2) * viewport.s);
     const spriteSize = IDLE_SPRITE_SIZE * CHAR_SCALE * viewport.s;
-    expect(feet).toBeLessThan(viewport.h);
+    expect(feet / viewport.h).toBeGreaterThanOrEqual(0.76);
+    expect(feet / viewport.h).toBeLessThanOrEqual(0.79);
     expect(feet - spriteSize).toBeGreaterThan((BANNER_BOX.y + BANNER_BOX.h) * viewport.s);
     for (const { x } of endingActors(scene, roster(20), [], new Set())) {
       const center = x * K * viewport.s;
