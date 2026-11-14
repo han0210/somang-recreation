@@ -35,8 +35,8 @@ export function EndingPreview() {
     ];
   }, []);
   const view = useMemo(() => ({
-    participants: cast.map((p) => ({ ...p, boarded: true, enteredNext: false })),
-  }) as unknown as PublicView, [cast]);
+    participants: mode === 'empty' ? [] : cast.map((p) => ({ ...p, boarded: true, enteredNext: false })),
+  }) as unknown as PublicView, [cast, mode]);
   const feed = useMemo<LobbyFeed>(() => ({
     players: () => mode === 'empty' ? [] : cast.map((p, i) => ({
       id: p.id,

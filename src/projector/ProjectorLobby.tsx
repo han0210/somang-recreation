@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef } from 'react';
 import type { PublicView } from '../game/publicView';
-import { INITIAL_SCENE, type LobbyScene, WORLD_H, WORLD_W } from '../lobby/geometry';
+import { ENDING_SCENE_KEY, INITIAL_SCENE, type LobbyScene, sceneSpawnX, WORLD_H, WORLD_W } from '../lobby/geometry';
 import { createLobbyRenderer, ENTER_FX_MS, type EnteringActor, type LobbyActor, seatedIn } from '../lobby/lobbyRenderer';
 import type { LobbyPosition } from '../lobby/lobbySync';
 import { loadLobbyArt } from '../lobby/assets/lobbyArt';
@@ -22,6 +22,25 @@ export interface LobbyFeed {
 type Entrant = PublicView['participants'][number];
 /** 이 장면에서 "입장함"으로 보는 기준: 처음 로비 = boarded, 단계 사이 로비 = enteredNext */
 export const enteredIn = (scene: LobbyScene) => (p: Entrant): boolean => (scene.kind === 'ending' ? false : scene.kind === 'initial' ? p.boarded : !!p.enteredNext);
+
+/** 공개 명단으로 광장 입장을 그린 뒤, 위치가 확인된 참가자는 기존 허브의 이동·이탈을 따른다. */
+export function endingActors(
+  scene: LobbyScene,
+  participants: readonly Entrant[],
+  positions: readonly LobbyPosition[],
+  seenInEnding: Set<string>,
+): LobbyActor[] {
+  const live = new Map(positions.filter((p) => p.scene === ENDING_SCENE_KEY).map((p) => [p.id, p]));
+  const actors: LobbyActor[] = [];
+  for (const p of participants) {
+    if (!p.boarded) continue;
+    const pos = live.get(p.id);
+    if (pos) seenInEnding.add(p.id);
+    else if (seenInEnding.has(p.id)) continue;
+    actors.push({ id: p.id, name: p.name, avatar: p.avatar, x: pos?.x ?? sceneSpawnX(scene, p.seat), dir: pos?.dir ?? 0 });
+  }
+  return actors;
+}
 
 /** 직전 프레임과 비교해 새로 입장한 사람을 연출 목록에 넣는다 (순수 함수, 테스트 대상) */
 export function detectEntries(
@@ -69,6 +88,7 @@ export function ProjectorLobby({ view, feed, scene = INITIAL_SCENE, frozen = fal
       let prevBoarded: Set<string> | null = null;
       let prevScene = sceneRef.current.key;
       const lastX = new Map<string, number>();
+      const seenInEnding = new Set<string>();
       let entering: EnteringActor[] = [];
       let frozenActors: LobbyActor[] | null = null;
       const loop = () => {
@@ -84,12 +104,14 @@ export function ProjectorLobby({ view, feed, scene = INITIAL_SCENE, frozen = fal
           prevScene = sc.key;
           entering = [];
           lastX.clear();
+          seenInEnding.clear();
         } else {
           const r = detectEntries(prevBoarded, v, lastX, now, sc);
           prevBoarded = r.boarded;
           entering = [...entering.filter((e) => now - e.startedAt < ENTER_FX_MS), ...r.started];
         }
-        let actors: LobbyActor[] = (feedRef.current?.players(now, sc.key) ?? [])
+        const positions = feedRef.current?.players(now, sc.key) ?? [];
+        let actors: LobbyActor[] = sc.kind === 'ending' ? endingActors(sc, v.participants, positions, seenInEnding) : positions
           .filter((p) => roster.has(p.id) && !isIn(roster.get(p.id)!))
           .map((p) => ({ ...p, name: roster.get(p.id)!.name, avatar: roster.get(p.id)!.avatar }));
         // 단체 사진 멈춤: 멈춘 순간의 자리·방향을 유지 (걷는 모습 대신 서 있는 모습)
