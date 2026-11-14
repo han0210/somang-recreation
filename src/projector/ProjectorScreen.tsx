@@ -33,6 +33,7 @@ import { SeasonsRoomScreen } from './SeasonsRoomBoard';
 import { FinalStageScreen, PlazaEntryBanner, Stage3ArrivalScreen } from './FinalJourneyScene';
 import { EndingPlazaOverlay } from './EndingPlazaOverlay';
 import { useBlackoutReveal } from './useBlackoutReveal';
+import { trainPassengers } from '../lobby/seatedPassengers';
 import { usePhotoPhase } from '../shared/photoPhase';
 import { endingScene, transitScene } from '../lobby/geometry';
 
@@ -159,7 +160,7 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
           {s3Arrival && <Stage3ArrivalScreen view={view} />}
           {s3Black && <div className="stage-handoff-black out" aria-hidden />}
           {s3Reveal !== null && <div key={s3Reveal} className="stage-handoff-black reveal" aria-hidden />}
-          {clearing === 'library' && <LibraryClearOverlay total={libraryClear?.total ?? 0} />}
+          {clearing === 'library' && <LibraryClearOverlay total={libraryClear?.total ?? 0} seated={trainPassengers(view.participants)} />}
           {clearing && clearing !== 'library' && <StageClearOverlay title={APPROVED_STAGE_TITLES[1]!} board={clearing === 'no-board' ? null : clearing} />}
           {view.phase !== 'lobby' && !transit && !hold && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && <Hud view={view} />}
           {view.phase === 'lobby' && <LobbyHud view={view} qrVisible={qrVisible} />}

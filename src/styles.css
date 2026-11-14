@@ -1434,3 +1434,8 @@ button.r3-hintbar:disabled { opacity: .6; cursor: default; }
 /* 단계 사이 로비·엔딩 광장 안내 줄: 아래 버튼과 겹치지 않게 위 가운데 (두 칩 사이) */
 .join .lobby-guide { top: var(--mui-top); bottom: auto; max-width: calc(100% - 2 * var(--mui-side) - 280px); overflow: hidden; text-overflow: ellipsis;
   border-width: 9px; border-image: url(/assets/lobby/ui/mobile-approved-v1/name-chip.png) 9 fill / 9px stretch; color: var(--mui-ink); line-height: 18px; padding: 1px 8px; }
+
+/* ───── 열차 창가 탑승자 (2026-11-14, TrainPassengers.tsx): 열차 그림과 같은 상자 위에 겹침 ───── */
+.train-passengers { position: absolute; pointer-events: none; }
+.train-passengers-layer, .train-passengers-glass { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.train-passengers-glass { image-rendering: auto; }

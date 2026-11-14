@@ -28,12 +28,11 @@ import { IDLE_SPRITE_SIZE } from './assets/idleSprites';
 import { K, type LobbyArt, PLACE, portalPoints, TRANSIT_TRAIN } from './assets/lobbyArt';
 import { drawEndingBackdrop, type EndingArt } from './endingArt';
 import { groundYOf, INITIAL_SCENE, type LobbyScene, PORTAL_X, WORLD_W } from './geometry';
-import { seatOf, SX2 } from '../art/somangExpressV2';
+import { paintSeatedLayer } from './seatedPassengers';
+export { SEAT_AVATAR_H, SEAT_HEAD_TOP } from './seatedPassengers';
 import { DOOR_BOX, DOOR_RISE, DOOR_X, REF_H, REF_TO_ART, REF_W, STATION_SIGN, STEPS, trainBox, WALK_Y } from './orangeRoof';
 
 /** 창가 탑승자 (열차 원본 픽셀): 머리 꼭대기 = 창 윗변 + 10, 전체 키 80 → 창(높이 61)에는 머리·상반신만 보인다 */
-export const SEAT_HEAD_TOP = 10;
-export const SEAT_AVATAR_H = 80;
 /** 캐릭터 확대 배율 (에셋 픽셀 기준, 정수 → 픽셀이 고르게 보임) */
 export const CHAR_SCALE = 2;
 /** 포털 입장 연출 시간 */
@@ -365,58 +364,15 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
   function drawSeated(seated: NonNullable<LobbyFrame['seated']>, tr: { x: number; y: number; scale: number }) {
     if (!seatLayer) return;
     const { s, offX, offY } = dev;
-    const k = tr.scale * s; // 원본 열차 픽셀 → 기기 픽셀
-    const W = Math.max(1, Math.ceil(SX2.w * k));
-    const H = Math.max(1, Math.ceil(SX2.h * k));
-    if (seatLayer.width !== W || seatLayer.height !== H) { seatLayer.width = W; seatLayer.height = H; }
-    const lc = seatLayer.getContext('2d')!;
-    lc.setTransform(1, 0, 0, 1, 0, 0);
-    lc.globalCompositeOperation = 'source-over';
-    lc.clearRect(0, 0, W, H);
-    seated.forEach((p, i) => {
-      const slot = seatOf(i);
-      if (!slot) return; // 21번째부터는 자리 없음
-      const [rx, ry, rw, rh] = slot.rect;
-      lc.save();
-      lc.beginPath();
-      lc.rect(rx * k, ry * k, rw * k, rh * k);
-      lc.clip();
-      seatedBust(lc, p.avatar, slot.seat[0] * k, (ry + SEAT_HEAD_TOP) * k, SEAT_AVATAR_H * k);
-      lc.restore();
-    });
-    lc.globalCompositeOperation = 'destination-in';
-    lc.imageSmoothingEnabled = true;
-    lc.drawImage(art.trainV2.windowClip, 0, 0, W, H);
-    lc.globalCompositeOperation = 'source-over';
+    // 공용 그리기 (seatedPassengers.ts — Stage 1·2·3 열차와 같은 방법). 그림이 늦게 와도 매 프레임 다시 그리므로 반환값은 쓰지 않는다
+    paintSeatedLayer(seatLayer, seated, tr.scale * s, art.trainV2.windowClip);
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(seatLayer, Math.round(tr.x * s) - offX, Math.round(tr.y * s) - offY);
     ctx.restore();
   }
 
-  /** 앉은 사람 한 명 (서 있는 첫 프레임을 창 안 크기로 부드럽게 축소). 걷기 시트 → Idle PNG → 기존 캐릭터 순 */
-  function seatedBust(lc: CanvasRenderingContext2D, spec: AvatarSpec, cx: number, top: number, height: number) {
-    lc.imageSmoothingEnabled = true;
-    lc.imageSmoothingQuality = 'high';
-    const walk = walkSpriteFor(spec.walkSprite);
-    if (walk) {
-      const sh = walk.footRow + 1 - walk.topRow;
-      const w = (walk.frameWidth * height) / sh;
-      lc.drawImage(walk.image, 0, walk.topRow, walk.frameWidth, sh, cx - w / 2, top, w, height);
-      return;
-    }
-    const idle = idleSpriteFor(spec.idleSprite);
-    if (idle) {
-      const sh = idle.footRow + 1 - idle.topRow;
-      const w = (idle.width * height) / sh;
-      lc.drawImage(idle.image, 0, idle.topRow, idle.width, sh, cx - w / 2, top, w, height);
-      return;
-    }
-    lc.imageSmoothingEnabled = false; // 기존 작은 픽셀 캐릭터는 최근접
-    const sheet = sheetFor(spec);
-    const w = (WALKER_W * height) / WALKER_H;
-    lc.drawImage(sheet, 0, 0, WALKER_W, WALKER_H, cx - w / 2, top, w, height);
-  }
+
 
   /** 탑승 연출 (처음 로비): 앞 절반 동안 객차 문 앞까지 걷고, 뒤 절반 동안 계단을 올라 문 안으로 사라진다 */
   function boardTrain(e: EnteringActor, now: number) {

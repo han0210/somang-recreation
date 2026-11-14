@@ -19,6 +19,8 @@ import {
   plazaBannerState, SIGNAL, STOP_X, trainBox, trainLayers, TRAIN_SCALE,
 } from './finalJourney';
 import { px } from './room3Layout';
+import { TrainPassengers } from './TrainPassengers';
+import { type SeatedPassenger, trainPassengers } from '../lobby/seatedPassengers';
 import { APPROVED_STAGE_TITLES, stageLabel } from '../game/stageNames';
 
 const ms = (v: number) => `${Math.round(v)}ms`;
@@ -59,7 +61,7 @@ export function useFinalJourney(view: PublicView, room: PublicFinalRoom) {
 export function FinalStageScreen({ view, room, names }: { view: PublicView; room: PublicFinalRoom; names?: Record<string, string> }) {
   const { beat, t } = useFinalJourney(view, room);
   if (beat === 'board' || beat === 'restored') return <FinalRoomBoard room={room} names={names} showInvitation={false} />;
-  return <FinalJourneyScene key={beat} beat={beat} t={t} room={room} />;
+  return <FinalJourneyScene key={beat} beat={beat} t={t} room={room} seated={trainPassengers(view.participants)} />;
 }
 
 /**
@@ -72,14 +74,16 @@ export function FinalStageScreen({ view, room, names }: { view: PublicView; room
 export function Stage3ArrivalScreen({ view }: { view: PublicView }) {
   const text = { tag: `${stageLabel(3)} / 도착`, main: APPROVED_STAGE_TITLES[3]!, sub: view.escape?.step.narration ?? null };
   // t는 0 고정: 다시 그려질 때 지연 값이 바뀌면 진행 중인 애니메이션 위치가 밀리므로 바꾸지 않는다
-  return <FinalJourneyScene beat="arrival" t={0} text={text} />;
+  return <FinalJourneyScene beat="arrival" t={0} text={text} seated={trainPassengers(view.participants)} />;
 }
 
 /** 열차 연출 장면 하나 (beat가 바뀌면 key로 새로 그려 애니메이션을 처음부터 — t만큼 지난 지점에서) */
-export function FinalJourneyScene({ beat, t, room, text: textOverride }: {
+export function FinalJourneyScene({ beat, t, room, text: textOverride, seated = [] }: {
   beat: Exclude<JourneyBeat, 'board' | 'restored'>; t: number; room?: PublicFinalRoom;
   /** 문구 바꾸기 (Stage 3 도착: 원래 Stage 3 도착 문구) */
   text?: { tag: string; main: string; sub: string | null };
+  /** 열차 창가 탑승자 (로비에서 탑승한 사람) */
+  seated?: readonly SeatedPassenger[];
 }) {
   const scene: JourneyScene = beat === 'terminal' || beat === 'invitation' ? 'terminal' : 'tunnel';
   const train = trainBox(scene);
@@ -115,6 +119,7 @@ export function FinalJourneyScene({ beat, t, room, text: textOverride }: {
       )}
       <div className="fj-layer fj-train" style={at(train)} data-motion={beat === 'departure' ? 'depart' : arriving ? 'arrive' : 'stop'}>
         <img className="fj-train-img" src={A.train} alt="소망호" style={at({ x: 0, y: 0, w: train.w, h: train.h })} />
+        <TrainPassengers seated={seated} style={at({ x: 0, y: 0, w: train.w, h: train.h })} />
         {lamps && <img className={`fj-fx fj-lamp ${lamps}`} src={A.lampMarker[lamps]} alt="" style={at(fx.marker)} />}
         {lamps && <img className={`fj-fx fj-lamp ${lamps}`} src={A.lampMain[lamps]} alt="" style={at(fx.main)} />}
         {beat === 'malfunction' && <img className="fj-fx fj-warning" src={A.warning} alt="" style={at(fx.warning)} />}

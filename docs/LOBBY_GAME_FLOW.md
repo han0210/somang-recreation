@@ -134,3 +134,9 @@ Supabase Realtime Free plan limits: 100 messages per second for the project, cou
 | D | Stage 2 library board; completion → gate opens | Sample quiz playable |
 | E | Stage 3 display inside the train narrative | Sample run on two screens |
 | F | Ending, rankings, prize drawing; rehearsal fixes | Full rehearsal on Nov 13 |
+
+## 열차 창가 탑승자 (2026-11-14)
+
+- 로비에서 소망호에 탑승(boarded)한 사람은 명단(좌석) 순서대로 창 10개 × 2자리에 앉아 보인다. 21번째부터는 자리 그림 없음 (탑승은 그대로).
+- 같은 자리·같은 그리기로 Stage 1 도착, Stage 2 도착·출발, Stage 3 도착·터널·종착역 열차에도 보인다 (`src/lobby/seatedPassengers.ts` 공용, DOM 열차는 `src/projector/TrainPassengers.tsx`가 열차 그림과 같은 상자·움직임으로 겹침).
+- 보이는 것만: 점수·진행·명령과 무관.

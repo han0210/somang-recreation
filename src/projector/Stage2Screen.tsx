@@ -30,6 +30,9 @@ import {
 } from './stage2Layout';
 import { introTotalMs, STAGE1_BLACKOUT, STAGE2_INTRO } from './stage1Intro';
 import type { Stage1IntroView } from './useStage1Intro';
+import { TrainPassengers } from './TrainPassengers';
+import { trainPassengers } from '../lobby/seatedPassengers';
+import type { SeatedPassenger } from '../lobby/seatedPassengers';
 
 /** 정답·점수 연출 시간 (Stage 1과 같은 값) */
 const EFFECT_MS = 2600;
@@ -381,6 +384,7 @@ function Stage2Briefing({ view, intro }: { view: PublicView; intro: Stage1IntroV
       <Img url={A.libraryOpen} r={{ x: 0, y: 0, w: 1920, h: 1080 }} className="s2-arrival-bg" />
       <Img url={A.railwayOpen} r={R.railway} />
       <Img url={TRAIN_URL} r={STAGE2_ARRIVAL_TRAIN.stop} className="s2-arrive-train" />
+      <TrainPassengers seated={trainPassengers(view.participants)} className="s2-arrive-train" style={box(STAGE2_ARRIVAL_TRAIN.stop)} />
       <div className="s2-brief-card">
         <Img url={A.panel} r={R.panel} />
         <div className="s2-tag" style={box(R.tag)}>미션 안내</div>
@@ -422,7 +426,8 @@ export function useLibraryClear(view: PublicView, durationMs = stage2DepartureTo
  * 소망호가 장면 왼쪽 밖에서 오른쪽 밖까지 일정한 속도로 지나간다 (가운데에서 시작·정지하지 않음, 그림 반전 없음).
  * 시간은 STAGE2_DEPARTURE. 다음 스테이지 진입은 서버가 이미 기록했고, 이 화면 → 블랙아웃 뒤 보인다 (2026-11-14).
  */
-export function LibraryClearOverlay({ total }: { total: number }) {
+/** @param seated 열차 창가 탑승자 (없으면 빈 창) */
+export function LibraryClearOverlay({ total, seated = [] }: { total: number; seated?: readonly SeatedPassenger[] }) {
   const R = L.complete;
   const D = STAGE2_DEPARTURE;
   const ms = (v: number) => `${v}ms`;
@@ -438,6 +443,7 @@ export function LibraryClearOverlay({ total }: { total: number }) {
         <div className="s2-complete-sub" style={box(R.sub)}>다음 스테이지 입구로 이동합니다</div>
       </div>
       <Img url={TRAIN_URL} r={D.train} className="s2-depart-train" />
+      <TrainPassengers seated={seated} className="s2-depart-train" style={box(D.train)} />
       <div className="s2-hud-frame" style={{ ...box(L.title), ...nineSlice(STAGE2_ASSETS.hudStage, STAGE2_HUD_SCALE.stage) }} aria-hidden />
       <div className="s2-title-text" style={box(L.title)}>{stageHeading(2)}</div>
     </div>

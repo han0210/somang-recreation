@@ -23,6 +23,8 @@ import { isSafeIdleSpritePath } from '../lobby/assets/idleSprites';
 import { STAGE1_BLACKOUT, stage1IntroTotalMs } from './stage1Intro';
 import type { Stage1IntroView } from './useStage1Intro';
 import { PixelAvatar } from '../shared/PixelAvatar';
+import { TrainPassengers } from './TrainPassengers';
+import { trainPassengers } from '../lobby/seatedPassengers';
 import { imageFill, spriteFrame, STAGE1_ASSETS, type Stage1Assets } from './stage1Assets';
 import {
   boardTiles, detectSolveFeedback, feedbackBadgeRect, fitBoard, pct, promptFont, type Rect, type SolveFeedback,
@@ -311,6 +313,8 @@ function Stage1Briefing({ view, assets, intro }: { view: PublicView; assets: Sta
       <ForestBackdrop assets={assets} path />
       <Img url={assets.contactShadow} r={A.trainShadow} className="s1-shadow s1-arrive" />
       <Img url={assets.train} r={A.train} className="s1-train s1-arrive" />
+      {/* 로비에서 탑승한 사람이 창가에 (열차와 같은 상자·같은 도착 움직임) */}
+      <TrainPassengers seated={trainPassengers(view.participants)} className="s1-arrive" style={box(A.train)} />
       <Img url={assets.vinesLeft} r={A.vineLeft} className="s1-seal-close left" />
       <Img url={assets.vinesRight} r={A.vineRight} className="s1-seal-close right" />
       <div className={`s1-seal s1-seal-pop ${assets.sealPlate ? 'art' : ''}`} style={{ ...box(A.seal), ...imageFill(assets.sealPlate) }}>봉인</div>
