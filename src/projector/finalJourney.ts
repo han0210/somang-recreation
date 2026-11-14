@@ -2,8 +2,8 @@
  * FINAL STAGE 최종 여정 연출 (승인 final-journey-concept-v1, 2026-11-12) — 배치·그림 경로·시간표 (순수 계산, 테스트 대상).
  *
  * 연출은 공개 상태(서버가 기록한 시각)만 보고 고른다. 규칙·권한·초대장 공개 조건은 바꾸지 않는다.
- *  A 도착·고장   Stage 3 첫 단계(Stage 3 도착, 2026-11-14 — 예전에는 ROOM 3 대기): 터널, 열차 도착·정차, 빨간 신호, 경고등, 고장 문구에서 멈춤.
- *               ROOM 3 대기 단계는 도착 장면 없이 바로 미션 안내판
+ *  A 도착·고장   챕터 3 장애물 단계(ROOM 3 대기)에 들어간 시각부터: 터널, 열차 도착·정차, 빨간 신호, 경고등, 고장 문구(ROOM 3 브리핑) → 잠시 뒤 ROOM 3 미션 안내
+ *  S Stage 3 도착 Stage 3 첫 단계 (2026-11-14): 같은 터널·열차 도착·정차, 고장 연출 없이 원래 Stage 3 도착 문구 (첫 단계 이야기 문구)
  *  B 수리·출발   ROOM 3 두 회로 복구 시각부터: 복구 화면 → 터널, 경고등 꺼짐, 초록 신호, 전조등·복구 입자 → 자동 출발 (버튼 없음)
  *  C 종착역 도착 B에 이어서: 눈 덮인 승강장, 열차 도착·정차, 도착 문구 → 기존 초대장 (공개 조건 그대로, 보이는 시점만 도착 뒤로 — 2026-11-12 사용자 결정)
  *  D 광장 진입   운영자 「엔딩 광장으로」(기존 권한)로 엔딩 단계에 들어간 시각부터: 크리스마스 광장 + 안내 문구 잠깐
@@ -123,7 +123,7 @@ export const AFTER_SOLVE = {
   invitationAt: T.restoredHoldMs + T.repairMs + T.departMs + T.sceneFadeMs + T.arriveMs + T.bannerAfterStopMs + T.terminalHoldMs,
 } as const;
 
-export type JourneyBeat = 'malfunction' | 'board' | 'restored' | 'repair' | 'departure' | 'terminal' | 'invitation';
+export type JourneyBeat = 'arrival' | 'malfunction' | 'board' | 'restored' | 'repair' | 'departure' | 'terminal' | 'invitation';
 export interface JourneyState {
   beat: JourneyBeat;
   /** 지금 구간이 시작된 뒤 지난 시간 (ms) — 화면 애니메이션을 이 지점부터 이어 그린다 */
@@ -148,8 +148,11 @@ export function finalJourneyBeat(input: { phase: FinalRoomPhase; stepEnteredAt: 
     }
     return { beat: last, t: e - start, nextChangeMs: null };
   };
-  // ROOM 3 대기(장애물 단계): 2026-11-14부터 도착·고장 장면(A)은 Stage 3 시작(첫 단계)으로 옮겼다 → ROOM 2 완료 → 블랙아웃 → 바로 미션 안내판
-  if (input.phase === 'waiting') return { beat: 'board', t: 0, nextChangeMs: null };
+  // ROOM 3 대기(장애물 단계): ROOM 2 완료 → 블랙아웃 → 도착·고장(ROOM 3 브리핑 문구) → 미션 안내판 (2026-11-14 사용자 결정으로 원래대로)
+  if (input.phase === 'waiting') {
+    if (input.stepEnteredAt === null) return { beat: 'board', t: 0, nextChangeMs: null };
+    return pick(since(input.stepEnteredAt), [[malfunctionTotalMs(), 'malfunction']], 'board');
+  }
   if (input.phase === 'active') return { beat: 'board', t: 0, nextChangeMs: null };
   if (input.solvedAt === null) return { beat: 'invitation', t: 0, nextChangeMs: null };
   return pick(since(input.solvedAt), [

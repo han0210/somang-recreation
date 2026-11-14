@@ -2,7 +2,7 @@
  * FINAL STAGE 최종 여정 화면 (공개 화면 전용, 조작 없음) — 승인 final-journey-concept-v1 그림을 층별로 쌓는다.
  *
  * - FinalStageScreen: ROOM 3가 있는 단계에서 프로젝터가 그리는 것. 공개 상태(phase·서버 기록 시각)로 연출 구간을 골라
- *   ROOM 3 화면(미션 안내·진행·복구 — 도착·고장 A는 2026-11-14부터 Stage3ArrivalScreen) → B 수리 완료·자동 출발 → C 종착역 도착 → 기존 초대장 순서로 보인다.
+ *   A 도착·고장 → ROOM 3 화면(미션 안내·진행·복구) → B 수리 완료·자동 출발 → C 종착역 도착 → 기존 초대장 순서로 보인다.
  * - PlazaEntryBanner: D. 운영자가 연 엔딩 광장 위에 잠깐 「종착역에서 크리스마스 광장으로」.
  * - 층: 배경(터널·승강장) → 신호 → [열차 묶음: 소망호 v2 → 등 조각(고장: 꺼짐 / 수리·출발: 켜짐) → 경고등 → 전조등 빛 → 복구 불꽃 4칸] → 문구 판 → 초대장.
  *   열차 묶음 안의 모든 층은 같은 원점·배율(trainLayers, 소망호 v2 manifest)이라 열차와 함께 움직인다.
@@ -19,6 +19,7 @@ import {
   plazaBannerState, SIGNAL, STOP_X, trainBox, trainLayers, TRAIN_SCALE,
 } from './finalJourney';
 import { px } from './room3Layout';
+import { APPROVED_STAGE_TITLES, stageLabel } from '../game/stageNames';
 
 const ms = (v: number) => `${Math.round(v)}ms`;
 const at = (b: Box): CSSProperties => ({ left: px(b.x), top: px(b.y), width: px(b.w), height: px(b.h) });
@@ -62,28 +63,35 @@ export function FinalStageScreen({ view, room, names }: { view: PublicView; room
 }
 
 /**
- * Stage 3 도착 (2026-11-14 사용자 결정: 예전 ROOM 3 도착·고장 장면이 Stage 3 도착).
- * Stage 3 첫 단계(열차 이동)에서 보인다: 터널에 소망호가 들어와 멈추고 빨간 신호·경고등·고장 문구가 켜진 채로 운영자가 ROOM 1을 시작할 때까지 머문다.
+ * Stage 3 도착 (2026-11-14 사용자 결정): ROOM 3 도착 장면과 같은 터널·열차 도착·정차, 문구는 원래 Stage 3 도착 문구
+ * (첫 단계 이야기 문구, 공개 상태의 step.narration). 고장 연출(빨간 신호·경고등·등 꺼짐)은 ROOM 3 브리핑에만 있다.
+ * Stage 3 첫 단계(열차 이동)에서 보이고, 운영자가 ROOM 1을 시작할 때까지 정차한 모습으로 머문다.
  * 기준 시각은 이 화면이 처음 그려진 순간 — Stage 2 완료 전환 중에는 블랙아웃이 걷힐 때(reveal) 처음 그려지므로 그때부터 도착이 시작된다.
  * 장면이 하나뿐이고 CSS 애니메이션이 끝 모습에서 멈추므로(both) 다시 그리기 타이머가 필요 없다. 새로고침하면 도착을 처음부터 다시 보인다 (약 3.6초).
  */
-export function Stage3ArrivalScreen() {
+export function Stage3ArrivalScreen({ view }: { view: PublicView }) {
+  const text = { tag: `${stageLabel(3)} / 도착`, main: APPROVED_STAGE_TITLES[3]!, sub: view.escape?.step.narration ?? null };
   // t는 0 고정: 다시 그려질 때 지연 값이 바뀌면 진행 중인 애니메이션 위치가 밀리므로 바꾸지 않는다
-  return <FinalJourneyScene beat="malfunction" t={0} />;
+  return <FinalJourneyScene beat="arrival" t={0} text={text} />;
 }
 
 /** 열차 연출 장면 하나 (beat가 바뀌면 key로 새로 그려 애니메이션을 처음부터 — t만큼 지난 지점에서) */
-export function FinalJourneyScene({ beat, t, room }: { beat: Exclude<JourneyBeat, 'board' | 'restored'>; t: number; room?: PublicFinalRoom }) {
+export function FinalJourneyScene({ beat, t, room, text: textOverride }: {
+  beat: Exclude<JourneyBeat, 'board' | 'restored'>; t: number; room?: PublicFinalRoom;
+  /** 문구 바꾸기 (Stage 3 도착: 원래 Stage 3 도착 문구) */
+  text?: { tag: string; main: string; sub: string | null };
+}) {
   const scene: JourneyScene = beat === 'terminal' || beat === 'invitation' ? 'terminal' : 'tunnel';
   const train = trainBox(scene);
   const fx = trainLayers(TRAIN_SCALE);
   const lamps = beat === 'malfunction' ? 'off' : beat === 'repair' || beat === 'departure' ? 'on' : null; // 그 밖에는 그림 기본(켜짐)
   // 구간 안 시각 → CSS 지연 (음수 = 이미 지난 만큼)
   const fade = beat === 'terminal' ? T.sceneFadeMs : 0;
-  const stopAt = beat === 'malfunction' || beat === 'terminal' ? fade + T.arriveMs : 0;
-  const text = beat === 'malfunction' ? JOURNEY_TEXT.malfunction : beat === 'repair' || beat === 'departure' ? JOURNEY_TEXT.repair : JOURNEY_TEXT.terminal;
+  const arriving = beat === 'arrival' || beat === 'malfunction' || beat === 'terminal';
+  const stopAt = arriving ? fade + T.arriveMs : 0;
+  const text = textOverride ?? (beat === 'malfunction' ? JOURNEY_TEXT.malfunction : beat === 'repair' || beat === 'departure' ? JOURNEY_TEXT.repair : JOURNEY_TEXT.terminal);
   // 문구: 도착 장면은 멈춘 뒤, 수리 장면은 바로 뒤, 출발·초대장 구간은 이어지는 장면이라 처음부터 보임
-  const bannerAt = beat === 'malfunction' || beat === 'terminal' ? stopAt + T.bannerAfterStopMs : beat === 'repair' ? 500 : 0;
+  const bannerAt = arriving ? stopAt + T.bannerAfterStopMs : beat === 'repair' ? 500 : 0;
   const bannerInstant = beat === 'departure' || beat === 'invitation';
   const style = {
     '--fj-t': ms(-t),
@@ -105,7 +113,7 @@ export function FinalJourneyScene({ beat, t, room }: { beat: Exclude<JourneyBeat
       {signal && (
         <img className={`fj-layer fj-signal ${signal}`} src={signal === 'stop' ? A.signalStop : A.signalClear} alt={signal === 'stop' ? '정지 신호' : '진행 신호'} style={at(SIGNAL)} />
       )}
-      <div className="fj-layer fj-train" style={at(train)} data-motion={beat === 'departure' ? 'depart' : beat === 'malfunction' || beat === 'terminal' ? 'arrive' : 'stop'}>
+      <div className="fj-layer fj-train" style={at(train)} data-motion={beat === 'departure' ? 'depart' : arriving ? 'arrive' : 'stop'}>
         <img className="fj-train-img" src={A.train} alt="소망호" style={at({ x: 0, y: 0, w: train.w, h: train.h })} />
         {lamps && <img className={`fj-fx fj-lamp ${lamps}`} src={A.lampMarker[lamps]} alt="" style={at(fx.marker)} />}
         {lamps && <img className={`fj-fx fj-lamp ${lamps}`} src={A.lampMain[lamps]} alt="" style={at(fx.main)} />}

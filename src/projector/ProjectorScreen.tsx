@@ -129,7 +129,7 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
   const photo = usePhotoPhase(plaza?.photo);
   // Stage 3 방·광장이 아닌 단계 (이동·장애물·해결): 공용 단계 화면 (버스 퀴즈 화면 대신)
   const s3Step = view.phase === 'playing' && !transit && !hold && !!view.escape && !photoRoom && !seasons && !finalRoom && !plaza;
-  // 2026-11-14: 첫 단계는 Stage 3 도착(예전 ROOM 3 도착·고장 장면), 나머지 사이 단계는 블랙아웃 (방 완료 → 블랙아웃 → 다음 방)
+  // 2026-11-14: 첫 단계는 Stage 3 도착(ROOM 3와 같은 터널 도착 장면 + 원래 Stage 3 도착 문구), 나머지 사이 단계는 블랙아웃 (방 완료 → 블랙아웃 → 다음 방)
   // 예전 공용 단계 화면(Stage3StepScreen)은 쓰지 않는다
   const s3Arrival = s3Step && view.escape?.step.index === 0;
   const s3Black = s3Step && !s3Arrival;
@@ -156,7 +156,7 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
           {plazaScene && <EndingPlazaOverlay phase={photo} />}
           {/* 최종 순위: 엔딩 광장 위에 겹쳐 표시 (운영자 ON/OFF). 광장 장면은 뒤에서 그대로 */}
           {plazaScene && plaza?.rankingVisible && <FinalRankingOverlay ranking={view.ranking} />}
-          {s3Arrival && <Stage3ArrivalScreen />}
+          {s3Arrival && <Stage3ArrivalScreen view={view} />}
           {s3Black && <div className="stage-handoff-black out" aria-hidden />}
           {s3Reveal !== null && <div key={s3Reveal} className="stage-handoff-black reveal" aria-hidden />}
           {clearing === 'library' && <LibraryClearOverlay total={libraryClear?.total ?? 0} />}

@@ -57,9 +57,10 @@ describe('최종 여정 시간표 (공개 상태의 서버 기록 시각 기준)
   const at = (phase: 'waiting' | 'active' | 'restored', ms: number, anchors: { step?: number | null; solved?: number | null } = {}) =>
     finalJourneyBeat({ phase, stepEnteredAt: anchors.step === undefined ? 1000 : anchors.step, solvedAt: anchors.solved === undefined ? 1000 : anchors.solved }, 1000 + ms);
 
-  it('ROOM 3 대기 단계는 도착·고장 장면 없이 바로 미션 안내 (2026-11-14: 도착·고장 A는 Stage 3 시작으로 옮김)', () => {
-    expect(at('waiting', 0)).toEqual({ beat: 'board', t: 0, nextChangeMs: null });
-    expect(at('waiting', malfunctionTotalMs() - 1).beat).toBe('board');
+  it('A: 대기 단계에 들어가면 도착·고장 → 시간이 지나면 ROOM 3 미션 안내', () => {
+    expect(at('waiting', 0)).toEqual({ beat: 'malfunction', t: 0, nextChangeMs: malfunctionTotalMs() });
+    expect(at('waiting', malfunctionTotalMs() - 1).beat).toBe('malfunction');
+    expect(at('waiting', malfunctionTotalMs())).toMatchObject({ beat: 'board', nextChangeMs: null });
     expect(malfunctionTotalMs()).toBe(T.arriveMs + T.bannerAfterStopMs + T.malfunctionHoldMs);
   });
   it('진행 중은 언제나 ROOM 3 화면 (연출 없음)', () => {
