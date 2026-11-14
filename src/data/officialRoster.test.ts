@@ -8,7 +8,7 @@ import { toPublicView } from '../game/publicView';
 import { DEMO_PARTICIPANTS } from './participants';
 import { OFFICIAL_BROTHERS, OFFICIAL_ROSTER, OFFICIAL_SISTERS, officialContent, officialParticipants, validateOfficialRoster } from './officialRoster';
 
-const BROTHERS = ['유영훈', '김의종', '김하선', '노태열', '정병관', '안준혁', '정의찬', '임동호', '백창대', '최현근'];
+const BROTHERS = ['유영훈', '김의종', '김하선', '노태열', '정병관', '안준혁', '정의찬', '김예훈', '백창대', '최현근'];
 const SISTERS = ['남원빈', '박예은', '반예선', '류수정', '양은하', '안우리', '박유빈', '윤소정', '이차영', '이혜진'];
 
 describe('공식 명단', () => {

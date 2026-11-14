@@ -102,7 +102,7 @@ npm run content:sql -- private/content-official.json "Patience of hope" --offici
 
 ### 5.4 Approved character sprites (2026-11-12 rehearsal)
 
-Approved walk sheets are attached to the official roster in `src/data/approvedCast.ts`. Since 2026-11-14 this covers all 19 participants with an approved walk sheet; only 임동호 keeps the existing character. The images are served from `public/assets/characters/cast/`. Updated sprites get new file names (for example `yoo-young-hoon-idle-v02-128.png`); earlier files stay in place so a session that still points to them keeps working.
+Approved walk sheets are attached to the official roster in `src/data/approvedCast.ts`. Since 2026-11-14 this covers all 20 official participants (b08 changed from 임동호 to 김예훈 on 2026-11-14). The images are served from `public/assets/characters/cast/`. Updated sprites get new file names (for example `yoo-young-hoon-idle-v02-128.png`); earlier files stay in place so a session that still points to them keeps working.
 
 For a session that is already running, `private/rehearsal-cast-patch-20261114.sql` adds the sprite paths to the active session without creating a new one (run it in the SQL Editor after the deploy, see the header of the file). For a new session, use the steps below.
 

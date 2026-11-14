@@ -1,6 +1,7 @@
 /**
  * Patience of hope 공식 참가자 명단 (프로젝트 소유자 확정, 2026-10-30, 20명).
  * 이름·순서·구분을 바꾸지 않는다. 명단 변경은 소유자 승인 후 이 파일만 고친다.
+ * 2026-11-14 소유자 결정: b08 임동호 → 김예훈 (ID·좌석·구분은 그대로).
  *
  * - ID: 형제 b01–b10, 자매 s01–s10 (명단 순서, 고정). 캐릭터 에셋 파일 이름에도 이 ID를 쓴다.
  * - 좌석(seat): 0–19 명단 순서 (형제 0–9, 자매 10–19).
@@ -15,7 +16,7 @@ import { castSpritesFor } from './approvedCast';
 import { GAME_CONTEXT } from './index';
 import { DEMO_PARTICIPANTS } from './participants';
 
-export const OFFICIAL_BROTHERS = ['유영훈', '김의종', '김하선', '노태열', '정병관', '안준혁', '정의찬', '임동호', '백창대', '최현근'] as const;
+export const OFFICIAL_BROTHERS = ['유영훈', '김의종', '김하선', '노태열', '정병관', '안준혁', '정의찬', '김예훈', '백창대', '최현근'] as const;
 export const OFFICIAL_SISTERS = ['남원빈', '박예은', '반예선', '류수정', '양은하', '안우리', '박유빈', '윤소정', '이차영', '이혜진'] as const;
 
 export interface OfficialEntry {
@@ -34,7 +35,7 @@ export const OFFICIAL_ROSTER: readonly OfficialEntry[] = [
 /**
  * 게임 데이터 형식의 공식 참가자 20명.
  * 캐릭터: 기존 캐릭터 정보(임시값, 위 설명 참고) + 승인 그림이 있는 사람만 걷기 시트·대체 그림(approvedCast.ts,
- * 2026-11-12 리허설 4명 → 2026-11-14 승인 걷기 시트가 있는 19명, 임동호 제외). 그림을 못 불러오면 기존 캐릭터로 그린다.
+ * 2026-11-12 리허설 4명 → 2026-11-14 승인 걷기 시트가 있는 20명 전원). 그림을 못 불러오면 기존 캐릭터로 그린다.
  */
 export function officialParticipants(): Participant[] {
   return OFFICIAL_ROSTER.map((entry, seat) => ({

@@ -196,6 +196,8 @@ const PILOT_SHEETS = [
   { name: '최현근 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/choi-hyun-geun-walk-v01-128x128x6.png', project: 'design-references/characters/animations/choi-hyun-geun/choi-hyun-geun-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
   // 2026-11-14 남원빈 (approved/남원빈.png = person-025 v01) — 2026-11-14 사용자 승인
   { name: '남원빈 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/nam-won-bin-walk-v01-128x128x6.png', project: 'design-references/characters/animations/nam-won-bin/nam-won-bin-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  // 2026-11-14 김예훈 (approved/김예훈.png = person-028 v01, 반투명 알파는 128 후보·시트에서만 0/255) — 2026-11-14 사용자 승인
+  { name: '김예훈 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/kim-ye-hoon-walk-v01-128x128x6.png', project: 'design-references/characters/animations/kim-ye-hoon/kim-ye-hoon-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
 ];
 
 describe.each(PILOT_SHEETS as Array<{ name: string; sheet: string; project: string; maxColors?: number; forwardStep?: boolean; blinkSame?: boolean; plantedSlack?: number }>)('파일럿 시트 파일 ($name, 128 기준)', ({ sheet: SHEET, project: PROJECT, maxColors = 40, forwardStep = false, blinkSame = false, plantedSlack = 0 }) => {

@@ -1,6 +1,6 @@
 /**
  * 공식 명단에 붙이는 승인 캐릭터 그림 (2026-11-12 리허설용 4명 → 2026-11-14 승인 걷기 시트가 있는 18명 전원, 사용자 요청).
- * 임동호는 승인 걷기 시트가 없어 기존 캐릭터 그대로다. (2026-11-14 안우리 v02·남원빈 v01 승인 → 19명)
+ * 2026-11-14: 안우리 v02·남원빈 v01 승인 → 19명, b08이 임동호 → 김예훈으로 바뀌고 김예훈 v01 승인 → 공식 명단 20명 전원.
  *
  * - 그림은 승인된 프로젝트 파생본(design-references/characters/animations/·pipeline/candidates/)을
  *   운영 폴더 public/assets/characters/cast/ 로 같은 바이트 복사한 것만 쓴다 (test/ 폴더는 로컬 테스트 전용).
@@ -40,6 +40,8 @@ const ROWS: ReadonlyArray<readonly [name: string, id: string, walk: string, idle
   ['윤소정', 'yoon-so-jung', 'yoon-so-jung-walk-v01-128x128x6.png', 'yoon-so-jung/v01/yoon-so-jung-B128-p64avg-logical-128.png', 'yoon-so-jung-idle-v01-128.png'],
   ['이차영', 'lee-cha-young', 'lee-cha-young-walk-v02-128x128x6.png', 'lee-cha-young/v02/lee-cha-young-B128-p64avg-logical-128.png', 'lee-cha-young-idle-v02-128.png'],
   ['남원빈', 'nam-won-bin', 'nam-won-bin-walk-v01-128x128x6.png', 'nam-won-bin/v01/nam-won-bin-B128-p64avg-logical-128.png', 'nam-won-bin-idle-v01-128.png'],
+  // 김예훈(b08, 2026-11-14 임동호 대신): approved/김예훈.png(= person-028 v01) 기준. 반투명 알파는 128 후보·시트에서만 0/255
+  ['김예훈', 'kim-ye-hoon', 'kim-ye-hoon-walk-v01-128x128x6.png', 'kim-ye-hoon/v01/kim-ye-hoon-B128-p64avg-logical-128.png', 'kim-ye-hoon-idle-v01-128.png'],
 ];
 
 /** 이름(NFC) → 운영 그림 경로 */

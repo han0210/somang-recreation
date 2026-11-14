@@ -1,5 +1,5 @@
 /**
- * 리허설용 승인 캐릭터 교체 (2026-11-12 4명 → 2026-11-14 승인 걷기 시트가 있는 19명): 임동호만 기존 캐릭터.
+ * 리허설용 승인 캐릭터 교체 (2026-11-12 4명 → 2026-11-14 공식 명단 20명 전원, b08은 임동호 → 김예훈).
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -10,11 +10,11 @@ import type { GameContext, Participant } from '../game/types';
 import { officialContent, officialParticipants, withOfficialAvatars } from './officialRoster';
 import { walkPreviewCast } from './lobbyTestCast';
 
-const NAMES = ['김하선', '이혜진', '유영훈', '박예은', '김의종', '노태열', '정병관', '안준혁', '정의찬', '백창대', '최현근', '반예선', '류수정', '양은하', '안우리', '박유빈', '윤소정', '이차영', '남원빈'];
-const WITHOUT_SHEET = ['임동호'];
+const NAMES = ['김하선', '이혜진', '유영훈', '박예은', '김의종', '노태열', '정병관', '안준혁', '정의찬', '백창대', '최현근', '반예선', '류수정', '양은하', '안우리', '박유빈', '윤소정', '이차영', '남원빈', '김예훈'];
+const WITHOUT_SHEET: string[] = [];
 
-describe('리허설 승인 캐릭터 (공식 명단 19명, 2026-11-14)', () => {
-  it('승인 걷기 시트가 있는 19명만 걷기 시트·대체 그림·원래 방향(왼쪽)을 가진다', () => {
+describe('리허설 승인 캐릭터 (공식 명단 20명 전원, 2026-11-14)', () => {
+  it('공식 명단 20명 모두 걷기 시트·대체 그림·원래 방향(왼쪽)을 가진다', () => {
     const ps = officialParticipants();
     const withWalk = ps.filter((p) => p.avatar.walkSprite).map((p) => p.name).sort();
     expect(withWalk).toEqual([...NAMES].sort());
@@ -34,7 +34,7 @@ describe('리허설 승인 캐릭터 (공식 명단 19명, 2026-11-14)', () => {
     }
   });
   it('운영 복사본은 승인된 프로젝트 파생본과 같은 바이트', () => {
-    expect(REHEARSAL_CAST.size).toBe(19);
+    expect(REHEARSAL_CAST.size).toBe(20);
     for (const [name, spec] of REHEARSAL_CAST) {
       const src = REHEARSAL_CAST_SOURCES.get(name)!;
       for (const [path, project] of [[spec.walkSprite, src.walk], [spec.idleSprite, src.idle]] as const) {
@@ -53,6 +53,7 @@ describe('리허설 승인 캐릭터 (공식 명단 19명, 2026-11-14)', () => {
     }
     expect(REHEARSAL_CAST.get('안우리')!.walkSprite).toBe('/assets/characters/cast/ahn-woo-ri-walk-v02-128x128x6.png'); // 검정 가디건 v02
     expect(REHEARSAL_CAST.get('남원빈')!.walkSprite).toBe('/assets/characters/cast/nam-won-bin-walk-v01-128x128x6.png');
+    expect(REHEARSAL_CAST.get('김예훈')!.walkSprite).toBe('/assets/characters/cast/kim-ye-hoon-walk-v01-128x128x6.png');
   });
   it('이전 운영 그림은 지우거나 덮어쓰지 않는다 (2026-11-12 파일 보존)', () => {
     for (const f of ['yoo-young-hoon-walk-v01-128x128x6.png', 'yoo-young-hoon-idle-128.png', 'lee-hye-jin-walk-v03-128x128x6.png', 'lee-hye-jin-idle-128.png']) {

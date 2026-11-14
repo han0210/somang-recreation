@@ -47,6 +47,8 @@ export const TEST_IDLE_SPRITES: ReadonlyMap<string, string> = new Map([
   ['최현근', '/assets/characters/test/choi-hyun-geun-idle-b128avg-v01-128x128.png'],
   // 2026-11-14 남원빈: approved/남원빈.png(= ROSTER person-025 v01, SHA-256 1ea865d0…) → 후보 nam-won-bin/v01 (원래 왼쪽)
   ['남원빈', '/assets/characters/test/nam-won-bin-idle-b128avg-v01-128x128.png'],
+  // 2026-11-14 김예훈(b08, 임동호 대신): approved/김예훈.png(= person-028 v01) → 후보 kim-ye-hoon/v01 (원래 왼쪽)
+  ['김예훈', '/assets/characters/test/kim-ye-hoon-idle-b128avg-v01-128x128.png'],
   // 2026-11-12: 김의종(ROSTER person-006 v04)·박예은(person-011 v03) 승인 그림 → cast-b128-p64-avg-v2 후보 그대로 (둘 다 원래 왼쪽을 봄)
   // 2026-11-14: 김의종 발 정렬 승인본 approved/김의종-v01.png(SHA-256 a40f6d4b…) → 후보 kim-ui-jong/v02 그대로. v01 그림은 보존만
   ['김의종', '/assets/characters/test/kim-ui-jong-idle-b128avg-v02-128x128.png'],
@@ -94,6 +96,8 @@ export const TEST_WALK_SPRITES: ReadonlyMap<string, string> = new Map([
   ['최현근', '/assets/characters/test/choi-hyun-geun-walk-v01-128x128x6.png'],
   // 2026-11-14 남원빈: 공통 생성기 walk_sheet.py → 걷기 시트 v01 (테스트 파생본·2026-11-14 사용자 승인)
   ['남원빈', '/assets/characters/test/nam-won-bin-walk-v01-128x128x6.png'],
+  // 2026-11-14 김예훈: 공통 생성기 walk_sheet.py → 걷기 시트 v01 (테스트 파생본·2026-11-14 사용자 승인)
+  ['김예훈', '/assets/characters/test/kim-ye-hoon-walk-v01-128x128x6.png'],
 ].map(([name, path]) => [nfc(name!), path!]));
 
 /**
@@ -141,6 +145,7 @@ const TEST_IDLE_FACING: ReadonlyMap<string, 'left' | 'right'> = new Map<string, 
   [nfc('안준혁'), 'left'],
   [nfc('최현근'), 'left'],
   [nfc('남원빈'), 'left'],
+  [nfc('김예훈'), 'left'],
 ]);
 
 /** 이름(NFC 정규화)으로 테스트 Idle PNG 경로 찾기 */
