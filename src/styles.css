@@ -714,6 +714,12 @@ html:has(.join), body:has(.join) { margin: 0; height: 100%; overflow: hidden; ov
 .s2-card.correct .s2-card-no { background: #2f8a3a; }
 .s2-card.dim { filter: grayscale(0.85) brightness(0.8); }
 .s2-card.dim .s2-card-text, .s2-card.dim .s2-card-no { opacity: 0.55; }
+/* ROOM 1·2 제목판과 같은 Galmuri11 Regular. 대기 문구와 보기 번호는 기존 스타일 유지. */
+.s1-clue-text:not(.idle), .s1-choice-text,
+.s2-prompt:not(.idle), .s2-card-text {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+}
 .s2-sparkle { pointer-events: none; animation: s2-sparkle 2.6s steps(13) both; z-index: 2; }
 /* 단상 좌석 (최종 시안): 캐릭터 128 칸을 좌석 잘림 칸(layout.json clip)에서 잘라 그림 (Stage 1과 같은 칸), 뒷줄부터 */
 .s2 > .s2-seat, .s2 > .s2-team, .s2-team > .s2-team-row, .s2-team-row > .s2-seat, .s2 > .s2-top5, .s2-top5 > .s2-top5-row { display: contents; }
