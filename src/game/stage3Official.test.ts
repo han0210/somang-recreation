@@ -70,10 +70,9 @@ describe.skipIf(!HAS)('공식 Stage 3 「사라진 종착역」', () => {
     });
     m2({ kind: 'takeKey' }); m2({ kind: 'openBox' });
     room2.medallions.forEach((m, i) => { for (let k = 0; k < (m.target - m.start + 4) % 4; k++) m2({ kind: 'medallion', index: i }); });
-    expect(pub().escape!.seasonsRoom!.view).toBe('lock');
-    [...room2.password].forEach((d, i) => { for (let k = 0; k < Number(d); k++) m2({ kind: 'ring', index: i, delta: 1 }); });
+    // 2026-11-14: 메달이 풀리면 ROOM 2 완료 (숫자 고리 자물쇠 Puzzle C 없음)
+    expect(pub().escape!.seasonsRoom).toMatchObject({ view: 'medallions', completed: true });
     noSecrets();
-    m2({ kind: 'unlock' });
     adv(); adv(); adv(); adv(); // 해결 → 이동 → 장애물 → ROOM 3
     const m3 = (action: unknown) => run({ type: 'ESCAPE_MECH', roomId: room3.id, action } as GameCommand);
     const [ca, cb] = room3.circuits as [FinalRoom['circuits'][number], FinalRoom['circuits'][number]];

@@ -22,7 +22,6 @@ const mech = (action: SeasonsAction): GameCommand => ({ type: 'ESCAPE_MECH', roo
 const photo = (slot: number) => mech({ kind: 'photo', slot });
 const symbol = (slot: number) => mech({ kind: 'symbol', slot });
 const medal = (index: number) => mech({ kind: 'medallion', index });
-const ring = (index: number, delta: 1 | -1 = 1) => mech({ kind: 'ring', index, delta });
 const times = <T,>(n: number, x: T) => Array.from({ length: n }, () => x);
 
 /** 로비 → Stage 3 → ROOM 1 해결 → 챕터 2(ROOM 2) 조사 단계 */
@@ -43,7 +42,6 @@ const SOLVE_A: GameCommand[] = [...SWAPS, ...SYMBOLS];
 const TO_B: GameCommand[] = [...SOLVE_A, mech({ kind: 'takeKey' }), mech({ kind: 'openBox' })];
 /** 정해진 회전 1·2·1·3 */
 const SOLVE_B: GameCommand[] = [...TO_B, medal(0), medal(1), medal(1), medal(2), medal(3), medal(3), medal(3)];
-const SET_1213: GameCommand[] = [ring(0), ring(1), ring(1), ring(2), ring(3), ring(3), ring(3)];
 
 function engineAt(extra: GameCommand[] = []) {
   const e = createGameEngine(ctxRooms);
@@ -180,12 +178,13 @@ describe('ROOM 2-B 회전 메달', () => {
     for (let i = 0; i < 3; i++) e.dispatch(medal(1));
     expect(pub(e).medallions[1]!.angle).toBe(180);
   });
-  it('회전 1·2·1·3 → 풀림 + 숫자 고리 자물쇠가 자동으로 열림 (1213은 자동 입력되지 않음)', () => {
+  it('회전 1·2·1·3 → 풀림 = ROOM 2 완료 (2026-11-14: Puzzle C 없음, 메달 화면에 머묾)', () => {
     const e = engineAt(SOLVE_B);
     const v = pub(e);
-    expect(v).toMatchObject({ medallionsSolved: true, view: 'lock', rings: [0, 0, 0, 0], completed: false });
+    expect(v).toMatchObject({ medallionsSolved: true, view: 'medallions', completed: true, lastUnlock: null });
     expect(v.medallions.every((m) => m.angle === 0)).toBe(true);
-    expect(e.state.escape!.solvedPuzzleIds).toContain(IDS.medallions);
+    // 자물쇠 퍼즐도 함께 해결 처리 → 이미 등록된 콘텐츠(필수 퍼즐 3개) 그대로 챕터 해결
+    expect(e.state.escape!.solvedPuzzleIds).toEqual(expect.arrayContaining([IDS.photos, IDS.medallions, IDS.lock]));
   });
   it('돌린 횟수가 많아도(한 바퀴 더) 같은 방향이면 풀리고, 비밀번호는 그대로 1213', () => {
     const e = engineAt([...TO_B, ...times(7, medal(3)), ...times(5, medal(0)), ...times(2, medal(1)), medal(2)]);
@@ -200,55 +199,27 @@ describe('ROOM 2-B 회전 메달', () => {
     expect(v).toMatchObject({ photosSolved: true, keyTaken: true, boxOpened: true, view: 'medallions' });
     expect(e.dispatch(mech({ kind: 'resetMedallions' })).ok).toBe(false);
   });
-  it('메달은 상자를 열기 전이나 숫자 고리 화면에서는 돌릴 수 없다', () => {
+  it('메달은 상자를 열기 전이나 ROOM 2 완료 뒤에는 돌릴 수 없다', () => {
     expect(engineAt(SOLVE_A).dispatch(medal(0)).ok).toBe(false);
     expect(engineAt(SOLVE_B).dispatch(medal(0)).ok).toBe(false);
   });
 });
 
-describe('뒤로가기 · 숫자 고리로 돌아가기 · 초기화 (상태 보존)', () => {
-  it('뒤로가기 → 메달 화면, 메달 방향·풀림·고리 숫자 유지 → 다시 돌리고 초기화해도 자격 유지 → 숫자 고리로 돌아가기', () => {
-    const e = engineAt([...SOLVE_B, ring(0), ring(1), ring(1)]);
-    expect(e.dispatch(mech({ kind: 'view', to: 'medallions' })).ok).toBe(true);
-    let v = pub(e);
-    expect(v).toMatchObject({ view: 'medallions', medallionsSolved: true, rings: [1, 2, 0, 0] });
-    expect(v.medallions.every((m) => m.angle === 0)).toBe(true);
-    expect(e.dispatch(medal(3)).ok).toBe(true); // 다시 돌려 볼 수 있음
-    expect(pub(e).view).toBe('medallions'); // 이미 풀린 뒤라 자동 이동 없음
-    expect(e.dispatch(mech({ kind: 'resetMedallions' })).ok).toBe(true);
-    v = pub(e);
-    expect(v).toMatchObject({ medallionsSolved: true, keyTaken: true, rings: [1, 2, 0, 0] });
-    expect(e.dispatch(mech({ kind: 'view', to: 'lock' })).ok).toBe(true);
-    expect(pub(e)).toMatchObject({ view: 'lock', rings: [1, 2, 0, 0] });
-  });
+describe('ROOM 2 완료 (2026-11-14 승인: PUZZLE A → PUZZLE B → ROOM 2 완료, Puzzle C 없음)', () => {
   it('메달을 풀기 전에는 숫자 고리로 갈 수 없고, 숫자 고리 화면이 아니면 뒤로가기 없음', () => {
     const e = engineAt(TO_B);
     expect(e.dispatch(mech({ kind: 'view', to: 'lock' })).ok).toBe(false);
     expect(e.dispatch(mech({ kind: 'view', to: 'medallions' })).ok).toBe(false);
   });
-});
-
-describe('출구 숫자 고리 자물쇠', () => {
-  it('고리는 0~9 순환, 위·아래 모두', () => {
-    const e = engineAt([...SOLVE_B, ring(0, -1)]);
-    expect(pub(e).rings[0]).toBe(9);
-    e.dispatch(ring(0, 1));
-    expect(pub(e).rings[0]).toBe(0);
-    expect(e.dispatch(mech({ kind: 'ring', index: 4, delta: 1 })).ok).toBe(false);
-    expect(e.dispatch(mech({ kind: 'ring', index: 0, delta: 2 as 1 })).ok).toBe(false);
+  it('완료 뒤에는 숫자 고리·잠금 해제·화면 전환·메달·초기화 모두 거부 (중복 완료 없음)', () => {
+    const e = engineAt(SOLVE_B);
+    for (const a of [{ kind: 'view', to: 'lock' }, { kind: 'ring', index: 0, delta: 1 }, { kind: 'unlock' }, { kind: 'medallion', index: 0 }, { kind: 'resetMedallions' }] as SeasonsAction[]) {
+      expect(e.dispatch(mech(a)).ok).toBe(false);
+    }
+    expect(pub(e)).toMatchObject({ completed: true, view: 'medallions' });
   });
-  it('틀린 조합: 잠긴 채, 정답을 드러내지 않음', () => {
-    const e = engineAt([...SOLVE_B, ring(0), ring(1), mech({ kind: 'unlock' })]);
-    const v = pub(e);
-    expect(v).toMatchObject({ completed: false, lastUnlock: { code: '1100', correct: false }, view: 'lock' });
-    expect(JSON.stringify(toPublicView(e.state, ctxRooms))).not.toContain('1213');
-  });
-  it('1213 → ROOM 2 완료, 이후 모든 조작 거부, 운영자 「다음 단계」로 ROOM 3(챕터 3)로', () => {
-    const e = engineAt([...SOLVE_B, ...SET_1213, mech({ kind: 'unlock' })]);
-    expect(pub(e)).toMatchObject({ completed: true, lastUnlock: { code: '1213', correct: true } });
-    expect(e.state.escape!.solvedPuzzleIds).toEqual(expect.arrayContaining([IDS.photos, IDS.medallions, IDS.lock]));
-    expect(e.dispatch(mech({ kind: 'unlock' })).ok).toBe(false);
-    expect(e.dispatch(ring(0)).ok).toBe(false);
+  it('완료 → 운영자 「다음」으로 ROOM 3(챕터 3)로, ROOM 2 화면은 사라짐', () => {
+    const e = engineAt(SOLVE_B);
     expect(toPublicView(e.state, ctxRooms).escape!.obstacleActive).toBe(false);
     expect(e.dispatch({ type: 'ESCAPE_ADVANCE', toStep: 7 }).ok).toBe(true); // 해결
     expect(e.dispatch({ type: 'ESCAPE_ADVANCE', toStep: 8 }).ok).toBe(true); // 이동
@@ -256,8 +227,11 @@ describe('출구 숫자 고리 자물쇠', () => {
     expect(toPublicView(e.state, ctxRooms).escape!.chapter?.id).toBe('ch3');
     expect(toPublicView(e.state, ctxRooms).escape!.seasonsRoom).toBeNull();
   });
+  it('공개 상태에 비밀번호(예전 Puzzle C 답)가 나가지 않는다', () => {
+    expect(JSON.stringify(toPublicView(engineAt(SOLVE_B).state, ctxRooms))).not.toContain('1213');
+  });
   it('장치 퍼즐은 답 제출·정답 공개 명령으로 풀 수 없다', () => {
-    const e = engineAt(SOLVE_B);
+    const e = engineAt(TO_B);
     expect(e.dispatch({ type: 'ESCAPE_SUBMIT_ANSWER', puzzleId: IDS.lock, answer: '1213' }).ok).toBe(false);
     expect(e.dispatch({ type: 'ESCAPE_REVEAL_SOLUTION', puzzleId: IDS.lock }).ok).toBe(false);
     expect(e.dispatch({ type: 'ESCAPE_REVEAL_SOLUTION', puzzleId: IDS.photos }).ok).toBe(false);
@@ -276,7 +250,7 @@ describe('동기화·재접속·중복·권한', () => {
     expect(pub(e).selectedSlot).toBe(1);
   });
   it('이벤트 재생(재접속·새로고침) 결과가 같다', () => {
-    const e = engineAt([...SOLVE_B, ring(0), mech({ kind: 'view', to: 'medallions' }), medal(2), mech({ kind: 'resetMedallions' })]);
+    const e = engineAt([...TO_B, medal(2), mech({ kind: 'resetMedallions' }), ...SOLVE_B.slice(TO_B.length)]);
     const replayed = replayEvents(e.events, ctxRooms);
     expect(replayed.events).toHaveLength(e.events.length);
     expect(toPublicView(replayed.state, ctxRooms)).toEqual(toPublicView(e.state, ctxRooms));
@@ -344,8 +318,8 @@ describe('힌트 (기존 Stage 3 운영자 힌트 공개 재사용)', () => {
     expect(pub(e).hints).toEqual({ photos: [], medallions: ['m1'], lock: [] });
     expect(e.dispatch(hint(IDS.photos, 1)).ok).toBe(false); // 이미 풀린 2-A
   });
-  it('실패한 시도 뒤에도 자동 공개 없음', () => {
-    const e = engineAt([...SOLVE_B, ring(0), mech({ kind: 'unlock' }), mech({ kind: 'unlock' })]);
+  it('완료 뒤에도 힌트 자동 공개 없음', () => {
+    const e = engineAt(SOLVE_B);
     expect(pub(e).hints).toEqual({ photos: [], medallions: [], lock: [] });
   });
   it('공개한 힌트는 재접속(재생) 후에도 그대로', () => {

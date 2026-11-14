@@ -10,15 +10,13 @@ describe('ROOM 2 디자인 미리보기 상태 (서버 무관)', () => {
   it('모든 단계를 오류 없이 만든다', () => {
     for (const s of ROOM2_PREVIEW_STEPS) expect(room2PreviewEngine(s.commands).errors, s.label).toEqual([]);
   });
-  it('단계별 화면: A 처음 → 사진, B → 메달, C → 자물쇠, 열림 → 완료', () => {
+  it('단계별 화면: A 처음 → 사진, B → 메달, B 해결 = ROOM 2 완료 (2026-11-14: Puzzle C 단계 없음)', () => {
     const at = (label: string) => room(ROOM2_PREVIEW_STEPS.find((s) => s.label === label)!.commands).r;
     expect(at('A 처음').view).toBe('photos');
     expect(at('A 사진 선택').selectedSlot).toBe(1);
     expect(at('B 처음').view).toBe('medallions');
-    expect(at('B 해결').medallionsSolved).toBe(true);
-    expect(at('C 처음').view).toBe('lock');
-    expect(at('C 오답').lastUnlock?.correct).toBe(false);
-    expect(at('C 열림').completed).toBe(true);
+    expect(at('B 해결 = ROOM 2 완료')).toMatchObject({ medallionsSolved: true, completed: true, view: 'medallions' });
+    expect(ROOM2_PREVIEW_STEPS.some((s) => s.label.startsWith('C '))).toBe(false);
   });
   it('미리보기 공개 상태에 사진 계절·정답이 없다 (사진은 로컬 키만)', () => {
     const json = JSON.stringify(room().r.photos) + JSON.stringify(room().r.rings);

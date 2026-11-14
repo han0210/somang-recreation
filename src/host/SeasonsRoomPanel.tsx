@@ -40,7 +40,7 @@ export function SeasonsRoomPanel({ room, view, state, ctx, send, jump }: Props) 
       </button>
     );
   };
-  const stage = view.completed ? '완료' : view.view === 'photos' ? (view.photosSolved ? (view.keyTaken ? '상자 열기' : '열쇠 줍기') : '2-A 사진·문양') : view.view === 'medallions' ? '2-B 메달' : '출구 숫자 고리';
+  const stage = view.completed ? '완료' : view.view === 'photos' ? (view.photosSolved ? (view.keyTaken ? '상자 열기' : '열쇠 줍기') : '2-A 사진·문양') : view.view === 'medallions' ? '2-B 메달' : '출구 숫자 고리 (예전 기록)';
 
   return (
     <section className="xw-op sr-op">
@@ -56,13 +56,13 @@ export function SeasonsRoomPanel({ room, view, state, ctx, send, jump }: Props) 
       <div className="xw-op-actions sr-op-meta">
         {hintButton(ids.photos, room.hints.photos, '사진', true)}
         {hintButton(ids.medallions, room.hints.medallions, '메달', view.photosSolved)}
-        {hintButton(ids.lock, room.hints.lock, '자물쇠', view.medallionsSolved)}
+        {/* 자물쇠 힌트 없음: Puzzle C는 2026-11-14부터 진행에서 빠짐 (메달이 풀리면 ROOM 2 완료) */}
         <label className="hint"><input type="checkbox" checked={showAnswers} onChange={(e) => setShowAnswers(e.target.checked)} /> 정답 보기 (운영자만)</label>
       </div>
       {showAnswers && (
         <div className="hint">
           사진: {room.photos.map((p) => `${p.id}=${p.season ? SEASON_LABEL[p.season] : '미확인'}`).join(' · ')}
-          {' · '}순서 {room.solutionOrder.map((s) => SEASON_LABEL[s]).join(' → ')} · 메달 회전 {room.medallions.map((m) => ((m.target - m.start + 4) % 4)).join('·')} · 비밀번호 {room.password}
+          {' · '}순서 {room.solutionOrder.map((s) => SEASON_LABEL[s]).join(' → ')} · 메달 회전 {room.medallions.map((m) => ((m.target - m.start + 4) % 4)).join('·')}
         </div>
       )}
       <div className="xw-op-actions">
@@ -70,7 +70,7 @@ export function SeasonsRoomPanel({ room, view, state, ctx, send, jump }: Props) 
           onClick={() => { if (jump) { setBusy(true); void jump.run().finally(() => setBusy(false)); } }}>
           다음 ▶ {jump ? `(${jump.title})` : ''}
         </button>
-        {!view.completed && <span className="hint">출구 자물쇠를 열면 다음 단계로 갈 수 있습니다.</span>}
+        {!view.completed && <span className="hint">메달 장치(2-B)를 풀면 ROOM 2가 완료되고 다음으로 갈 수 있습니다.</span>}
       </div>
     </section>
   );

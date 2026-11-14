@@ -49,7 +49,7 @@ const PHASE: Record<PublicSeasonsRoom['view'], { code: string; name: string; how
 export function SeasonsRoomBoard({ room, onAction, busy }: Props) {
   const act = onAction && !busy ? onAction : undefined;
   const fx = useJustBecameTrue(room.photosSolved);
-  // 완료 순서 (2026-11-14): 완성 비밀번호(열린 자물쇠) → 출구 문 열림 → 열린 뒤 화면
+  // 완료 순서 (2026-11-14): 풀린 메달(Puzzle B 완료 화면) 3초 → 문 닫힘. Puzzle C(숫자 자물쇠)는 진행에서 빠짐
   const finish = useCompletionSequence(room.completed, DOOR_CLOSE_MS);
   const wrong = room.view === 'lock' && !!room.lastUnlock && !room.lastUnlock.correct && room.lastUnlock.code === room.rings.join('');
   const phase = PHASE[room.view];
@@ -92,10 +92,12 @@ function Actions({ room, act }: { room: PublicSeasonsRoom; act?: (a: SeasonsActi
   if (!act) return null;
   if (room.view === 'photos') return null;
   if (room.view === 'medallions') {
+    if (room.completed) return null;
     return (
       <div className="r2-actions">
         <button type="button" className="r2-btn" onClick={() => act({ kind: 'resetMedallions' })}>초기화</button>
-        {room.medallionsSolved && <button type="button" className="r2-btn primary" onClick={() => act({ kind: 'view', to: 'lock' })}>숫자 고리로 돌아가기 ▶</button>}
+        {/* 2026-11-14: 메달이 풀리면 ROOM 2 완료 (숫자 고리 화면 없음). 예전 기록으로 메달만 풀리고 완료 전인 경우에만 숫자 고리로 */}
+        {room.medallionsSolved && !room.completed && <button type="button" className="r2-btn primary" onClick={() => act({ kind: 'view', to: 'lock' })}>숫자 고리로 돌아가기 ▶</button>}
       </div>
     );
   }

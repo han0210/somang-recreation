@@ -38,8 +38,7 @@ const toRoom3: GameCommand[] = [
   ...[0, 1, 2, 3].flatMap((i) => [room2({ kind: 'symbol', slot: i }), room2({ kind: 'symbol', slot: i })]),
   room2({ kind: 'takeKey' }), room2({ kind: 'openBox' }),
   ...[[0, 1], [1, 2], [2, 1], [3, 3]].flatMap(([i, n]) => Array.from({ length: n! }, () => room2({ kind: 'medallion', index: i }))),
-  ...[[0, 1], [1, 2], [2, 1], [3, 3]].flatMap(([i, n]) => Array.from({ length: n! }, () => room2({ kind: 'ring', index: i, delta: 1 }))),
-  room2({ kind: 'unlock' }),
+  // 2026-11-14: 메달이 풀리면 ROOM 2 완료 (숫자 고리 자물쇠 Puzzle C 없음)
   ...[7, 8, 9, 10].map((toStep) => ({ type: 'ESCAPE_ADVANCE', toStep }) as GameCommand),
 ];
 const A_OK = [auth('a', '1213')];

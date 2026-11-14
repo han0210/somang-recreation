@@ -276,8 +276,10 @@ export function reduceSeasons(room: SeasonsRoom, s: SeasonsState, action: Season
       const medallions = [...s.medallions];
       medallions[action.index] = (medallions[action.index]! + 1) % N;
       if (!s.medallionsSolved && medallionsCorrect(room, medallions)) {
-        // 처음 풀린 순간에만 숫자 고리 자물쇠를 자동으로 보여 준다
-        return done({ ...s, medallions, medallionsSolved: true, view: 'lock' }, [ids.medallions]);
+        // 2026-11-14 승인: Puzzle C(숫자 고리 자물쇠)를 진행에서 뺐다 → 메달이 풀리는 순간 ROOM 2 완료.
+        // 자물쇠 퍼즐(ids.lock)도 함께 해결 처리해 이미 등록된 콘텐츠(필수 퍼즐 3개)를 바꾸지 않고 챕터가 해결된다.
+        // 화면은 메달 화면에 머문다 (완료 연출: 풀린 메달 → 문 닫힘). 이 규칙 전에 자물쇠 화면까지 간 기록은 기록된 상태 그대로 재생된다.
+        return done({ ...s, medallions, medallionsSolved: true, completed: true }, [ids.medallions, ids.lock]);
       }
       return done({ ...s, medallions });
     }

@@ -24,7 +24,6 @@ const mech = (action: SeasonsAction): GameCommand => ({ type: 'ESCAPE_MECH', roo
 const photo = (slot: number) => mech({ kind: 'photo', slot });
 const symbol = (slot: number) => mech({ kind: 'symbol', slot });
 const medal = (index: number) => mech({ kind: 'medallion', index });
-const ring = (index: number, delta: 1 | -1 = 1) => mech({ kind: 'ring', index, delta });
 
 /** 로비 → Stage 3 → ROOM 1 해결 → ROOM 2 조사 단계 */
 const TO_ROOM2: GameCommand[] = [
@@ -49,11 +48,8 @@ export const ROOM2_PREVIEW_STEPS: { label: string; commands: GameCommand[] }[] =
   { label: 'A 상자', commands: [...SWAPS, ...SYMBOLS, mech({ kind: 'takeKey' })] },
   { label: 'B 처음', commands: TO_B },
   { label: 'B 회전 중', commands: [...TO_B, medal(0), medal(1), medal(3)] },
-  { label: 'B 해결', commands: [...SOLVE_B, mech({ kind: 'view', to: 'medallions' })] }, // 해결되면 자물쇠 화면으로 넘어가므로 뒤로가기로 메달 화면
-  { label: 'C 처음', commands: SOLVE_B },
-  { label: 'C 숫자 조정', commands: [...SOLVE_B, ring(0), ring(1), ring(1), ring(3, -1)] },
-  { label: 'C 오답', commands: [...SOLVE_B, ring(0), ring(1), mech({ kind: 'unlock' })] },
-  { label: 'C 열림', commands: [...SOLVE_B, ring(0), ring(1), ring(1), ring(2), ring(3), ring(3), ring(3), mech({ kind: 'unlock' })] },
+  // 2026-11-14: Puzzle C(숫자 고리)는 진행에서 빠짐 → 메달이 풀리면 ROOM 2 완료 (완성 메달 → 문 닫힘)
+  { label: 'B 해결 = ROOM 2 완료', commands: SOLVE_B },
 ];
 
 /** 고른 단계의 엔진을 만든다 (실패한 명령은 errors) */

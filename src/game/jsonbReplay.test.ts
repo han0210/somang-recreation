@@ -56,7 +56,6 @@ const toRoom2: GameCommand[] = [
 const SWAPS = [photo(0), photo(1), photo(1), photo(3), photo(2), photo(3)];
 const SYMBOLS = [0, 1, 2, 3].flatMap((i) => [symbol(i), symbol(i)]);
 const ROOM2B = [mech({ kind: 'takeKey' }), mech({ kind: 'openBox' }), ...[0, 1, 1, 2, 3, 3, 3].map((index) => mech({ kind: 'medallion', index }))];
-const ROOM2C = [...[0, 1, 1, 2, 3, 3, 3].map((index) => mech({ kind: 'ring', index, delta: 1 })), mech({ kind: 'unlock' })];
 
 /** jsonb 저장소 + 실제 서버 명령 처리 */
 function jsonbServer() {
@@ -115,7 +114,7 @@ describe('jsonb 키 재배열 후에도 재생이 같다 (실서버 저장 방�
   });
   it('ROOM 2 전 과정의 이벤트를 jsonb로 저장했다 읽어도 모두 다시 적용된다', () => {
     const e = createGameEngine(ctxRooms);
-    for (const c of [...toRoom2, ...SWAPS, ...SYMBOLS, ...ROOM2B, ...ROOM2C]) expect(e.dispatch(c).ok).toBe(true);
+    for (const c of [...toRoom2, ...SWAPS, ...SYMBOLS, ...ROOM2B]) expect(e.dispatch(c).ok).toBe(true);
     const replayed = replayEvents(e.events.map(jsonbRoundTrip), ctxRooms);
     expect(replayed.events.length).toBe(e.events.length);
     expect(replayed.state.lastSeq).toBe(e.state.lastSeq);
@@ -149,7 +148,7 @@ describe('ROOM 2-A 서버 명령 (jsonb 저장소)', () => {
     for (const c of [symbol(0), symbol(2), symbol(2), symbol(3)]) expect((await s.send(c)).status).toBe(200);
     expect(room2(s).symbols).toEqual(['autumn', 'autumn', 'summer', 'summer']); // 처음 [여름,가을,겨울,봄]: 0번 1칸, 2번 2칸, 3번 1칸
   });
-  it('틀린 배치는 풀리지 않고, 맞는 배치(사진 순서 + 문양)에서만 풀린 뒤 ROOM 2-B로', async () => {
+  it('틀린 배치는 풀리지 않고, 맞는 배치(사진 순서 + 문양)에서만 풀린 뒤 ROOM 2-B로, 메달이 풀리면 ROOM 2 완료', async () => {
     const s = await serverAtRoom2();
     for (const c of SWAPS) expect((await s.send(c)).status).toBe(200);
     expect(room2(s).photosSolved).toBe(false); // 사진만 맞음
@@ -158,9 +157,8 @@ describe('ROOM 2-A 서버 명령 (jsonb 저장소)', () => {
     expect((await s.send(SYMBOLS.at(-1)!)).status).toBe(200);
     expect(room2(s).photosSolved).toBe(true);
     for (const c of ROOM2B) expect((await s.send(c)).status).toBe(200);
-    expect(room2(s).view).toBe('lock'); // 메달 1·2·1·3 → 숫자 고리
-    for (const c of ROOM2C) expect((await s.send(c)).status).toBe(200);
-    expect(room2(s).completed).toBe(true);
+    // 2026-11-14: 메달 1·2·1·3 → ROOM 2 완료 (숫자 고리 자물쇠 Puzzle C 없음)
+    expect(room2(s)).toMatchObject({ view: 'medallions', completed: true });
   });
   it('같은 commandId 재전송은 한 번만 적용 (중복 클릭·재시도)', async () => {
     const s = await serverAtRoom2();
