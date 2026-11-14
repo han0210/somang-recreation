@@ -12,7 +12,6 @@
 import { DEFAULT_CONFIG } from '../game/config';
 import { levelFromExp } from '../game/level';
 import type { PublicParticipant, PublicView } from '../game/publicView';
-import { maskRankName } from './rankName';
 import { placeTrain, SOMANG_EXPRESS_W, SX2 } from '../art/somangExpressV2';
 
 /** 1920 디자인 좌표 → CSS (게임 좌표 = 1920 좌표 ÷ 2) */
@@ -196,11 +195,13 @@ export const TOP5_TEXT_H = 36;
 export interface Top5Row { id: string; rank: number; crown: 0 | 1 | 2 | null; name: string; level: number }
 /**
  * TOP 5 줄: 공개 상태 ranking(기존 순위 계산·공동 순위, 순위 대상 참가자만 — 운영자는 참가자가 아니라 들어 있지 않음) 앞 5명.
- * 왕관 1·2·3위 (공동 순위는 같은 왕관), 이름은 Room 1과 같은 가림, 레벨은 기존 계산(100 EXP당 1). 5명 미만이면 빈 줄(null)로 자리 유지.
+ * 왕관 1·2·3위 (공동 순위는 같은 왕관), 레벨은 기존 계산(100 EXP당 1). 5명 미만이면 빈 줄(null)로 자리 유지.
+ * 이름은 가리지 않고 전체를 보인다 (2026-11-14 사용자 결정 — Room 1의 가림은 사진 속 가면 정답과 겹치지 않게 하려는 것이라 Stage 2에는 필요 없음).
+ * 긴 이름은 top5NameFontPx로 글자를 줄여 이름 칸 안에 넣는다.
  */
 export function top5Rows(ranking: ReadonlyArray<Pick<PublicParticipant, 'id' | 'name' | 'points' | 'rank'>>): (Top5Row | null)[] {
   const rows: (Top5Row | null)[] = ranking.slice(0, 5).map((p) => ({
-    id: p.id, rank: p.rank!, crown: p.rank! <= 3 ? ((p.rank! - 1) as 0 | 1 | 2) : null, name: maskRankName(p.name), level: levelFromExp(p.points, DEFAULT_CONFIG.expPerLevel),
+    id: p.id, rank: p.rank!, crown: p.rank! <= 3 ? ((p.rank! - 1) as 0 | 1 | 2) : null, name: p.name.trim(), level: levelFromExp(p.points, DEFAULT_CONFIG.expPerLevel),
   }));
   while (rows.length < 5) rows.push(null);
   return rows;

@@ -300,7 +300,7 @@ function Stage2Seats({ view, gains }: { view: PublicView; gains: ScoreGain[] }) 
 
 /**
  * 가운데 TOP 5 (Room 1 순위판·왕관 그림 재사용): 제목 · 열 이름(순위·이름·레벨) · 다섯 줄.
- * 공개 순위(공동 순위) 앞 5명, 이름 가림, 레벨은 기존 계산. 5명 미만이면 나머지 줄은 빈 칸으로 둔다 (top5Rows).
+ * 공개 순위(공동 순위) 앞 5명, 이름 전체(2026-11-14, 가리지 않음), 레벨은 기존 계산. 5명 미만이면 나머지 줄은 빈 칸으로 둔다 (top5Rows).
  */
 function Top5Board({ ranking }: { ranking: PublicView['ranking'] }) {
   const T = L.top5;

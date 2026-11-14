@@ -111,13 +111,13 @@ describe('승인 시안 배치 (approved-concept-v1 layout.json, 1920 × 1080)',
   });
 });
 
-describe('TOP 5 줄 (공개 순위 그대로: 공동 순위·이름 가림·레벨, 5명 미만이면 빈 줄 유지)', () => {
+describe('TOP 5 줄 (공개 순위 그대로: 공동 순위·실명 전체·레벨, 5명 미만이면 빈 줄 유지)', () => {
   const p = (id: string, name: string, points: number, rank: number) => ({ id, name, points, rank }) as never;
-  it('앞 5명만, 같은 순위는 같은 왕관, 4위부터 왕관 없음, 이름은 가림, 레벨은 기존 계산', () => {
+  it('앞 5명만, 같은 순위는 같은 왕관, 4위부터 왕관 없음, 이름은 가리지 않고 전체, 레벨은 기존 계산 (2026-11-14)', () => {
     const rows = top5Rows([p('a', '김하늘', 800, 1), p('b', '이바다', 700, 2), p('c', '남궁민수', 700, 2), p('d', '박구름', 600, 4), p('e', '한들판', 500, 5), p('f', '정노을', 400, 6)]);
     expect(rows).toHaveLength(5);
     expect(rows.map((r) => r && [r.rank, r.crown, r.name, r.level])).toEqual([
-      [1, 0, '김○늘', 9], [2, 1, '이○다', 8], [2, 1, '남○○수', 8], [4, null, '박○름', 7], [5, null, '한○판', 6],
+      [1, 0, '김하늘', 9], [2, 1, '이바다', 8], [2, 1, '남궁민수', 8], [4, null, '박구름', 7], [5, null, '한들판', 6],
     ]);
   });
   it('5명 미만이면 남은 줄은 비워 둔다 (자리 유지)', () => {
@@ -131,9 +131,14 @@ describe('TOP 5 줄 (공개 순위 그대로: 공동 순위·이름 가림·레�
     expect(textWidthEm('제임스앤더슨') * size).toBeLessThanOrEqual(80);
     expect(seatNameFontPx('아주아주아주긴이름입니다요')).toBe(10);
   });
-  it('긴 가린 이름은 글자를 줄인다', () => {
-    expect(top5NameFontPx('김○늘')).toBe(22);
-    expect(top5NameFontPx('제임스○○○○슨')).toBeLessThan(22);
+  it('세 글자 이름은 22px 그대로, 긴 이름은 이름 칸 안에 들어가게 줄인다', () => {
+    expect(top5NameFontPx('김하늘')).toBe(22);
+    const size = top5NameFontPx('제임스앤더슨');
+    expect(size).toBeLessThan(22);
+    expect(textWidthEm('제임스앤더슨') * size).toBeLessThanOrEqual(L.top5.columns.name[1] - 6);
+  });
+  it('앞뒤 공백만 정리하고 이름 글자는 그대로', () => {
+    expect(top5Rows([p('a', ' 박예은 ', 100, 1)])[0]!.name).toBe('박예은');
   });
 });
 
