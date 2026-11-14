@@ -295,9 +295,30 @@ describe('동기화·재접속·중복·권한', () => {
     expect(events.length).toBe(before);
     expect((await send(photo(0), true)).status).toBe(200);
     expect(events.at(-1)).toMatchObject({ type: 'ESCAPE_MECH', action: { kind: 'photo', slot: 0 } });
+    const grant = { type: 'GRANT_EXP', participantId: 'p2', roomAward: { roomId: ROOM.id, puzzleId: IDS.photos, difficulty: 'normal' } } as const;
+    expect((await send(grant, false)).status).toBe(403);
+    expect((await send(grant, true)).status).toBe(200);
+    expect((await send(grant, true)).status).toBe(422);
   });
-  it('Stage 3에서는 개인 EXP를 지급하지 않는다', () => {
-    expect(engineAt(SOLVE_A).dispatch({ type: 'GRANT_EXP', participantId: 'p1' }).ok).toBe(false);
+  it('ROOM 2 수동 점수는 퍼즐 진행과 독립적이며 퍼즐별로 지급·취소·복원한다', () => {
+    const e = engineAt(SOLVE_A);
+    const before = e.state.escape;
+    const grant = { type: 'GRANT_EXP', participantId: 'p2', roomAward: { roomId: ROOM.id, puzzleId: IDS.photos, difficulty: 'normal' }, commandId: 'room2-award' } as const;
+    expect(e.dispatch({ type: 'GRANT_EXP', participantId: 'p2' }).ok).toBe(false);
+    expect(e.dispatch({ ...grant, participantId: 'observer' }).ok).toBe(false);
+    expect(e.dispatch({ ...grant, roomAward: { ...grant.roomAward, puzzleId: IDS.lock } }).ok).toBe(false);
+    const first = e.dispatch(grant);
+    if (!first.ok) throw new Error(first.error);
+    expect(e.dispatch(grant)).toMatchObject({ ok: true, duplicate: true });
+    expect(e.dispatch({ ...grant, commandId: 'room2-duplicate' }).ok).toBe(false);
+    expect(e.dispatch({ ...grant, commandId: 'room2-other', roomAward: { ...grant.roomAward, puzzleId: IDS.medallions } }).ok).toBe(true);
+    expect(e.state.escape).toEqual(before);
+    const beforeUndo = toPublicView(e.state, ctxRooms);
+    expect(beforeUndo.ranking[0]).toMatchObject({ id: 'p2', points: 2 * ctxRooms.config.expByDifficulty.normal });
+    const undo = { type: 'REVOKE_GRANT', grantId: first.event.seq } as const;
+    expect(e.dispatch(undo).ok).toBe(true);
+    expect(e.dispatch(undo).ok).toBe(false);
+    expect(replayEvents(e.events, ctxRooms).state).toEqual(e.state);
   });
   it('순수 함수: 같은 상태·같은 조작이면 같은 결과', () => {
     const a = reduceSeasons(ROOM, initialSeasonsState(ROOM), { kind: 'symbol', slot: 0 });

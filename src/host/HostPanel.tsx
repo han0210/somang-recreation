@@ -6,9 +6,9 @@
  */
 import { stageHeading, stageLabel } from '../game/stageNames';
 import { GAME_TITLE } from '../shared/branding';
-import { useState, useSyncExternalStore } from 'react';
-import { currentQuestion, isAnswerRevealed, isIneligible, nextStageId, validateCommand } from '../game/engine';
-import type { GameCommand, GameContext } from '../game/types';
+import { useRef, useState, useSyncExternalStore } from 'react';
+import { currentQuestion, isAnswerRevealed, isIneligible, nextStageId, roomAwardOptions, validateCommand } from '../game/engine';
+import type { Difficulty, GameCommand, GameContext, GameState } from '../game/types';
 import type { OperatorStore } from './operatorStore';
 import { PixelAvatar } from '../shared/PixelAvatar';
 import { CrosswordPanel } from './CrosswordPanel';
@@ -65,6 +65,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
   // Stage 3 ROOM 3 · 엔딩 광장
   const finalView = view.phase === 'playing' && !transit ? view.escape?.finalRoom ?? null : null;
   const finalRoom = finalView ? ctx.escape?.finalRooms?.find((r) => r.id === finalView.id) ?? null : null;
+  const roomAwards = roomAwardOptions(state, ctx);
   const plaza = view.phase === 'playing' && !transit && !!view.escape?.plaza;
   const [respondent, setRespondent] = useState<string | null>(null);
   const [confirmManualDepart, setConfirmManualDepart] = useState(false);
@@ -119,6 +120,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
       else if (transit) return; // 단계 사이 로비: 점수 지급 없음, 입구 입장은 참가자 휴대폰으로만
       else if (crossword) setRespondent(respondent === id ? null : id);
       else if (library) void awardInLibrary(id);
+      else if (roomAwards) return;
       else send({ type: 'GRANT_EXP', participantId: id }, `${nameOf(id)} +${q?.points ?? 0}점`);
     }
   };
@@ -220,6 +222,7 @@ export function HostPanel({ store, ctx, compact }: Props) {
       {finalRoom && finalView && <FinalRoomPanel room={finalRoom} view={finalView} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
       {plaza && <EndingPanel view={view} send={async (cmd, ok) => { await send(cmd, ok); }} />}
       {seasonsRoom && seasonsView && <SeasonsRoomPanel room={seasonsRoom} view={seasonsView} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} jump={stage3Jump} />}
+      {roomAwards && <RoomScoreControls key={roomAwards.roomId} scope={roomAwards} state={state} ctx={ctx} send={send} />}
       {photoRoom && <PhotoRoomPanel room={photoRoom} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} jump={stage3Jump} />}
       {library && <LibraryPanel view={view} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} handoffActive={!!handoff} />}
 
@@ -243,8 +246,8 @@ export function HostPanel({ store, ctx, compact }: Props) {
             key={p.id}
             className={`pcard ${p.boarded ? 'boarded' : ''} ${status === 'lobby' ? 'in-lobby' : ''} ${p.correctThisQuestion ? 'correct' : ''} ${crossword && respondent === p.id ? 'respondent' : ''} ${crossword && question && isIneligible(question, p.id) ? 'ineligible' : ''}`}
             onClick={() => onParticipantClick(p.id, p.boarded)}
-            disabled={view.phase === 'finished'}
-            title={crossword ? (question && isIneligible(question, p.id) ? '이 낱말의 연관 회원 (득점 불가, 구두 힌트 가능)' : '클릭하면 정답자로 선택') : view.phase === 'playing' ? '클릭하면 점수 지급' : '클릭하면 입장 처리/입장 취소'}
+            disabled={view.phase === 'finished' || (!!roomAwards && p.boarded)}
+            title={crossword ? (question && isIneligible(question, p.id) ? '이 낱말의 연관 회원 (득점 불가, 구두 힌트 가능)' : '클릭하면 정답자로 선택') : roomAwards ? (p.boarded ? undefined : '클릭하면 입장 처리') : view.phase === 'playing' ? '클릭하면 점수 지급' : '클릭하면 입장 처리/입장 취소'}
           >
             <PixelAvatar spec={p.avatar} width="28px" />
             <span className="pcard-name">{p.name}</span>
@@ -271,5 +274,53 @@ export function HostPanel({ store, ctx, compact }: Props) {
         ))}
       </section>
     </div>
+  );
+}
+
+function RoomScoreControls({ scope, state, ctx, send }: {
+  scope: NonNullable<ReturnType<typeof roomAwardOptions>>;
+  state: GameState;
+  ctx: GameContext;
+  send: (cmd: GameCommand, success?: string) => Promise<void>;
+}) {
+  const [participantId, setParticipantId] = useState('');
+  const [puzzleId, setPuzzleId] = useState(scope.puzzles[0]?.id ?? '');
+  const [difficulty, setDifficulty] = useState<Difficulty>('normal');
+  const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const choices = (['normal', 'easy', 'hard'] as const).filter((tier, index, tiers) =>
+    tiers.findIndex((other) => ctx.config.expByDifficulty[other] === ctx.config.expByDifficulty[tier]) === index);
+  const command: GameCommand = { type: 'GRANT_EXP', participantId, roomAward: { roomId: scope.roomId, puzzleId, difficulty } };
+  const check = validateCommand(state, command, ctx);
+  const grant = async () => {
+    if (submitting.current || !check.ok) return;
+    submitting.current = true;
+    setBusy(true);
+    try {
+      const name = ctx.participants.find((p) => p.id === participantId)?.name;
+      await send(command, `${name} +${ctx.config.expByDifficulty[difficulty]}점`);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  };
+  return (
+    <details className="host-log">
+      <summary>점수 지급</summary>
+      <div className="host-controls">
+        <label>퍼즐 <select value={puzzleId} onChange={(e) => setPuzzleId(e.target.value)} disabled={busy}>
+          {scope.puzzles.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+        </select></label>
+        <label>참가자 <select value={participantId} onChange={(e) => setParticipantId(e.target.value)} disabled={busy}>
+          <option value="">선택</option>
+          {ctx.participants.filter((p) => state.boarded[p.id]).map((p) => <option key={p.id} value={p.id}>{p.name} · {state.exp[p.id] ?? 0}점</option>)}
+        </select></label>
+        <label>점수 <select value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)} disabled={busy}>
+          {choices.map((tier) => <option key={tier} value={tier}>{ctx.config.expByDifficulty[tier]}점</option>)}
+        </select></label>
+        <button type="button" onClick={() => void grant()} disabled={busy || !check.ok}>{busy ? '지급 중…' : '지급 확정'}</button>
+        {participantId && !check.ok && <span className="hint">{check.error}</span>}
+      </div>
+    </details>
   );
 }

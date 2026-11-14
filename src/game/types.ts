@@ -10,6 +10,11 @@ export type ParticipantId = string;
 export type QuestionId = string;
 export type StageId = 1 | 2 | 3;
 export type Difficulty = 'easy' | 'normal' | 'hard';
+export interface RoomAward {
+  roomId: string;
+  puzzleId: string;
+  difficulty: Difficulty;
+}
 
 export type HairStyle = 'short' | 'buzz' | 'bob' | 'long' | 'ponytail' | 'curly';
 export type GlassesStyle = 'none' | 'round' | 'square';
@@ -228,7 +233,7 @@ export type GameCommandBody =
   | { type: 'BEGIN_STAGE' } // 미션 브리핑 후 '게임 시작'
   | { type: 'SOLVE_CLUE'; questionId: QuestionId; participantId: ParticipantId | null } // 십자말: 정답 처리(+점수) 또는 점수 없이 공개
   | { type: 'COMPLETE_CROSSWORD' } // 십자말: 모든 낱말이 풀린 뒤 운영자가 완료 (숲길 개방 → 단계 사이 로비)
-  | { type: 'GRANT_EXP'; participantId: ParticipantId }
+  | { type: 'GRANT_EXP'; participantId: ParticipantId; roomAward?: RoomAward }
   | { type: 'REVOKE_GRANT'; grantId: number }
   | { type: 'ADJUST_EXP'; participantId: ParticipantId; delta: number }
   | { type: 'NEXT_QUESTION' } // 같은 스테이지 안에서만 이동 (select 스테이지는 보드로 복귀)
@@ -264,7 +269,7 @@ export interface StageEntry {
 
 /** 검증 시점에 계산해 이벤트에 고정하는 값이 있는 명령 */
 type DerivedEventBody =
-  | { type: 'GRANT_EXP'; participantId: ParticipantId; questionId: QuestionId; amount: number }
+  | { type: 'GRANT_EXP'; participantId: ParticipantId; questionId: QuestionId; amount: number; roomAward?: RoomAward }
   | { type: 'START_GAME'; stageId: StageId; toQuestionId: QuestionId | null; escape?: true; briefing?: true }
   | { type: 'START_STAGE'; stageId: StageId; toQuestionId: QuestionId | null; escape?: true; briefing?: true } // escape: Stage 3 상태 생성
   /**

@@ -14,7 +14,7 @@
  * - select 스테이지(크로스워드): SELECT_QUESTION으로 문제를 고르고, NEXT_QUESTION은 보드로 복귀
  * - 스테이지 사이 이동 (2026-11-14): 스테이지를 완료하면(Stage 1 COMPLETE_CROSSWORD, Stage 2 마지막 「다음」) 그 완료 기록 하나로
  *   바로 다음 스테이지에 들어간다 (단계 사이 로비 없음). START_STAGE는 운영자 복구용 수동 시작만 (D1: 열차 출발은 스테이지 사이에서만)
- * - escape 스테이지(Stage 3): ESCAPE_* 명령은 escape.ts가 검증·적용하고, 개인 EXP 지급은 거부한다
+ * - escape 스테이지(Stage 3): ESCAPE_* 명령은 escape.ts가 검증·적용하고, ROOM 2·3 수동 지급은 GRANT_EXP를 사용한다
  * - crossword 스테이지(Stage 1 십자말): 브리핑 → BEGIN_STAGE(게임 시작) → SELECT_QUESTION으로 낱말 선택 →
  *   SOLVE_CLUE(정답 처리 +점수 또는 점수 없이 공개). 마지막 낱말도 보통 정답 처리라 화면에 정답 연출이 나온다.
  *   모든 낱말이 풀린 뒤 운영자가 COMPLETE_CROSSWORD(「Stage 1 완료」)를 누르면 완료가 기록되고 모두 바로 Stage 2 브리핑으로
@@ -24,6 +24,8 @@ import { applyEscapeEvent, createEscapeState, escapeAnswerReward, validateEscape
 import type { EscapeCommand } from './escapeTypes';
 import { maxNameHints } from './mask';
 import { isLibraryStage } from './stage2';
+import { seasonsPuzzleIds } from './seasonsRoom';
+import { finalPuzzleIds } from './finalRoom';
 import { isValidTimerDuration, timerView } from './timer';
 import type {
   CommandResult, GameCommand, GameCommandBody, GameContext, GameEvent, GameEventBody, GameState,
@@ -59,6 +61,22 @@ export function isBoardMode(mode: StageMode): boolean {
 /** 정답 1건의 지급 점수(EXP): 문제에 고정 점수가 있으면 그 값, 없으면 난이도별 값 */
 export function awardFor(ctx: GameContext, question: Question): number {
   return question.points ?? ctx.config.expByDifficulty[question.difficulty];
+}
+
+/** 운영자 수동 지급 대상: 현재 조사·해결 단계의 ROOM 2·3 퍼즐. */
+export function roomAwardOptions(state: GameState, ctx: GameContext) {
+  if (state.phase !== 'playing' || state.stageId === null || stageModeOf(ctx, state.stageId) !== 'escape' || !state.escape || !ctx.escape) return null;
+  const script = ctx.escape;
+  const step = script.steps[state.escape.stepIndex];
+  if (!step || (step.kind !== 'investigation' && step.kind !== 'resolution')) return null;
+  const seasons = script.seasonsRooms?.find((r) => r.chapterId === step.chapterId);
+  const final = seasons ? undefined : script.finalRooms?.find((r) => r.chapterId === step.chapterId);
+  const room = seasons ?? final;
+  if (!room) return null;
+  const seasonIds = seasons && seasonsPuzzleIds(seasons);
+  const ids = seasonIds ? [seasonIds.photos, seasonIds.medallions]
+    : final?.circuits.map((c) => finalPuzzleIds(room).circuit(c.id)) ?? [];
+  return { roomId: room.id, puzzles: script.puzzles.filter((p) => p.chapterId === step.chapterId && ids.includes(p.id)).map(({ id, title }) => ({ id, title })) };
 }
 
 /** 이 문제에서 점수를 받을 수 없는 참가자인가 (연관 회원 본인) */
@@ -247,6 +265,18 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
       return { ok: true, body: { type: cmd.type, questionId: cmd.questionId } };
     }
     case 'GRANT_EXP': {
+      if (cmd.roomAward !== undefined) {
+        const scope = roomAwardOptions(state, ctx);
+        const request = cmd.roomAward;
+        if (!scope || !request || request.roomId !== scope.roomId || !scope.puzzles.some((p) => p.id === request.puzzleId)) return fail('현재 ROOM 2·3의 퍼즐을 선택해 주세요.');
+        const { roomId, puzzleId, difficulty } = request;
+        if (difficulty !== 'easy' && difficulty !== 'normal' && difficulty !== 'hard') return fail('지급할 점수를 선택해 주세요.');
+        const amount = ctx.config.expByDifficulty[difficulty];
+        if (!Number.isSafeInteger(amount) || amount <= 0) return fail('지급할 수 없는 점수입니다.');
+        if (!exists(cmd.participantId) || !state.boarded[cmd.participantId]) return fail('탑승한 참가자를 선택해 주세요.');
+        if (state.grants.some((g) => !g.revoked && g.amount > 0 && g.questionId === puzzleId && g.participantId === cmd.participantId)) return fail('이 퍼즐에서 이미 점수를 받은 참가자입니다.');
+        return { ok: true, body: { type: cmd.type, participantId: cmd.participantId, questionId: puzzleId, amount, roomAward: { roomId, puzzleId, difficulty } } };
+      }
       if (inEscape) return fail('Stage 3는 협동 스테이지라 개인 점수를 지급하지 않습니다.');
       if (!playing || !question) return fail('진행 중인 문제가 없습니다.');
       if (inBriefing) return fail(briefingError);
@@ -545,7 +575,7 @@ function bodyOf(event: GameEvent): GameEventBody {
 /** 이벤트를 원래 명령으로 되돌림 (재생 시 재검증용). 검증 때 계산해 붙인 값은 뺀다. */
 function toCommand(event: GameEvent): GameCommand {
   switch (event.type) {
-    case 'GRANT_EXP': return { type: 'GRANT_EXP', participantId: event.participantId };
+    case 'GRANT_EXP': return { type: 'GRANT_EXP', participantId: event.participantId, ...(event.roomAward ? { roomAward: event.roomAward } : {}) };
     case 'START_GAME': return { type: 'START_GAME' };
     case 'START_STAGE': return { type: 'START_STAGE', stageId: event.stageId };
     case 'NEXT_QUESTION': return { type: 'NEXT_QUESTION' };

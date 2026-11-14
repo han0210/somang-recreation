@@ -55,6 +55,21 @@ function engineAt(extra: GameCommand[] = []) {
 const pubView = (e: ReturnType<typeof createGameEngine>) => toPublicView(e.state, ctxAllRooms);
 const pub = (e: ReturnType<typeof createGameEngine>) => pubView(e).escape!.finalRoom!;
 const points = (e: ReturnType<typeof createGameEngine>) => Object.fromEntries(pubView(e).participants.map((p) => [p.id, p.points]));
+
+it('ROOM 3 수동 점수는 회로 상태를 바꾸지 않고 기존 두 사람 힌트 차감과 따로 기록된다', () => {
+  const e = engineAt();
+  const before = e.state.escape;
+  const grant = { type: 'GRANT_EXP', participantId: 'p3', roomAward: { roomId: ROOM.id, puzzleId: IDS.circuit('a'), difficulty: 'hard' }, commandId: 'room3-award' } as const;
+  expect(e.dispatch(grant).ok).toBe(true);
+  expect(e.state.escape).toEqual(before);
+  expect(e.dispatch(grant)).toMatchObject({ ok: true, duplicate: true });
+  expect(e.dispatch(hint('a', 1, ['p1'])).ok).toBe(false);
+  const previous = points(e);
+  expect(e.dispatch(hint('a', 1, ['p1', 'p3'])).ok).toBe(true);
+  expect(points(e)).toMatchObject({ p1: previous.p1! - pub(e).hintCost, p3: previous.p3! - pub(e).hintCost });
+  expect(e.events.slice(-2).map((ev) => ev.type)).toEqual(['GRANT_EXP', 'ESCAPE_DUO_HINT']);
+  expect(replayEvents(e.events, ctxAllRooms).state).toEqual(e.state);
+});
 /** 공개 상태에 정답(1213·1121)·10진수 값이 없다 */
 const noSecrets = (e: ReturnType<typeof createGameEngine>) => {
   const j = JSON.stringify(pubView(e));
