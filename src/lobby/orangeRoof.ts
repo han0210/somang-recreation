@@ -8,6 +8,7 @@
  * - 단계 사이 로비·엔딩 광장은 이 값을 쓰지 않는다 (기존 그림·기존 좌표 그대로).
  * - UI 틀 위치는 시안에 틀 PNG를 맞춰 잰 값 (왼쪽 위 = PNG 왼쪽 위, 틀 본체는 PNG 안 (4, 4)부터).
  */
+import { approvedStageTitle, stageLabel } from '../game/stageNames';
 import { type DoorId, patchBox, placeTrain, SOMANG_EXPRESS_SCALE, SOMANG_EXPRESS_W, stairsBox, SX2, type TrainPlacement } from '../art/somangExpressV2';
 
 export const OR_BASE = '/assets/lobby/orange-roof-approved-v1/';
@@ -99,8 +100,15 @@ export const FRAME_PAD = 4;
 export const qr2Box = (k: Qr2Frame): Box => b(QR2_VISIBLE[k][0] - FRAME_PAD, QR2_VISIBLE[k][1] - FRAME_PAD, QR2_SIZES[k][0], QR2_SIZES[k][1]);
 /** QR ON 배경 어둡게 (시안 실측: 같은 자리 밝기 약 36% 낮음) */
 export const QR_DIM_ALPHA = 0.36;
-/** QR ON 여정 안내 (2026-11-13 승인 문구) */
-export const JOURNEY_ROUTE = ['소망역', '기도의 숲', '기억의 도서관', '사라진 종착역'] as const;
+/**
+ * QR ON 여정 안내 「함께 떠나는 여정」 노선 (2026-11-14 사용자 결정).
+ * 시안의 예전 이야기 이름(기도의 숲·기억의 도서관·사라진 종착역) 대신 승인 스테이지 이름 표(game/stageNames, 2026-11-10)를 그대로 쓴다.
+ * 출발역 「소망역」 → 정류장마다 번호(STAGE 1 · STAGE 2 · FINAL STAGE) + 이름(CROSSWORD · SPEED QUIZ · ESCAPE ROOM) 2줄.
+ */
+export const JOURNEY_ROUTE = {
+  origin: '소망역',
+  stops: ([1, 2, 3] as const).map((id) => ({ label: stageLabel(id), title: approvedStageTitle(id) })),
+} as const;
 
 /**
  * 운영자 QR 보이기/숨기기(기존 공유 신호) → 화면 구성. 한 번에 바뀌는 묶음:

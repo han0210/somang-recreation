@@ -42,9 +42,17 @@ function Line({ c, size, w = 900, className, children }: { c: { x: number; y: nu
   );
 }
 
-/** 여정 정류장·화살표 가운데 x (시안 실측, 1920 기준) */
-const ROUTE_X = [583, 777, 1019, 1286];
-const ARROW_X = [671, 884, 1152];
+/**
+ * 여정 노선 자리 (1920 기준, 2026-11-14 승인 스테이지 이름 2줄).
+ * 출발역 + 정류장 3개를 250 간격으로, 화살표는 그 사이 가운데. 노선 전체가 여정 틀(보이는 틀 470–1463) 가운데에 오도록 맞췄다.
+ * 정류장은 위 줄 번호(ROUTE_LABEL_Y) · 아래 줄 이름(ROUTE_TITLE_Y), 출발역·화살표는 두 줄 사이 높이(ROUTE_MID_Y).
+ */
+const ORIGIN_X = 582;
+const STOP_X = [812, 1062, 1312];
+const ARROW_X = [697, 937, 1187];
+const ROUTE_LABEL_Y = 985;
+const ROUTE_TITLE_Y = 1017;
+const ROUTE_MID_Y = 1001;
 
 export function OrangeRoofHud({ view, qrVisible }: { view: PublicView; qrVisible: boolean }) {
   const mode = lobbyQrMode(qrVisible);
@@ -76,8 +84,14 @@ export function OrangeRoofHud({ view, qrVisible }: { view: PublicView; qrVisible
         {(a) => (
           <>
             <Line c={a(960, 951)} size={22} w={400} className="or2-ink">함께 떠나는 여정</Line>
-            {JOURNEY_ROUTE.map((name, i) => <Line key={name} c={a(ROUTE_X[i]!, 995)} size={28} w={240} className="or2-ink">{name}</Line>)}
-            {ARROW_X.map((x) => <Line key={x} c={a(x, 995)} size={28} w={60} className="or2-arrow"><span aria-hidden>→</span></Line>)}
+            <Line c={a(ORIGIN_X, ROUTE_MID_Y)} size={28} w={200} className="or2-ink">{JOURNEY_ROUTE.origin}</Line>
+            {JOURNEY_ROUTE.stops.map((stop, i) => (
+              <div key={stop.label} role="group" aria-label={`${stop.label} ${stop.title}`}>
+                <Line c={a(STOP_X[i]!, ROUTE_LABEL_Y)} size={24} w={230} className="or2-ink"><span lang="en">{stop.label}</span></Line>
+                <Line c={a(STOP_X[i]!, ROUTE_TITLE_Y)} size={20} w={230} className="or2-ink"><span lang="en">{stop.title}</span></Line>
+              </div>
+            ))}
+            {ARROW_X.map((x) => <Line key={x} c={a(x, ROUTE_MID_Y)} size={28} w={60} className="or2-arrow"><span aria-hidden>→</span></Line>)}
           </>
         )}
       </Frame>

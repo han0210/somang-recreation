@@ -61,7 +61,16 @@ describe('주황색 지붕 소망역 배치 (1920 × 1080, ASSET_QA_REPORT)', ()
     expect(qr2Box('title').y).toBeLessThan(100);
     expect(1080 - (qr2Box('journey').y + qr2Box('journey').h)).toBeGreaterThanOrEqual(30);
     expect(qr2Box('info').y + qr2Box('info').h).toBeLessThanOrEqual(qr2Box('journey').y);
-    expect(JOURNEY_ROUTE).toEqual(['소망역', '기도의 숲', '기억의 도서관', '사라진 종착역']);
+    // 여정 노선 (2026-11-14): 승인 스테이지 이름 표(stageNames)를 따른다 — 정류장마다 번호 + 이름 2줄
+    expect(JOURNEY_ROUTE.origin).toBe('소망역');
+    expect(JOURNEY_ROUTE.stops).toEqual([
+      { label: 'STAGE 1', title: 'CROSSWORD' },
+      { label: 'STAGE 2', title: 'SPEED QUIZ' },
+      { label: 'FINAL STAGE', title: 'ESCAPE ROOM' },
+    ]);
+    // 예전 이야기 이름은 노선에 나오지 않는다
+    const shown = JSON.stringify(JOURNEY_ROUTE);
+    for (const old of ['기도의 숲', '기억의 도서관', '사라진 종착역']) expect(shown).not.toContain(old);
     expect(QR_DIM_ALPHA).toBeGreaterThan(0); expect(QR_DIM_ALPHA).toBeLessThan(0.6);
   });
   it('역명판 글자는 빈 판 안 (255–463 × 566–629)', () => {
