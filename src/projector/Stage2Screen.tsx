@@ -271,7 +271,7 @@ function Stage2Seats({ view, gains }: { view: PublicView; gains: ScoreGain[] }) 
       <div key={p.id} className={`s2-seat ${side} ${gain ? 'scored' : ''}`} data-participant={p.id}>
         <div className="s2-seat-plate" style={{ ...box(s.plate), backgroundImage: `url(${A.seatNameplate})` }}>
           <span className="s2-seat-name" style={{ fontSize: px(seatNameFontPx(p.name)) }}>{p.name}</span>
-          <span className="s2-seat-score">{p.points} EXP</span>
+          <span className="s2-seat-score">{p.points}점</span>
         </div>
         {gain && (
           <>

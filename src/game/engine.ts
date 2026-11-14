@@ -247,7 +247,7 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
       return { ok: true, body: { type: cmd.type, questionId: cmd.questionId } };
     }
     case 'GRANT_EXP': {
-      if (inEscape) return fail('Stage 3는 협동 스테이지라 개인 EXP를 지급하지 않습니다.');
+      if (inEscape) return fail('Stage 3는 협동 스테이지라 개인 점수를 지급하지 않습니다.');
       if (!playing || !question) return fail('진행 중인 문제가 없습니다.');
       if (inBriefing) return fail(briefingError);
       if (!state.boarded[cmd.participantId]) return fail('탑승하지 않은 참가자입니다.');
@@ -260,7 +260,7 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
       const duplicated = state.grants.some(
         (g) => !g.revoked && g.questionId === question.id && g.participantId === cmd.participantId,
       );
-      if (duplicated) return fail('이 문제에서 이미 EXP를 받은 참가자입니다.');
+      if (duplicated) return fail('이 문제에서 이미 점수를 받은 참가자입니다.');
       const amount = awardFor(ctx, question);
       return { ok: true, body: { type: cmd.type, participantId: cmd.participantId, questionId: question.id, amount } };
     }
@@ -268,13 +268,13 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
       const grant = state.grants.find((g) => g.id === cmd.grantId);
       if (!grant) return fail('지급 기록을 찾을 수 없습니다.');
       if (grant.revoked) return fail('이미 취소된 지급입니다.');
-      if ((state.exp[grant.participantId] ?? 0) - grant.amount < 0) return fail('취소하면 EXP가 0 미만이 됩니다.');
+      if ((state.exp[grant.participantId] ?? 0) - grant.amount < 0) return fail('취소하면 점수가 0 미만이 됩니다.');
       return { ok: true, body: { type: cmd.type, grantId: cmd.grantId } };
     }
     case 'ADJUST_EXP':
       if (!exists(cmd.participantId)) return fail('등록되지 않은 참가자입니다.');
       if (!Number.isInteger(cmd.delta) || cmd.delta === 0) return fail('보정값은 0이 아닌 정수여야 합니다.');
-      if ((state.exp[cmd.participantId] ?? 0) + cmd.delta < 0) return fail('EXP는 0 미만이 될 수 없습니다.');
+      if ((state.exp[cmd.participantId] ?? 0) + cmd.delta < 0) return fail('점수는 0 미만이 될 수 없습니다.');
       return { ok: true, body: { type: cmd.type, participantId: cmd.participantId, delta: cmd.delta } };
     case 'NEXT_QUESTION': {
       if (!playing || state.stageId === null) return fail('진행 중인 게임이 아닙니다.');
@@ -338,7 +338,7 @@ export function validateCommand(state: GameState, cmd: GameCommand, ctx: GameCon
         const who = r.body.participantId;
         if (!exists(who)) return fail('등록되지 않은 참가자입니다.');
         if (!state.boarded[who]) return fail('입장하지 않은 참가자입니다.');
-        if ((state.exp[who] ?? 0) < r.body.cost) return fail(`EXP가 부족합니다 (필요 ${r.body.cost}, 현재 ${state.exp[who] ?? 0}). EXP는 0 미만이 될 수 없습니다.`);
+        if ((state.exp[who] ?? 0) < r.body.cost) return fail(`점수가 부족합니다 (필요 ${r.body.cost}, 현재 ${state.exp[who] ?? 0}). 점수는 0 미만이 될 수 없습니다.`);
         return r;
       }
       // ROOM 3 추가 힌트 (2026-11-12): 기부자 두 명 모두 등록·입장·잔여 점수 확인 → 둘 다 되면만 기록 (한 명이라도 안 되면 아무도 차감되지 않음)

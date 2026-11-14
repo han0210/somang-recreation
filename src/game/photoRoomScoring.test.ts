@@ -173,11 +173,13 @@ describe('비밀번호 팝업 (공개 화면)', () => {
     expect(out).toContain('pr-pw-popup');
     for (const d of TEST_ROOM.masks.map((m) => m.digit)) expect(out).toContain(`pr-card-digit">${d}<`);
   });
-  it('순위판은 이름을 가려서 보여 준다', () => {
-    const e = engineAt();
-    const name = ctxPhotoRoom.participants.find((p) => p.id === 'p1')!.name;
+  it('순위판은 이름을 가리지 않고 전체를 보여 준다 (2026-11-14 사용자 결정, Stage 2와 같음)', () => {
+    const e = engineAt(allMasks);
     const out = html(e);
-    if (Array.from(name).length >= 3) expect(out).not.toContain(`pr-rank-name">${name}<`);
+    expect(out).not.toMatch(/pr-rank-name">[^<]*○/);
+    const top = toPublicView(e.state, ctxPhotoRoom).ranking[0];
+    expect(top).toBeDefined();
+    expect(out).toContain(`pr-rank-name">${top!.name}<`);
   });
 });
 

@@ -161,7 +161,7 @@ function MaskCards({ room, wrongMask }: { room: PublicPhotoRoom; wrongMask: numb
   );
 }
 
-/** 현재 순위 TOP 5: 공개 상태 ranking(기존 순위 계산·공동 순위) 앞 5명. 레벨 = 100 EXP당 1 (기존 계산). 왕관은 1·2·3위 (공동이면 같은 왕관) */
+/** 현재 순위 TOP 5: 공개 상태 ranking(기존 순위 계산·공동 순위) 앞 5명. 이름은 전체 (2026-11-14 사용자 결정, Stage 2와 같음). 레벨 = 100점당 1 (기존 계산). 왕관은 1·2·3위 (공동이면 같은 왕관) */
 function RankingPanel({ ranking }: { ranking: PublicView['ranking'] }) {
   const top = ranking.slice(0, 5);
   const panel = R1C.rankingPanel;
@@ -173,7 +173,7 @@ function RankingPanel({ ranking }: { ranking: PublicView['ranking'] }) {
         <div key={p.id} className={`pr-rank-row${p.rank! <= 3 ? ` medal-${p.rank}` : ''}`} style={{ top: pct((R1C_RANK_ROWS[i]! - panel[1]) / panel[3]) }}>
           <span className="pr-rank-crown">{p.rank! <= 3 && <img src={A.crowns[p.rank! - 1]} alt="" draggable={false} />}</span>
           <b className="pr-rank-no">{p.rank}위</b>
-          <span className="pr-rank-name">{maskRankName(p.name)}</span>
+          <span className="pr-rank-name">{p.name}</span>
           <span className="pr-rank-lv">LV. {levelFromExp(p.points, DEFAULT_CONFIG.expPerLevel)}</span>
         </div>
       ))}

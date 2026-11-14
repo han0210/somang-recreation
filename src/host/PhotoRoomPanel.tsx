@@ -59,7 +59,7 @@ export function PhotoRoomPanel({ room, state, ctx, send, jump }: Props) {
   const SolverSelect = ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
     <select value={value} onChange={(e) => onChange(e.target.value)} disabled={busy}>
       <option value={NOBODY}>정답자 없음 (점수 없음)</option>
-      {players.map((p) => <option key={p.id} value={p.id}>{p.name} ({expOf(p.id)} EXP)</option>)}
+      {players.map((p) => <option key={p.id} value={p.id}>{p.name} ({expOf(p.id)}점)</option>)}
     </select>
   );
 
@@ -70,7 +70,7 @@ export function PhotoRoomPanel({ room, state, ctx, send, jump }: Props) {
         {doorOpen ? ' · 문 열림 (Room 1 완료)' : unlocked ? ' · 비밀번호 입력 가능' : ''}
       </div>
       <div className="hint pr-op-scoring">
-        점수(임시값, 설정에서 변경): 가면 정답 <b>+{scoring.maskCorrect}</b> · 힌트 요청 <b>−{scoring.hint}</b> · 비밀번호 <b>+{scoring.password}</b> EXP. 잘못 준 점수는 아래 지급 기록에서 취소하세요.
+        점수(임시값, 설정에서 변경): 가면 정답 <b>+{scoring.maskCorrect}</b> · 힌트 요청 <b>−{scoring.hint}</b> · 비밀번호 <b>+{scoring.password}</b>점. 잘못 준 점수는 아래 지급 기록에서 취소하세요.
       </div>
 
       {(report.pending.length > 0 || report.errors.length > 0) && (
@@ -126,7 +126,7 @@ export function PhotoRoomPanel({ room, state, ctx, send, jump }: Props) {
       </table>
 
       <div className="pr-op-hints">
-        <b>힌트 공개 ({revealedCount} / {room.clues.length})</b> <span className="hint">번호 순서와 상관없이 공개할 수 있습니다. 요청한 참가자에게서 −{scoring.hint} EXP.</span>
+        <b>힌트 공개 ({revealedCount} / {room.clues.length})</b> <span className="hint">번호 순서와 상관없이 공개할 수 있습니다. 요청한 참가자에게서 −{scoring.hint}점.</span>
         <div className="pr-op-row">
           {room.clues.map((c, i) => {
             const no = i + 1;
@@ -144,11 +144,11 @@ export function PhotoRoomPanel({ room, state, ctx, send, jump }: Props) {
             <div className="pr-op-row">
               <select value={hintBy} onChange={(e) => setHintBy(e.target.value)} disabled={busy}>
                 <option value={NOBODY}>요청한 참가자 선택</option>
-                {players.map((p) => <option key={p.id} value={p.id}>{p.name} ({expOf(p.id)} EXP)</option>)}
+                {players.map((p) => <option key={p.id} value={p.id}>{p.name} ({expOf(p.id)}점)</option>)}
               </select>
               {hintBy !== NOBODY && (
                 <span className={hintShort ? 'error' : ''}>
-                  {nameOf(hintBy)} {expOf(hintBy)} → {expOf(hintBy) - scoring.hint} EXP{hintShort ? ' (EXP 부족 — 공개 불가)' : ''}
+                  {nameOf(hintBy)} {expOf(hintBy)} → {expOf(hintBy) - scoring.hint}점{hintShort ? ' (점수 부족 — 공개 불가)' : ''}
                 </span>
               )}
               <button className="primary" disabled={busy || hintBy === NOBODY || hintShort}
