@@ -34,7 +34,7 @@ export const OFFICIAL_ROSTER: readonly OfficialEntry[] = [
 /**
  * 게임 데이터 형식의 공식 참가자 20명.
  * 캐릭터: 기존 캐릭터 정보(임시값, 위 설명 참고) + 승인 그림이 있는 사람만 걷기 시트·대체 그림(approvedCast.ts,
- * 2026-11-12 리허설: 김하선·이혜진·유영훈·박예은). 그림을 못 불러오면 기존 캐릭터로 그린다.
+ * 2026-11-12 리허설 4명 → 2026-11-14 승인 걷기 시트가 있는 19명, 임동호 제외). 그림을 못 불러오면 기존 캐릭터로 그린다.
  */
 export function officialParticipants(): Participant[] {
   return OFFICIAL_ROSTER.map((entry, seat) => ({

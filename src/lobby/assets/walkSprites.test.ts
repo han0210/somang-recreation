@@ -178,6 +178,8 @@ const PILOT_SHEETS = [
   { name: '백창대 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/baek-chang-dae-walk-v01-128x128x6.png', project: 'design-references/characters/animations/baek-chang-dae/baek-chang-dae-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
   { name: '백창대 walk v02 (발 정렬)', sheet: '/assets/characters/test/baek-chang-dae-walk-v02-128x128x6.png', project: 'design-references/characters/animations/baek-chang-dae/baek-chang-dae-walk-v02-128x128x6.png', maxColors: 64, forwardStep: true },
   { name: '안우리 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/ahn-woo-ri-walk-v01-128x128x6.png', project: 'design-references/characters/animations/ahn-woo-ri/ahn-woo-ri-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  // 안우리 v02: 검정 오픈 가디건 승인본(approved/안우리-v01.png, 2026-11-14) 기준 — 2026-11-14 사용자 승인
+  { name: '안우리 walk v02 (검정 가디건)', sheet: '/assets/characters/test/ahn-woo-ri-walk-v02-128x128x6.png', project: 'design-references/characters/animations/ahn-woo-ri/ahn-woo-ri-walk-v02-128x128x6.png', maxColors: 64, forwardStep: true },
   { name: '이차영 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/lee-cha-young-walk-v01-128x128x6.png', project: 'design-references/characters/animations/lee-cha-young/lee-cha-young-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
   // 이차영 v02: 발끝 방향 수정 승인본(approved/이차영-v03.png, 2026-11-13) 기준
   { name: '이차영 walk v02 (발끝 방향 수정본)', sheet: '/assets/characters/test/lee-cha-young-walk-v02-128x128x6.png', project: 'design-references/characters/animations/lee-cha-young/lee-cha-young-walk-v02-128x128x6.png', maxColors: 64, forwardStep: true },
@@ -192,6 +194,8 @@ const PILOT_SHEETS = [
   { name: '류수정 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/ryu-su-jeong-walk-v01-128x128x6.png', project: 'design-references/characters/animations/ryu-su-jeong/ryu-su-jeong-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true, plantedSlack: 1 }, // 앞쪽 부츠 바닥이 승인 그림에서 124줄
   { name: '안준혁 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/ahn-jun-hyuk-walk-v01-128x128x6.png', project: 'design-references/characters/animations/ahn-jun-hyuk/ahn-jun-hyuk-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
   { name: '최현근 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/choi-hyun-geun-walk-v01-128x128x6.png', project: 'design-references/characters/animations/choi-hyun-geun/choi-hyun-geun-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  // 2026-11-14 남원빈 (approved/남원빈.png = person-025 v01) — 2026-11-14 사용자 승인
+  { name: '남원빈 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/nam-won-bin-walk-v01-128x128x6.png', project: 'design-references/characters/animations/nam-won-bin/nam-won-bin-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
 ];
 
 describe.each(PILOT_SHEETS as Array<{ name: string; sheet: string; project: string; maxColors?: number; forwardStep?: boolean; blinkSame?: boolean; plantedSlack?: number }>)('파일럿 시트 파일 ($name, 128 기준)', ({ sheet: SHEET, project: PROJECT, maxColors = 40, forwardStep = false, blinkSame = false, plantedSlack = 0 }) => {

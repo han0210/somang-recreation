@@ -1,0 +1,76 @@
+{
+  "characterId": "nam-won-bin",
+  "version": "v01",
+  "source": "nam-won-bin-source-v01.png",
+  "originalFilename": "남원빈.png",
+  "sha256": "1ea865d0a4434a12faab262ad1b5e91e81db8626c9c7ce73b17e92a2155ad054",
+  "registeredAt": "2026-11-14T08:22:50.808Z",
+  "note": "approved/남원빈.png = person-025 v01 (2026-11-13 승인, SHA-256 1ea865d0…), 회색 미디 코트·검정 원피스·검정 플랫",
+  "inspection": {
+    "width": 1174,
+    "height": 1339,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1164315,
+      "opaque": 886,
+      "partial": 406785,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 341,
+      "minY": 169,
+      "maxX": 831,
+      "maxY": 1243,
+      "width": 491,
+      "height": 1075
+    },
+    "opaqueColors": 23607,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7081002844413119,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.504,
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "cell": 3,
+          "score": 0.348,
+          "offsetX": 2,
+          "offsetY": 1
+        },
+        {
+          "cell": 4,
+          "score": 0.263,
+          "offsetX": 1,
+          "offsetY": 2
+        },
+        {
+          "cell": 5,
+          "score": 0.217,
+          "offsetX": 3,
+          "offsetY": 2
+        },
+        {
+          "cell": 6,
+          "score": 0.177,
+          "offsetX": 5,
+          "offsetY": 1
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 70.8%: 아트 재생성 검토 권장"
+    ]
+  }
+}

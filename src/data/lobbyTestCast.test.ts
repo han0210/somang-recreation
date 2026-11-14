@@ -121,8 +121,8 @@ describe('로비 테스트 출연자 (유영훈·반예선 + 슬라이드 파일
 });
 
 describe('걷기 시트 전체 미리보기 (#/head?cast=all, 2026-11-13, 로컬 확인용)', () => {
-  const ALL = ['김하선', '이혜진', '유영훈', '김의종', '박예은', '반예선', '노태열', '백창대', '안우리', '이차영', '정병관', '정의찬', '양은하', '윤소정', '박유빈', '류수정', '안준혁', '최현근'];
-  it('걷기 시트가 있는 18명 전부 (공식 ID·이름 그대로), 테스트 복사본(test/)만 쓰고 파일이 있다', () => {
+  const ALL = ['김하선', '이혜진', '유영훈', '김의종', '박예은', '반예선', '노태열', '백창대', '안우리', '이차영', '정병관', '정의찬', '양은하', '윤소정', '박유빈', '류수정', '안준혁', '최현근', '남원빈'];
+  it('걷기 시트가 있는 19명 전부 (2026-11-14 남원빈 추가) (공식 ID·이름 그대로), 테스트 복사본(test/)만 쓰고 파일이 있다', () => {
     const cast = walkPreviewCast();
     expect(cast.map((p) => p.name).sort()).toEqual([...ALL].sort());
     for (const p of cast) {
@@ -130,19 +130,28 @@ describe('걷기 시트 전체 미리보기 (#/head?cast=all, 2026-11-13, 로컬
       expect(existsSync(`public${p.avatar.walkSprite}`)).toBe(true);
       if (p.avatar.idleSprite) expect(existsSync(`public${p.avatar.idleSprite}`)).toBe(true);
     }
-    expect(officialParticipants().filter((o) => cast.some((p) => p.id === o.id)).length).toBe(18);
+    expect(officialParticipants().filter((o) => cast.some((p) => p.id === o.id)).length).toBe(19);
   });
-  it('반으로 나눠 볼 수 있고 (9명씩), 출발 자리는 화면 안·서로 겹치지 않는 간격', () => {
+  it('안우리는 검정 가디건 승인본(approved/안우리-v01.png) 기준 걷기 시트 v02 + 대체 그림은 후보 v02와 같은 바이트 (2026-11-14, v01은 보존만)', () => {
+    const a = walkPreviewCast().find((p) => p.name === '안우리')!;
+    expect(a.avatar.walkSprite).toBe('/assets/characters/test/ahn-woo-ri-walk-v02-128x128x6.png');
+    expect(a.avatar.idleSprite).toBe('/assets/characters/test/ahn-woo-ri-idle-b128avg-v02-128x128.png');
+    expect(a.avatar.idleFacing).toBe('left');
+    const cand = 'design-references/characters/pipeline/candidates/ahn-woo-ri/v02/ahn-woo-ri-B128-p64avg-logical-128.png';
+    if (existsSync(cand)) expect(readFileSync(`public${a.avatar.idleSprite}`).equals(readFileSync(cand))).toBe(true);
+    expect(existsSync('public/assets/characters/test/ahn-woo-ri-walk-v01-128x128x6.png')).toBe(true);
+  });
+  it('반으로 나눠 볼 수 있고 (10명·9명), 출발 자리는 화면 안·서로 겹치지 않는 간격', () => {
     const one = walkPreviewCast(1), two = walkPreviewCast(2);
-    expect(one).toHaveLength(9);
+    expect(one).toHaveLength(10);
     expect(two).toHaveLength(9);
-    expect(new Set([...one, ...two].map((p) => p.id)).size).toBe(18);
-    // 전체 18명은 빽빽함(간격 35), 반씩(9명)은 간격 75 → 자세히는 part=1·2로 본다
+    expect(new Set([...one, ...two].map((p) => p.id)).size).toBe(19);
+    // 2026-11-14 19명: 전체는 빽빽함(간격 31), 반씩은 간격 63(10명)·71(9명) → 자세히는 part=1·2로 본다
     for (const cast of [walkPreviewCast(), one, two]) {
       const xs = cast.map((p) => p.lobbyX).sort((a, b) => a - b);
       expect(xs[0]!).toBeGreaterThanOrEqual(MIN_X);
       expect(xs[xs.length - 1]! + WALK_PREVIEW_DISTANCE).toBeLessThanOrEqual(MAX_X);
-      for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeGreaterThanOrEqual(cast.length > 9 ? 34 : 70);
+      for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeGreaterThanOrEqual(cast.length > 10 ? 30 : 60);
     }
   });
 });

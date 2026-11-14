@@ -1,5 +1,5 @@
 /**
- * 리허설용 승인 캐릭터 교체 (2026-11-12): 공식 명단 중 김하선·이혜진·유영훈·박예은만 승인 걷기 시트로 바꾼다.
+ * 리허설용 승인 캐릭터 교체 (2026-11-12 4명 → 2026-11-14 승인 걷기 시트가 있는 19명): 임동호만 기존 캐릭터.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -8,14 +8,17 @@ import { isSafeWalkSpritePath } from '../lobby/assets/walkSprites';
 import { REHEARSAL_CAST, REHEARSAL_CAST_SOURCES } from './approvedCast';
 import type { GameContext, Participant } from '../game/types';
 import { officialContent, officialParticipants, withOfficialAvatars } from './officialRoster';
+import { walkPreviewCast } from './lobbyTestCast';
 
-const NAMES = ['김하선', '이혜진', '유영훈', '박예은'];
+const NAMES = ['김하선', '이혜진', '유영훈', '박예은', '김의종', '노태열', '정병관', '안준혁', '정의찬', '백창대', '최현근', '반예선', '류수정', '양은하', '안우리', '박유빈', '윤소정', '이차영', '남원빈'];
+const WITHOUT_SHEET = ['임동호'];
 
-describe('리허설 승인 캐릭터 (공식 명단 4명)', () => {
-  it('정확히 김하선·이혜진·유영훈·박예은만 걷기 시트·대체 그림·원래 방향(왼쪽)을 가진다', () => {
+describe('리허설 승인 캐릭터 (공식 명단 19명, 2026-11-14)', () => {
+  it('승인 걷기 시트가 있는 19명만 걷기 시트·대체 그림·원래 방향(왼쪽)을 가진다', () => {
     const ps = officialParticipants();
     const withWalk = ps.filter((p) => p.avatar.walkSprite).map((p) => p.name).sort();
     expect(withWalk).toEqual([...NAMES].sort());
+    expect(ps.filter((p) => !p.avatar.walkSprite).map((p) => p.name).sort()).toEqual([...WITHOUT_SHEET].sort());
     for (const p of ps) {
       if (!NAMES.includes(p.name)) {
         expect('walkSprite' in p.avatar || 'idleSprite' in p.avatar || 'idleFacing' in p.avatar).toBe(false);
@@ -31,13 +34,29 @@ describe('리허설 승인 캐릭터 (공식 명단 4명)', () => {
     }
   });
   it('운영 복사본은 승인된 프로젝트 파생본과 같은 바이트', () => {
-    expect(REHEARSAL_CAST.size).toBe(4);
+    expect(REHEARSAL_CAST.size).toBe(19);
     for (const [name, spec] of REHEARSAL_CAST) {
       const src = REHEARSAL_CAST_SOURCES.get(name)!;
       for (const [path, project] of [[spec.walkSprite, src.walk], [spec.idleSprite, src.idle]] as const) {
         expect(existsSync(`public${path}`)).toBe(true);
         if (existsSync(project)) expect(readFileSync(`public${path}`).equals(readFileSync(project))).toBe(true);
       }
+    }
+  });
+  it('로컬 테스트 출연자(test/)와 같은 승인 그림을 쓴다 (2026-11-14)', () => {
+    for (const [name, spec] of REHEARSAL_CAST) {
+      const test = walkPreviewCast().find((p) => p.name === name);
+      expect(test).toBeDefined();
+      if (!test) continue;
+      expect(readFileSync(`public${spec.walkSprite}`).equals(readFileSync(`public${test.avatar.walkSprite}`))).toBe(true);
+      if (test.avatar.idleSprite) expect(readFileSync(`public${spec.idleSprite}`).equals(readFileSync(`public${test.avatar.idleSprite}`))).toBe(true);
+    }
+    expect(REHEARSAL_CAST.get('안우리')!.walkSprite).toBe('/assets/characters/cast/ahn-woo-ri-walk-v02-128x128x6.png'); // 검정 가디건 v02
+    expect(REHEARSAL_CAST.get('남원빈')!.walkSprite).toBe('/assets/characters/cast/nam-won-bin-walk-v01-128x128x6.png');
+  });
+  it('이전 운영 그림은 지우거나 덮어쓰지 않는다 (2026-11-12 파일 보존)', () => {
+    for (const f of ['yoo-young-hoon-walk-v01-128x128x6.png', 'yoo-young-hoon-idle-128.png', 'lee-hye-jin-walk-v03-128x128x6.png', 'lee-hye-jin-idle-128.png']) {
+      expect(existsSync(`public/assets/characters/cast/${f}`)).toBe(true);
     }
   });
   it('공식 명단 검증은 그대로 통과 (이름·ID·순서·구분 변화 없음)', () => {

@@ -1,0 +1,76 @@
+{
+  "characterId": "ahn-woo-ri",
+  "version": "v02",
+  "source": "ahn-woo-ri-source-v02.png",
+  "originalFilename": "안우리-v01.png",
+  "sha256": "bb292b214c4e82c91d197e36c6e09e1fcf4e7980796d3d3e3caecb8f101dcd0f",
+  "registeredAt": "2026-11-14T07:59:03.514Z",
+  "note": "approved/안우리-v01.png (ROSTER person-014 v07 검정 오픈 가디건·로퍼 다듬기, 2026-11-14 승인, SHA-256 bb292b21…). 기존 source-v01(안우리.png)은 보존.",
+  "inspection": {
+    "width": 1174,
+    "height": 1339,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1175799,
+      "opaque": 995,
+      "partial": 395192,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 331,
+      "minY": 183,
+      "maxX": 828,
+      "maxY": 1252,
+      "width": 498,
+      "height": 1070
+    },
+    "opaqueColors": 24494,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7075274207246915,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.504,
+          "offsetX": 0,
+          "offsetY": 1
+        },
+        {
+          "cell": 3,
+          "score": 0.342,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 4,
+          "score": 0.268,
+          "offsetX": 3,
+          "offsetY": 1
+        },
+        {
+          "cell": 5,
+          "score": 0.217,
+          "offsetX": 2,
+          "offsetY": 1
+        },
+        {
+          "cell": 6,
+          "score": 0.181,
+          "offsetX": 1,
+          "offsetY": 4
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 70.8%: 아트 재생성 검토 권장"
+    ]
+  }
+}
