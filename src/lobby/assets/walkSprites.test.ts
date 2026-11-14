@@ -187,9 +187,13 @@ const PILOT_SHEETS = [
   { name: '정의찬 walk v02 (발 정렬)', sheet: '/assets/characters/test/jung-eui-chan-walk-v02-128x128x6.png', project: 'design-references/characters/animations/jung-eui-chan/jung-eui-chan-walk-v02-128x128x6.png', maxColors: 64, forwardStep: true },
   { name: '양은하 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/yang-eun-ha-walk-v01-128x128x6.png', project: 'design-references/characters/animations/yang-eun-ha/yang-eun-ha-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
   { name: '윤소정 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/yoon-so-jung-walk-v01-128x128x6.png', project: 'design-references/characters/animations/yoon-so-jung/yoon-so-jung-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  // 2026-11-14 박유빈·류수정·안준혁 (공통 생성기, cast-b128-p64-avg-v2)
+  { name: '박유빈 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/park-yu-bin-walk-v01-128x128x6.png', project: 'design-references/characters/animations/park-yu-bin/park-yu-bin-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
+  { name: '류수정 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/ryu-su-jeong-walk-v01-128x128x6.png', project: 'design-references/characters/animations/ryu-su-jeong/ryu-su-jeong-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true, plantedSlack: 1 }, // 앞쪽 부츠 바닥이 승인 그림에서 124줄
+  { name: '안준혁 walk v01 (64색 면적평균)', sheet: '/assets/characters/test/ahn-jun-hyuk-walk-v01-128x128x6.png', project: 'design-references/characters/animations/ahn-jun-hyuk/ahn-jun-hyuk-walk-v01-128x128x6.png', maxColors: 64, forwardStep: true },
 ];
 
-describe.each(PILOT_SHEETS as Array<{ name: string; sheet: string; project: string; maxColors?: number; forwardStep?: boolean; blinkSame?: boolean }>)('파일럿 시트 파일 ($name, 128 기준)', ({ sheet: SHEET, project: PROJECT, maxColors = 40, forwardStep = false, blinkSame = false }) => {
+describe.each(PILOT_SHEETS as Array<{ name: string; sheet: string; project: string; maxColors?: number; forwardStep?: boolean; blinkSame?: boolean; plantedSlack?: number }>)('파일럿 시트 파일 ($name, 128 기준)', ({ sheet: SHEET, project: PROJECT, maxColors = 40, forwardStep = false, blinkSame = false, plantedSlack = 0 }) => {
   const file = `public${SHEET}`;
   const F = 128;
   it('프로젝트 파생본과 공개 테스트 복사본은 같은 바이트', () => {
@@ -253,9 +257,11 @@ describe.each(PILOT_SHEETS as Array<{ name: string; sheet: string; project: stri
     };
     for (const [pass, prev, next] of [[3, 2, 4], [5, 4, 2]] as const) {
       const now = feet(pass);
-      const lifted = now.findIndex((f) => f.bottom < info.footRow);
-      expect(lifted).toBeGreaterThanOrEqual(0);
-      expect(now[1 - lifted]!.bottom).toBe(info.footRow);
+      // 든 발 = 더 높이 있는 발. 디딘 발은 발 기준선에 닿는다 (plantedSlack: 승인 그림에서 한쪽 신발 바닥이 원근으로 그만큼 높은 경우)
+      const lifted = now[0]!.bottom <= now[1]!.bottom ? 0 : 1;
+      expect(now[lifted]!.bottom).toBeLessThan(now[1 - lifted]!.bottom);
+      expect(now[1 - lifted]!.bottom).toBeGreaterThanOrEqual(info.footRow - plantedSlack);
+      expect(now[1 - lifted]!.bottom).toBeLessThanOrEqual(info.footRow);
       expect(feet(next)[lifted]!.edge).toBeGreaterThan(feet(prev)[lifted]!.edge);          // 든 발: 앞으로
       expect(feet(next)[1 - lifted]!.edge).toBeLessThan(feet(prev)[1 - lifted]!.edge);    // 디딘 발: 뒤로
     }

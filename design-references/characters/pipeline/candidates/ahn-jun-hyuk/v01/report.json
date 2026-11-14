@@ -1,0 +1,785 @@
+{
+  "characterId": "ahn-jun-hyuk",
+  "candidateVersion": "v01",
+  "createdAt": "2026-11-14T04:44:00.552Z",
+  "status": "candidate (미승인)",
+  "source": {
+    "file": "sources/ahn-jun-hyuk/ahn-jun-hyuk-source-v01.png",
+    "sha256": "64c3d217f82285dbe8f5802226286416e469781384230a8d66d30c2cf696f271"
+  },
+  "preset": {
+    "file": "presets/cast-b128-p64-avg-v2.json",
+    "version": "cast-b128-p64-avg-v2",
+    "settings": {
+      "presetVersion": "cast-b128-p64-avg-v2",
+      "status": "APPROVED — 사용자 선택·명시 승인 2026-11-12 (비교안 C: 면적평균 샘플링, 64색) — 도트 강도 완화. 전체 캐스트 공통. 해상도·발 줄·높이는 v1과 같음. v1(cast-b128-p40-v1)은 그대로 보존. 변경 시 새 버전 파일로만.",
+      "supersedes": "cast-b128-p40-v1",
+      "background": {
+        "tolerance": 32,
+        "minBorderShare": 0.5
+      },
+      "sampling": {
+        "method": "area-average",
+        "alphaMin": 128,
+        "bucketShift": 3,
+        "displayBackground": "#1d2547"
+      },
+      "sheetBackground": "#2a2f45",
+      "variants": [
+        {
+          "id": "B128-p64avg",
+          "canvas": 128,
+          "masterScale": 2,
+          "gameScale": 1,
+          "footRow": 125,
+          "maxRows": 116,
+          "palette": {
+            "maxColors": 64,
+            "locked": []
+          }
+        }
+      ]
+    }
+  },
+  "inspection": {
+    "width": 1086,
+    "height": 1448,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1118450,
+      "opaque": 1137,
+      "partial": 452941,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 240,
+      "minY": 184,
+      "maxX": 826,
+      "maxY": 1381,
+      "width": 587,
+      "height": 1198
+    },
+    "opaqueColors": 26066,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7022938412323217,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.504,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 3,
+          "score": 0.342,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 4,
+          "score": 0.268,
+          "offsetX": 1,
+          "offsetY": 2
+        },
+        {
+          "cell": 5,
+          "score": 0.217,
+          "offsetX": 1,
+          "offsetY": 0
+        },
+        {
+          "cell": 6,
+          "score": 0.193,
+          "offsetX": 5,
+          "offsetY": 3
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 70.2%: 아트 재생성 검토 권장"
+    ]
+  },
+  "background": {
+    "skipped": "source-has-transparency",
+    "removedPixels": 0,
+    "color": null
+  },
+  "grid": {
+    "cell": 1,
+    "offsetX": 0,
+    "offsetY": 0,
+    "confidence": 0,
+    "gradientRatio": 0.7022938412323217,
+    "top": [
+      {
+        "cell": 2,
+        "score": 0.504,
+        "offsetX": 1,
+        "offsetY": 1
+      },
+      {
+        "cell": 3,
+        "score": 0.342,
+        "offsetX": 1,
+        "offsetY": 1
+      },
+      {
+        "cell": 4,
+        "score": 0.268,
+        "offsetX": 1,
+        "offsetY": 2
+      },
+      {
+        "cell": 5,
+        "score": 0.217,
+        "offsetX": 1,
+        "offsetY": 0
+      },
+      {
+        "cell": 6,
+        "score": 0.193,
+        "offsetX": 5,
+        "offsetY": 3
+      }
+    ]
+  },
+  "comparisonSheet": {
+    "file": "ahn-jun-hyuk-comparison.png",
+    "columns": [
+      "원본(보기용 축소)",
+      "B128-p64avg"
+    ],
+    "rows": [
+      "256 마스터",
+      "게임 표시 ×2 (1080p 실제 크기)"
+    ]
+  },
+  "variants": [
+    {
+      "variant": "B128-p64avg",
+      "mode": "fit-target-height",
+      "sampling": "area-average",
+      "cell": 10.328,
+      "downsampled": false,
+      "nativeRows": null,
+      "logicalCharacter": {
+        "width": 57,
+        "height": 116,
+        "top": 10,
+        "foot": 125
+      },
+      "gameDisplayHeightPx": 116,
+      "colors": 64,
+      "palette": [
+        "#0b0b0c",
+        "#0f0e0f",
+        "#121011",
+        "#151213",
+        "#181517",
+        "#1d191b",
+        "#1f1b1e",
+        "#201e22",
+        "#231d1e",
+        "#231e20",
+        "#242022",
+        "#252125",
+        "#272429",
+        "#2c2527",
+        "#2d272b",
+        "#2d2a30",
+        "#31292a",
+        "#322b2f",
+        "#312d33",
+        "#352e32",
+        "#3b312d",
+        "#483830",
+        "#333036",
+        "#373237",
+        "#37343a",
+        "#3f373d",
+        "#413b42",
+        "#443c41",
+        "#464047",
+        "#4b4243",
+        "#4a474f",
+        "#5b483c",
+        "#584d4f",
+        "#5d5356",
+        "#645b60",
+        "#775e4f",
+        "#8f6e5a",
+        "#6e656a",
+        "#7a6c73",
+        "#8a7775",
+        "#8d8187",
+        "#a7745b",
+        "#a88570",
+        "#c9805e",
+        "#cc9273",
+        "#b0927e",
+        "#a99b98",
+        "#cfa183",
+        "#cead97",
+        "#df9a76",
+        "#eaaf8b",
+        "#eeb896",
+        "#ebbda0",
+        "#f9c4a1",
+        "#bab6b9",
+        "#c5c3c5",
+        "#eec6ac",
+        "#e0ccc6",
+        "#faccaf",
+        "#fcd0b4",
+        "#fcd2b6",
+        "#fcd2b7",
+        "#f8d4bc",
+        "#e9e4e5"
+      ],
+      "files": {
+        "logical": "ahn-jun-hyuk-B128-p64avg-logical-128.png",
+        "master": "ahn-jun-hyuk-idle-B128-p64avg-256.png",
+        "gameDisplay": "ahn-jun-hyuk-B128-p64avg-game-display-x1.png"
+      },
+      "validation": {
+        "file": "/sessions/rcw-01bkdwegrnhqqtdzrcxcm7sv/mnt/somang_recreation/design-references/characters/pipeline/candidates/ahn-jun-hyuk/v01/ahn-jun-hyuk-idle-B128-p64avg-256.png",
+        "pass": true,
+        "image": {
+          "width": 256,
+          "height": 256,
+          "colorType": 6,
+          "alphaValues": [
+            0,
+            255
+          ],
+          "opaquePixelCount": 16580,
+          "transparentPixelCount": 48956,
+          "visibleBounds": {
+            "minX": 72,
+            "minY": 20,
+            "maxX": 185,
+            "maxY": 251,
+            "width": 114,
+            "height": 232
+          },
+          "centerOffsetX": 1
+        },
+        "failures": [],
+        "warnings": [],
+        "note": "Read-only checks only. Visual identity, pose, outfit, pixel quality, and unwanted visible shadows require human review."
+      },
+      "isolatedPixelCount": 1417,
+      "isolatedPixels": [
+        {
+          "x": 64,
+          "y": 10,
+          "color": "#0f0e0f"
+        },
+        {
+          "x": 60,
+          "y": 11,
+          "color": "#272429"
+        },
+        {
+          "x": 68,
+          "y": 11,
+          "color": "#252125"
+        },
+        {
+          "x": 74,
+          "y": 11,
+          "color": "#1d191b"
+        },
+        {
+          "x": 78,
+          "y": 11,
+          "color": "#0f0e0f"
+        },
+        {
+          "x": 60,
+          "y": 12,
+          "color": "#322b2f"
+        },
+        {
+          "x": 63,
+          "y": 12,
+          "color": "#413b42"
+        },
+        {
+          "x": 64,
+          "y": 12,
+          "color": "#443c41"
+        },
+        {
+          "x": 66,
+          "y": 12,
+          "color": "#151213"
+        },
+        {
+          "x": 67,
+          "y": 12,
+          "color": "#242022"
+        },
+        {
+          "x": 69,
+          "y": 12,
+          "color": "#322b2f"
+        },
+        {
+          "x": 73,
+          "y": 12,
+          "color": "#443c41"
+        },
+        {
+          "x": 74,
+          "y": 12,
+          "color": "#322b2f"
+        },
+        {
+          "x": 78,
+          "y": 12,
+          "color": "#252125"
+        },
+        {
+          "x": 79,
+          "y": 12,
+          "color": "#151213"
+        },
+        {
+          "x": 80,
+          "y": 12,
+          "color": "#121011"
+        },
+        {
+          "x": 50,
+          "y": 13,
+          "color": "#181517"
+        },
+        {
+          "x": 51,
+          "y": 13,
+          "color": "#1f1b1e"
+        },
+        {
+          "x": 52,
+          "y": 13,
+          "color": "#242022"
+        },
+        {
+          "x": 53,
+          "y": 13,
+          "color": "#231d1e"
+        },
+        {
+          "x": 55,
+          "y": 13,
+          "color": "#373237"
+        },
+        {
+          "x": 61,
+          "y": 13,
+          "color": "#252125"
+        },
+        {
+          "x": 62,
+          "y": 13,
+          "color": "#231d1e"
+        },
+        {
+          "x": 66,
+          "y": 13,
+          "color": "#1d191b"
+        },
+        {
+          "x": 67,
+          "y": 13,
+          "color": "#322b2f"
+        },
+        {
+          "x": 69,
+          "y": 13,
+          "color": "#231d1e"
+        },
+        {
+          "x": 78,
+          "y": 13,
+          "color": "#352e32"
+        },
+        {
+          "x": 79,
+          "y": 13,
+          "color": "#1d191b"
+        },
+        {
+          "x": 80,
+          "y": 13,
+          "color": "#181517"
+        },
+        {
+          "x": 48,
+          "y": 14,
+          "color": "#151213"
+        },
+        {
+          "x": 49,
+          "y": 14,
+          "color": "#121011"
+        },
+        {
+          "x": 50,
+          "y": 14,
+          "color": "#322b2f"
+        },
+        {
+          "x": 51,
+          "y": 14,
+          "color": "#584d4f"
+        },
+        {
+          "x": 52,
+          "y": 14,
+          "color": "#6e656a"
+        },
+        {
+          "x": 55,
+          "y": 14,
+          "color": "#5d5356"
+        },
+        {
+          "x": 60,
+          "y": 14,
+          "color": "#464047"
+        },
+        {
+          "x": 65,
+          "y": 14,
+          "color": "#121011"
+        },
+        {
+          "x": 68,
+          "y": 14,
+          "color": "#252125"
+        },
+        {
+          "x": 73,
+          "y": 14,
+          "color": "#231e20"
+        },
+        {
+          "x": 76,
+          "y": 14,
+          "color": "#322b2f"
+        },
+        {
+          "x": 77,
+          "y": 14,
+          "color": "#413b42"
+        },
+        {
+          "x": 81,
+          "y": 14,
+          "color": "#242022"
+        },
+        {
+          "x": 47,
+          "y": 15,
+          "color": "#1d191b"
+        },
+        {
+          "x": 52,
+          "y": 15,
+          "color": "#443c41"
+        },
+        {
+          "x": 57,
+          "y": 15,
+          "color": "#3f373d"
+        },
+        {
+          "x": 63,
+          "y": 15,
+          "color": "#231d1e"
+        },
+        {
+          "x": 65,
+          "y": 15,
+          "color": "#181517"
+        },
+        {
+          "x": 66,
+          "y": 15,
+          "color": "#231d1e"
+        },
+        {
+          "x": 75,
+          "y": 15,
+          "color": "#2d272b"
+        },
+        {
+          "x": 76,
+          "y": 15,
+          "color": "#231e20"
+        },
+        {
+          "x": 77,
+          "y": 15,
+          "color": "#1f1b1e"
+        },
+        {
+          "x": 82,
+          "y": 15,
+          "color": "#2d272b"
+        },
+        {
+          "x": 47,
+          "y": 16,
+          "color": "#584d4f"
+        },
+        {
+          "x": 51,
+          "y": 16,
+          "color": "#5d5356"
+        },
+        {
+          "x": 55,
+          "y": 16,
+          "color": "#373237"
+        },
+        {
+          "x": 56,
+          "y": 16,
+          "color": "#2d272b"
+        },
+        {
+          "x": 57,
+          "y": 16,
+          "color": "#2c2527"
+        },
+        {
+          "x": 64,
+          "y": 16,
+          "color": "#151213"
+        },
+        {
+          "x": 76,
+          "y": 16,
+          "color": "#373237"
+        },
+        {
+          "x": 78,
+          "y": 16,
+          "color": "#252125"
+        },
+        {
+          "x": 83,
+          "y": 16,
+          "color": "#322b2f"
+        },
+        {
+          "x": 84,
+          "y": 16,
+          "color": "#151213"
+        },
+        {
+          "x": 45,
+          "y": 17,
+          "color": "#1f1b1e"
+        },
+        {
+          "x": 47,
+          "y": 17,
+          "color": "#5d5356"
+        },
+        {
+          "x": 52,
+          "y": 17,
+          "color": "#8a7775"
+        },
+        {
+          "x": 54,
+          "y": 17,
+          "color": "#352e32"
+        },
+        {
+          "x": 55,
+          "y": 17,
+          "color": "#272429"
+        },
+        {
+          "x": 56,
+          "y": 17,
+          "color": "#231e20"
+        },
+        {
+          "x": 58,
+          "y": 17,
+          "color": "#322b2f"
+        },
+        {
+          "x": 59,
+          "y": 17,
+          "color": "#413b42"
+        },
+        {
+          "x": 60,
+          "y": 17,
+          "color": "#3f373d"
+        },
+        {
+          "x": 64,
+          "y": 17,
+          "color": "#121011"
+        },
+        {
+          "x": 80,
+          "y": 17,
+          "color": "#2c2527"
+        },
+        {
+          "x": 82,
+          "y": 17,
+          "color": "#413b42"
+        },
+        {
+          "x": 84,
+          "y": 17,
+          "color": "#252125"
+        },
+        {
+          "x": 44,
+          "y": 18,
+          "color": "#121011"
+        },
+        {
+          "x": 45,
+          "y": 18,
+          "color": "#373237"
+        },
+        {
+          "x": 48,
+          "y": 18,
+          "color": "#4a474f"
+        },
+        {
+          "x": 53,
+          "y": 18,
+          "color": "#3f373d"
+        },
+        {
+          "x": 54,
+          "y": 18,
+          "color": "#1f1b1e"
+        },
+        {
+          "x": 57,
+          "y": 18,
+          "color": "#352e32"
+        },
+        {
+          "x": 59,
+          "y": 18,
+          "color": "#373237"
+        },
+        {
+          "x": 60,
+          "y": 18,
+          "color": "#322b2f"
+        },
+        {
+          "x": 72,
+          "y": 18,
+          "color": "#2d272b"
+        },
+        {
+          "x": 74,
+          "y": 18,
+          "color": "#3f373d"
+        },
+        {
+          "x": 81,
+          "y": 18,
+          "color": "#231d1e"
+        },
+        {
+          "x": 84,
+          "y": 18,
+          "color": "#413b42"
+        },
+        {
+          "x": 85,
+          "y": 18,
+          "color": "#151213"
+        },
+        {
+          "x": 43,
+          "y": 19,
+          "color": "#151213"
+        },
+        {
+          "x": 44,
+          "y": 19,
+          "color": "#3f373d"
+        },
+        {
+          "x": 45,
+          "y": 19,
+          "color": "#464047"
+        },
+        {
+          "x": 51,
+          "y": 19,
+          "color": "#5d5356"
+        },
+        {
+          "x": 52,
+          "y": 19,
+          "color": "#231d1e"
+        },
+        {
+          "x": 55,
+          "y": 19,
+          "color": "#373237"
+        },
+        {
+          "x": 57,
+          "y": 19,
+          "color": "#443c41"
+        },
+        {
+          "x": 66,
+          "y": 19,
+          "color": "#37343a"
+        },
+        {
+          "x": 67,
+          "y": 19,
+          "color": "#443c41"
+        },
+        {
+          "x": 68,
+          "y": 19,
+          "color": "#464047"
+        },
+        {
+          "x": 70,
+          "y": 19,
+          "color": "#252125"
+        },
+        {
+          "x": 71,
+          "y": 19,
+          "color": "#242022"
+        }
+      ]
+    }
+  ]
+}

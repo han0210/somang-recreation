@@ -39,6 +39,10 @@ export const TEST_IDLE_SPRITES: ReadonlyMap<string, string> = new Map([
   ['정의찬', '/assets/characters/test/jung-eui-chan-idle-b128avg-v02-128x128.png'], // 2026-11-14 발 정렬 승인본 후보 v02 (v01 보존만)
   ['양은하', '/assets/characters/test/yang-eun-ha-idle-b128avg-v01-128x128.png'],
   ['윤소정', '/assets/characters/test/yoon-so-jung-idle-b128avg-v01-128x128.png'],
+  // 2026-11-14 박유빈(person-023)·류수정(person-027, 반투명 알파는 사용자 허가로 128 후보에서만 0/255)·안준혁(person-026) 승인본 → 후보 v01 (원래 왼쪽)
+  ['박유빈', '/assets/characters/test/park-yu-bin-idle-b128avg-v01-128x128.png'],
+  ['류수정', '/assets/characters/test/ryu-su-jeong-idle-b128avg-v01-128x128.png'],
+  ['안준혁', '/assets/characters/test/ahn-jun-hyuk-idle-b128avg-v01-128x128.png'],
   // 2026-11-12: 김의종(ROSTER person-006 v04)·박예은(person-011 v03) 승인 그림 → cast-b128-p64-avg-v2 후보 그대로 (둘 다 원래 왼쪽을 봄)
   // 2026-11-14: 김의종 발 정렬 승인본 approved/김의종-v01.png(SHA-256 a40f6d4b…) → 후보 kim-ui-jong/v02 그대로. v01 그림은 보존만
   ['김의종', '/assets/characters/test/kim-ui-jong-idle-b128avg-v02-128x128.png'],
@@ -78,6 +82,10 @@ export const TEST_WALK_SPRITES: ReadonlyMap<string, string> = new Map([
   ['정의찬', '/assets/characters/test/jung-eui-chan-walk-v02-128x128x6.png'], // 2026-11-14 발 정렬 v02, 2026-11-14 사용자 승인 (v01 보존만)
   ['양은하', '/assets/characters/test/yang-eun-ha-walk-v01-128x128x6.png'],
   ['윤소정', '/assets/characters/test/yoon-so-jung-walk-v01-128x128x6.png'],
+  // 2026-11-14 박유빈·류수정·안준혁: 공통 생성기 walk_sheet.py → 걷기 시트 v01 (테스트 파생본·2026-11-14 사용자 승인)
+  ['박유빈', '/assets/characters/test/park-yu-bin-walk-v01-128x128x6.png'],
+  ['류수정', '/assets/characters/test/ryu-su-jeong-walk-v01-128x128x6.png'],
+  ['안준혁', '/assets/characters/test/ahn-jun-hyuk-walk-v01-128x128x6.png'],
 ].map(([name, path]) => [nfc(name!), path!]));
 
 /**
@@ -120,6 +128,9 @@ const TEST_IDLE_FACING: ReadonlyMap<string, 'left' | 'right'> = new Map<string, 
   [nfc('정의찬'), 'left'],
   [nfc('양은하'), 'left'],
   [nfc('윤소정'), 'left'],
+  [nfc('박유빈'), 'left'],
+  [nfc('류수정'), 'left'],
+  [nfc('안준혁'), 'left'],
 ]);
 
 /** 이름(NFC 정규화)으로 테스트 Idle PNG 경로 찾기 */

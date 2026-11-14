@@ -1,0 +1,76 @@
+{
+  "characterId": "park-yu-bin",
+  "version": "v01",
+  "source": "park-yu-bin-source-v01.png",
+  "originalFilename": "박유빈.png",
+  "sha256": "5744e84de5c24004555d186feb16a79a5053a98726c6ea052da8d6e59e35238e",
+  "registeredAt": "2026-11-14T04:43:57.364Z",
+  "note": null,
+  "inspection": {
+    "width": 1024,
+    "height": 1536,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1094314,
+      "opaque": 3,
+      "partial": 478547,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 216,
+      "minY": 203,
+      "maxX": 788,
+      "maxY": 1450,
+      "width": 573,
+      "height": 1248
+    },
+    "opaqueColors": 24463,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.68734712413117,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.509,
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "cell": 3,
+          "score": 0.357,
+          "offsetX": 0,
+          "offsetY": 2
+        },
+        {
+          "cell": 4,
+          "score": 0.279,
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "cell": 5,
+          "score": 0.245,
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "cell": 6,
+          "score": 0.205,
+          "offsetX": 0,
+          "offsetY": 5
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 68.7%: 아트 재생성 검토 권장"
+    ]
+  }
+}

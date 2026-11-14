@@ -1,0 +1,76 @@
+{
+  "characterId": "ahn-jun-hyuk",
+  "version": "v01",
+  "source": "ahn-jun-hyuk-source-v01.png",
+  "originalFilename": "안준혁-v01.png",
+  "sha256": "64c3d217f82285dbe8f5802226286416e469781384230a8d66d30c2cf696f271",
+  "registeredAt": "2026-11-14T04:43:59.643Z",
+  "note": null,
+  "inspection": {
+    "width": 1086,
+    "height": 1448,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1118450,
+      "opaque": 1137,
+      "partial": 452941,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 240,
+      "minY": 184,
+      "maxX": 826,
+      "maxY": 1381,
+      "width": 587,
+      "height": 1198
+    },
+    "opaqueColors": 26066,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7022938412323217,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.504,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 3,
+          "score": 0.342,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 4,
+          "score": 0.268,
+          "offsetX": 1,
+          "offsetY": 2
+        },
+        {
+          "cell": 5,
+          "score": 0.217,
+          "offsetX": 1,
+          "offsetY": 0
+        },
+        {
+          "cell": 6,
+          "score": 0.193,
+          "offsetX": 5,
+          "offsetY": 3
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 70.2%: 아트 재생성 검토 권장"
+    ]
+  }
+}

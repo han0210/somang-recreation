@@ -1,0 +1,76 @@
+{
+  "characterId": "ryu-su-jeong",
+  "version": "v01",
+  "source": "ryu-su-jeong-source-v01.png",
+  "originalFilename": "류수정.png",
+  "sha256": "5e4eaed54b086bd9351b8f076d64b03d20c75c86d4c420fb3038b63ff2c69977",
+  "registeredAt": "2026-11-14T04:43:58.765Z",
+  "note": null,
+  "inspection": {
+    "width": 1086,
+    "height": 1448,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1085015,
+      "opaque": 1971,
+      "partial": 485542,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 256,
+      "minY": 156,
+      "maxX": 834,
+      "maxY": 1367,
+      "width": 579,
+      "height": 1212
+    },
+    "opaqueColors": 29351,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.6806788805215241,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.518,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 3,
+          "score": 0.35,
+          "offsetX": 2,
+          "offsetY": 0
+        },
+        {
+          "cell": 4,
+          "score": 0.269,
+          "offsetX": 3,
+          "offsetY": 3
+        },
+        {
+          "cell": 5,
+          "score": 0.213,
+          "offsetX": 3,
+          "offsetY": 1
+        },
+        {
+          "cell": 6,
+          "score": 0.191,
+          "offsetX": 1,
+          "offsetY": 3
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 68.1%: 아트 재생성 검토 권장"
+    ]
+  }
+}

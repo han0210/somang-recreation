@@ -71,7 +71,7 @@ function Menu() {
       <a href="#/gear-vault">ROOM 3 기어 금고 플레이테스트 (독립 퍼즐 프로토타입)</a>
       <a href="#/head">머리만 교체 테스트 (김하선: 기존 몸 + 승인 머리)</a>
       <a href="#/head?cast=1">걷기 시트 테스트 (이혜진 128 걷기 · 로비 테스트 출연자, ←/→ 직접 조작)</a>
-      <a href="#/head?cast=all">걷기 시트 전체 미리보기 (승인·검토 중 캐릭터 14명, &amp;part=1·2로 반씩)</a>
+      <a href="#/head?cast=all">걷기 시트 전체 미리보기 (승인·검토 중 캐릭터 17명, &amp;part=1·2로 반씩)</a>
       <a href="#/walk">걷기 시트 검수 (김하선 파일럿, 테스트 파생본)</a>
       <a href="./operator/">운영자 화면 /operator (노트북)</a>
       <a href="./display/">공개 화면 /display (프로젝터)</a>
