@@ -39,6 +39,8 @@ interface Props {
    * 수리 완료 → 자동 출발 → 종착역 도착 뒤에 FinalStageScreen이 같은 초대장을 띄운다 (2026-11-12 사용자 결정).
    */
   showInvitation?: boolean;
+  /** 공개 화면: 운영자가 입력 중인 숫자 (같은 브라우저 실시간, liveCodeEntry). 운영자 화면은 entry를 쓴다 */
+  liveDigits?: string;
 }
 
 /** 노드 한 개가 켜지는 데 걸리는 시간과, 다음 노드까지의 간격 */
@@ -55,7 +57,7 @@ const ENCODED_H = 62;
 const at = (bx: Box): CSSProperties => ({ left: px(bx.x), top: px(bx.y), width: px(bx.w), height: px(bx.h) });
 const fs = (v: number) => px(v); // 글자 크기 (1920 기준 px)
 
-export function FinalRoomBoard({ room, names, entry, onStart, onHintRequest, busy, showInvitation = true }: Props) {
+export function FinalRoomBoard({ room, names, entry, onStart, onHintRequest, busy, showInvitation = true, liveDigits = '' }: Props) {
   const solvedFx = useJustBecameTrue(room.solved, RESTORE_MS + 1200);
   const fx = useCircuitFx(room.circuits);
   return (
@@ -72,7 +74,7 @@ export function FinalRoomBoard({ room, names, entry, onStart, onHintRequest, bus
       <Matrix room={room} fx={fx} />
       <section className="r3-brief" style={at(ROOM3_ART.briefing)} aria-live="polite">
         {room.phase === 'waiting' && <Waiting room={room} onStart={onStart} busy={busy} />}
-        {room.phase === 'active' && <Active room={room} names={names} entry={entry} onHintRequest={onHintRequest} busy={busy} />}
+        {room.phase === 'active' && <Active room={room} names={names} entry={entry} onHintRequest={onHintRequest} busy={busy} liveDigits={liveDigits} />}
         {room.phase === 'restored' && <Restored room={room} />}
       </section>
       {showInvitation && room.solved && room.invitation && <FinalInvitation room={room} animating={solvedFx} />}
@@ -200,7 +202,7 @@ function Waiting({ room, onStart, busy }: { room: PublicFinalRoom; onStart?: () 
   );
 }
 
-function Active({ room, names, entry, onHintRequest, busy }: { room: PublicFinalRoom; names?: Record<string, string>; entry?: CodeEntry; onHintRequest?: () => void; busy?: boolean }) {
+function Active({ room, names, entry, onHintRequest, busy, liveDigits = '' }: { room: PublicFinalRoom; names?: Record<string, string>; entry?: CodeEntry; onHintRequest?: () => void; busy?: boolean; liveDigits?: string }) {
   const c = room.circuits.find((x) => x.active) ?? null;
   const failed = !!c && room.last?.circuit === c.id && !room.last.ok;
   const shake = useFlashOnChange(failed ? room.last!.n : null, 700); // 훅은 아래 return보다 먼저
@@ -217,7 +219,9 @@ function Active({ room, names, entry, onHintRequest, busy }: { room: PublicFinal
   ];
   const size = fitFontSize(blocks, clueBox, [28, 26, 24, 22, 20, 19, 18, 17, 16]);
   const status = busy ? '확인 중…' : failed ? '인증 실패' : '입력 대기';
-  const focusIndex = entry ? (entry.digits.length < entry.length ? entry.digits.length : -1) : 0;
+  // 입력 위치 표시: 운영자는 자기 입력, 공개 화면은 실시간으로 받은 입력 기준
+  const typed = entry ? entry.digits : liveDigits;
+  const focusIndex = typed.length < 4 ? typed.length : -1;
   return (
     <>
       <h2 className="r3-line r3-heading" style={{ ...lineAt(BRIEFING.heading.y, 36), color: cColor }}>{circuitHeading(c)}</h2>
@@ -241,7 +245,7 @@ function Active({ room, names, entry, onHintRequest, busy }: { room: PublicFinal
         ? { tabIndex: 0, onKeyDown: entry.onKeyDown, role: 'group', 'aria-label': `회로 ${c.label} 네 자리 코드 입력 (숫자 키, Backspace, Enter)` }
         : { 'aria-hidden': true })}>
         {[0, 1, 2, 3].map((i) => {
-          const d = entry?.digits[i];
+          const d = entry ? entry.digits[i] : liveDigits[i];
           return (
             <div key={i} className={`r3-slot${i === focusIndex ? ' focus' : ''}${d ? ' filled' : ''}`}
               style={{ ...inBrief(slotBox(i)), backgroundImage: `url(${i === focusIndex ? ROOM3_ASSETS.slot.focus : ROOM3_ASSETS.slot.idle})`, fontSize: fs(30) }}>
@@ -307,9 +311,18 @@ function BackIcon() {
 
 /** 초대장 (기존 문구·공개 조건 그대로). delayMs 동안 숨겼다가 떠오른다 (animating일 때) */
 export function FinalInvitation({ room, animating, delayMs = RESTORE_MS }: { room: PublicFinalRoom; animating: boolean; delayMs?: number }) {
-  const inv = room.invitation!;
+  return <InvitationCard invitation={room.invitation!} animating={animating} delayMs={delayMs} />;
+}
+
+/**
+ * 마지막 교제 초대장 (문구·종이 카드·색종이·떠오름 효과). ROOM 3 종착역 뒤와 엔딩 광장(2026-11-14, 광장 현수막 대신)이 같이 쓴다.
+ * @param variant plaza: 광장 위쪽 현수막 자리에 작게, 어두운 막 없이 (캐릭터·단체 사진이 가려지지 않게)
+ */
+export function InvitationCard({ invitation: inv, animating, delayMs = RESTORE_MS, variant = 'full' }: {
+  invitation: NonNullable<PublicFinalRoom['invitation']>; animating: boolean; delayMs?: number; variant?: 'full' | 'plaza';
+}) {
   return (
-    <div className={`fr-invite${animating ? ' animating' : ''}`} role="status" style={{ '--fr-door-ms': `${delayMs}ms` } as CSSProperties}>
+    <div className={`fr-invite${variant === 'plaza' ? ' plaza' : ''}${animating ? ' animating' : ''}`} role="status" style={{ '--fr-door-ms': `${delayMs}ms` } as CSSProperties}>
       <div className="fr-confetti" aria-hidden>{Array.from({ length: 24 }, (_, i) => <span key={i} style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i % 6) * 0.15}s` }} />)}</div>
       <div className="fr-invite-card">
         <h2>{inv.title}</h2>

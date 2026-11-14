@@ -30,7 +30,7 @@ import { LibraryClearOverlay, Stage2Screen, useLibraryClear } from './Stage2Scre
 import { isLibraryStage } from '../game/stage2';
 import { PhotoRoomScreen } from './PhotoRoomScreen';
 import { SeasonsRoomScreen } from './SeasonsRoomBoard';
-import { FinalStageScreen, PlazaEntryBanner, Stage3ArrivalScreen } from './FinalJourneyScene';
+import { FinalStageScreen, PlazaInvitation, Stage3ArrivalScreen } from './FinalJourneyScene';
 import { EndingPlazaOverlay } from './EndingPlazaOverlay';
 import { useBlackoutReveal } from './useBlackoutReveal';
 import { DOOR_OPEN_MS, StageDoor } from './StageDoor';
@@ -126,8 +126,8 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
   // Stage 3 ROOM 3 「마지막 약속」과 엔딩 광장 (광장에서만 참가자가 움직인다)
   const finalRoom = view.phase === 'playing' && !transit && !hold ? view.escape?.finalRoom ?? null : null;
   const plaza = view.phase === 'playing' && !transit ? view.escape?.plaza ?? null : null;
-  const plazaBanner = plaza?.invitation ?? null;
-  const plazaScene = useMemo(() => (plaza ? endingScene(plazaBanner) : null), [!!plaza, plazaBanner?.title, plazaBanner?.message, plazaBanner?.call]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 광장 현수막 글은 그리지 않는다 (2026-11-14: 초대장 카드 PlazaInvitation이 대신). 휴대폰 광장은 그대로 현수막 글
+  const plazaScene = useMemo(() => (plaza ? endingScene(null) : null), [!!plaza]); // eslint-disable-line react-hooks/exhaustive-deps
   const photo = usePhotoPhase(plaza?.photo);
   // Stage 3 방·광장이 아닌 단계 (이동·장애물·해결): 공용 단계 화면 (버스 퀴즈 화면 대신)
   const s3Step = view.phase === 'playing' && !transit && !hold && !!view.escape && !photoRoom && !seasons && !finalRoom && !plaza;
@@ -157,7 +157,7 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
           {photoRoom && <PhotoRoomScreen view={view} />}
           {seasons && <SeasonsRoomScreen room={seasons} />}
           {finalRoom && <FinalStageScreen view={view} room={finalRoom} names={participantNames} />}
-          {plazaScene && <PlazaEntryBanner view={view} />}
+          {plazaScene && !plaza?.rankingVisible && <PlazaInvitation view={view} />}
           {plazaScene && <EndingPlazaOverlay phase={photo} />}
           {/* 최종 순위: 엔딩 광장 위에 겹쳐 표시 (운영자 ON/OFF). 광장 장면은 뒤에서 그대로 */}
           {plazaScene && plaza?.rankingVisible && <FinalRankingOverlay ranking={view.ranking} />}

@@ -14,7 +14,7 @@
  *   단체 사진 카운트다운 시작 / 재개(ESCAPE_PHOTO), 그리고 「최종 순위 표시」 ON/OFF(ESCAPE_RANKING):
  *   순위는 엔딩 광장 위에 겹쳐 보일 뿐 장면이 바뀌지 않는다 (2026-11-10, 예전 FINISH_GAME 화면 전환 대체).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { duoHintCost, type FinalRoom, type PublicFinalRoom, validateFinalRoom } from '../game/finalRoom';
 import type { PublicView } from '../game/publicView';
 import type { GameCommand, GameContext, GameState } from '../game/types';
@@ -22,6 +22,7 @@ import { FinalRoomBoard } from '../projector/FinalRoomBoard';
 import { AFTER_SOLVE, malfunctionTotalMs } from '../projector/finalJourney';
 import { useCodeEntry } from '../projector/room3CodeEntry';
 import { usePhotoPhase } from '../shared/photoPhase';
+import { publishLiveEntry } from '../shared/liveCodeEntry';
 
 type Send = (cmd: GameCommand, success?: string) => Promise<void>;
 
@@ -40,6 +41,12 @@ export function FinalRoomPanel({ room, view, state, ctx, send }: { room: FinalRo
     resetKey: active?.id ?? '-',
     onSubmit: (code) => (active ? run({ type: 'ESCAPE_MECH', roomId: room.id, action: { kind: 'auth', circuit: active.id, code } }) : undefined),
   });
+  // 초대장은 프로젝터와 같이 종착역 도착 뒤에만 (2026-11-14): 해결을 직접 본 순간(이 기기 시각) 또는 서버 기록 시각부터 AFTER_SOLVE.invitationAt
+  const showInvitation = useAfterSolve(view.solved, view.solvedAt, AFTER_SOLVE.invitationAt);
+  // 입력 중 숫자를 같은 브라우저의 공개 화면에 실시간으로 (2026-11-14, liveCodeEntry). 화면을 떠나면 비운다
+  const liveCircuit = view.phase === 'active' ? active?.id ?? null : null;
+  useEffect(() => { if (liveCircuit) publishLiveEntry({ circuit: liveCircuit, digits: entry.digits }); }, [liveCircuit, entry.digits]);
+  useEffect(() => () => { if (liveCircuit) publishLiveEntry({ circuit: liveCircuit, digits: '' }); }, [liveCircuit]);
   if (!es || !ctx.escape) return null;
   const report = validateFinalRoom(room);
   const nextStep = ctx.escape.steps[es.stepIndex + 1];
@@ -50,16 +57,16 @@ export function FinalRoomPanel({ room, view, state, ctx, send }: { room: FinalRo
     <section className="xw-op sr-op">
       <div className="xw-op-progress">
         FINAL STAGE · ROOM 3 {room.title} ·{' '}
-        {view.phase === 'waiting' ? <b>미션 안내 · 운영자 시작 대기</b> : view.solved ? <b>완료 · 초대장 공개 중</b> : <b>보안 회로 {active?.label} 인증 중 ({restoredCount}/{view.circuits.length} 복구)</b>}
+        {view.phase === 'waiting' ? <b>미션 안내 · 운영자 시작 대기</b> : view.solved ? <b>{showInvitation ? '완료 · 초대장 공개 중' : '완료 · 수리·출발 → 종착역 도착 뒤 초대장'}</b> : <b>보안 회로 {active?.label} 인증 중 ({restoredCount}/{view.circuits.length} 복구)</b>}
       </div>
       {report.errors.length > 0 && <div className="lib-op-guide pr-op-pending"><b>설정 오류</b><ul>{report.errors.map((e) => <li key={e}>{e}</li>)}</ul></div>}
       <div className="sr-op-stage">
-        <FinalRoomBoard room={view} names={names} busy={busy}
+        <FinalRoomBoard room={view} names={names} busy={busy} showInvitation={showInvitation}
           entry={view.phase === 'active' ? entry : undefined}
           onStart={view.phase === 'waiting' && nextStep?.kind === 'investigation' ? start : undefined}
           onHintRequest={view.phase === 'active' ? openHints : undefined} />
       </div>
-      {view.phase === 'active' && <p className="hint">키패드를 누르거나, 입력칸을 누른 뒤 키보드로 입력 (숫자 · Backspace · Esc 지움 · Enter 확인). 틀려도 감점·초기화 없음. 프로젝터에는 결과(대기/실패/성공)만 보이고 입력 숫자는 보이지 않습니다.</p>}
+      {view.phase === 'active' && <p className="hint">키패드를 누르거나, 입력칸을 누른 뒤 키보드로 입력 (숫자 · Backspace · Esc 지움 · Enter 확인). 틀려도 감점·초기화 없음. 입력 숫자는 이 노트북 브라우저에서 연 공개 화면에 실시간으로 보입니다 (다른 기기의 공개 화면에는 결과만).</p>}
       {active && view.phase === 'active' && (
         <div className={`fr-op-row${hintFlash ? ' flash' : ''}`} ref={hintRef} key={hintFlash}>
           <DuoHintBox room={room} view={view} circuitId={active.id} state={state} ctx={ctx} busy={busy}
@@ -156,16 +163,35 @@ export function EndingPanel({ view, send }: { view: PublicView; send: Send }) {
         </button>
         <span className="hint">캐릭터 자리는 옮기지 않습니다. 0이 되면 그 자리에서 멈춥니다.</span>
       </div>
-      <div className="xw-op-actions">
-        <span>최종 순위 표시</span>
-        <div className="frk-toggle" role="group" aria-label="최종 순위 표시">
-          <button className={!plaza.rankingVisible ? 'primary' : ''} aria-pressed={!plaza.rankingVisible} disabled={busy || !plaza.rankingVisible}
-            onClick={() => void run({ type: 'ESCAPE_RANKING', visible: false }, '최종 순위 숨김')}>OFF</button>
-          <button className={plaza.rankingVisible ? 'primary' : ''} aria-pressed={plaza.rankingVisible} disabled={busy || plaza.rankingVisible}
-            onClick={() => void run({ type: 'ESCAPE_RANKING', visible: true }, '최종 순위 표시')}>ON</button>
-        </div>
-        <span className="hint">{plaza.rankingVisible ? '프로젝터: 엔딩 광장 위에 최종 순위 표시 중' : '프로젝터: 엔딩 광장만 보임'} · 장면·캐릭터 자리·단체 사진은 그대로입니다.</span>
+      {/* 시상 (2026-11-14: 눈에 띄게) — 기존 최종 순위 오버레이(시상대 1·2·3위 + 나머지 순위)를 광장 위에 켜고 끈다 (ESCAPE_RANKING) */}
+      <div className="xw-op-actions end-award">
+        {plaza.rankingVisible
+          ? <button className="end-award-btn on" disabled={busy} onClick={() => void run({ type: 'ESCAPE_RANKING', visible: false }, '시상 닫기')}>🏆 시상 닫기</button>
+          : <button className="primary end-award-btn" disabled={busy} onClick={() => void run({ type: 'ESCAPE_RANKING', visible: true }, '시상 시작')}>🏆 시상 시작</button>}
+        <span className="hint">{plaza.rankingVisible ? '프로젝터: 광장 위에 시상대(1·2·3위)와 최종 순위 표시 중' : '누르면 프로젝터 광장 위에 시상대(1·2·3위)와 최종 순위가 나옵니다'} · 장면·캐릭터 자리·단체 사진은 그대로입니다.</span>
       </div>
     </section>
   );
+}
+
+/**
+ * 해결 뒤 afterMs가 지났는가 (운영자 화면 초대장 시점, 프로젝터 최종 여정과 같은 시간표).
+ * 해결을 이 화면에서 직접 봤으면 그 순간(이 기기 시각)부터, 처음 연 화면이면 서버 기록 시각(solvedAt)부터.
+ */
+function useAfterSolve(solved: boolean, solvedAt: number | null, afterMs: number): boolean {
+  const prev = useRef<boolean | null>(null);
+  const anchor = useRef<number | null>(null);
+  if (prev.current !== solved) {
+    anchor.current = !solved ? null : prev.current === false ? Date.now() : solvedAt;
+    prev.current = solved;
+  }
+  const at = anchor.current;
+  const left = solved ? (at === null ? 0 : at + afterMs - Date.now()) : null;
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (left === null || left <= 0) return undefined;
+    const t = window.setTimeout(tick, left + 16);
+    return () => window.clearTimeout(t);
+  }, [left !== null && left > 0, at]); // eslint-disable-line react-hooks/exhaustive-deps
+  return left !== null && left <= 0;
 }

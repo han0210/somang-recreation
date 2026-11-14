@@ -13,13 +13,14 @@
 import { type CSSProperties, useEffect, useReducer, useRef } from 'react';
 import type { PublicFinalRoom } from '../game/finalRoom';
 import type { PublicView } from '../game/publicView';
-import { FinalInvitation, FinalRoomBoard } from './FinalRoomBoard';
+import { FinalInvitation, FinalRoomBoard, InvitationCard } from './FinalRoomBoard';
 import {
   BANNER, type Box, FINAL_JOURNEY_ASSETS as A, finalJourneyBeat, JOURNEY_TEXT, JOURNEY_TIMING as T, type JourneyBeat, type JourneyScene,
   plazaBannerState, SIGNAL, STOP_X, trainBox, trainLayers, TRAIN_SCALE,
 } from './finalJourney';
 import { px } from './room3Layout';
 import { TrainPassengers } from './TrainPassengers';
+import { useLiveEntry } from '../shared/liveCodeEntry';
 import { type SeatedPassenger, trainPassengers } from '../lobby/seatedPassengers';
 
 const ms = (v: number) => `${Math.round(v)}ms`;
@@ -59,7 +60,9 @@ export function useFinalJourney(view: PublicView, room: PublicFinalRoom) {
 /** ROOM 3 단계의 프로젝터 화면 */
 export function FinalStageScreen({ view, room, names }: { view: PublicView; room: PublicFinalRoom; names?: Record<string, string> }) {
   const { beat, t } = useFinalJourney(view, room);
-  if (beat === 'board' || beat === 'restored') return <FinalRoomBoard room={room} names={names} showInvitation={false} />;
+  // 운영자가 입력 중인 숫자 (같은 노트북 브라우저 실시간, 2026-11-14)
+  const liveDigits = useLiveEntry(room.phase === 'active' ? room.circuits.find((c) => c.active)?.id ?? null : null);
+  if (beat === 'board' || beat === 'restored') return <FinalRoomBoard room={room} names={names} showInvitation={false} liveDigits={liveDigits} />;
   return <FinalJourneyScene key={beat} beat={beat} t={t} room={room} seated={trainPassengers(view.participants)} />;
 }
 
@@ -160,7 +163,19 @@ function Banner({ text, kind, instant }: { text: { tag: string; main: string; su
   );
 }
 
-/** D: 엔딩 광장(기존 장면) 위에 들어간 직후 잠깐 보이는 안내 문구. 광장 장면·순위·단체 사진은 그대로 */
+/**
+ * 엔딩 광장 초대장 (2026-11-14 사용자 결정): 광장 현수막 글·진입 안내 대신 ROOM 3 종착역 뒤와 같은 마지막 교제 초대장(문구·효과 그대로).
+ * 광장에 들어가는 순간을 직접 봤으면 떠오름 효과, 새로 연 화면은 바로 보임. 캐릭터가 가려지지 않게 현수막 자리에 놓는다.
+ */
+export function PlazaInvitation({ view }: { view: PublicView }) {
+  const inv = view.escape?.plaza?.invitation ?? null;
+  const enteredAt = useLiveAnchor(view.escape?.plaza ? `plaza:${view.escape.step.id}` : null, view.escape?.stepEnteredAt ?? null);
+  const fresh = enteredAt !== null && Date.now() - enteredAt < 1500;
+  if (!inv) return null;
+  return <InvitationCard invitation={inv} animating={fresh} delayMs={0} variant="plaza" />;
+}
+
+/** D: 엔딩 광장(기존 장면) 위에 들어간 직후 잠깐 보이는 안내 문구. 광장 장면·순위·단체 사진은 그대로 (2026-11-14부터 공개 화면은 PlazaInvitation을 쓴다) */
 export function PlazaEntryBanner({ view }: { view: PublicView }) {
   const enteredAt = useLiveAnchor(view.escape?.plaza ? `plaza:${view.escape.step.id}` : null, view.escape?.stepEnteredAt ?? null);
   const s = plazaBannerState(enteredAt, Date.now());

@@ -1460,3 +1460,10 @@ button.r3-hintbar:disabled { opacity: .6; cursor: default; }
   .s3-door.closing .s3-door-leaf, .s3-door.closing .s3-door-text { animation: none; }
   .s3-door.opening .s3-door-leaf { animation: none; display: none; }
 }
+
+/* ───── 엔딩 광장 초대장 (2026-11-14, PlazaInvitation): 현수막 자리(위쪽 가운데)에, 어두운 막 없이. 문구·카드·색종이·떠오름은 ROOM 3 초대장과 같음 ───── */
+.fr-invite.plaza { background: transparent; align-items: flex-start; pointer-events: none; z-index: 9; }
+.fr-invite.plaza .fr-invite-card { margin-top: calc(var(--px) * 40); transform-origin: 50% 0; scale: 0.8; }
+/* 운영자 엔딩 패널 시상 버튼 (2026-11-14): 크게 */
+.end-award-btn { font-size: 1.15em; font-weight: 700; padding: 0.6em 1.4em; }
+.end-award-btn.on { background: #6b4a12; color: #ffe9a8; border-color: #e8c36f; }
