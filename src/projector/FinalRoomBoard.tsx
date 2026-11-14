@@ -315,19 +315,34 @@ export function FinalInvitation({ room, animating, delayMs = RESTORE_MS }: { roo
 }
 
 /**
- * 마지막 교제 초대장 (문구·종이 카드·색종이·떠오름 효과). ROOM 3 종착역 뒤와 엔딩 광장(2026-11-14, 광장 현수막 대신)이 같이 쓴다.
+ * 마지막 교제 초대장 프레임 (종이 카드·색종이·떠오름 효과).
  * @param variant plaza: 광장 위쪽 현수막 자리에 작게, 어두운 막 없이 (캐릭터·단체 사진이 가려지지 않게)
  */
 export function InvitationCard({ invitation: inv, animating, delayMs = RESTORE_MS, variant = 'full' }: {
-  invitation: NonNullable<PublicFinalRoom['invitation']>; animating: boolean; delayMs?: number; variant?: 'full' | 'plaza';
+  invitation: NonNullable<PublicFinalRoom['invitation']>; animating: boolean; delayMs?: number; variant?: 'full' | 'plaza' | 'terminal';
 }) {
   return (
-    <div className={`fr-invite${variant === 'plaza' ? ' plaza' : ''}${animating ? ' animating' : ''}`} role="status" style={{ '--fr-door-ms': `${delayMs}ms` } as CSSProperties}>
+    <div className={`fr-invite${variant === 'full' ? '' : ` ${variant}`}${animating ? ' animating' : ''}`} role="status" style={{ '--fr-door-ms': `${delayMs}ms` } as CSSProperties}>
       <div className="fr-confetti" aria-hidden>{Array.from({ length: 24 }, (_, i) => <span key={i} style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i % 6) * 0.15}s` }} />)}</div>
       <div className="fr-invite-card">
-        <h2>{inv.title}</h2>
-        <p className="fr-invite-msg">{inv.message.split('\n').map((line, i) => <span key={i}>{line}<br /></span>)}</p>
-        <p className="fr-invite-call">{inv.call}</p>
+        {variant === 'terminal' ? (
+          <div className="fr-terminal-copy">
+            <p className="fr-terminal-brand">PATIENCE OF HOPE</p>
+            <h2>마지막 종착역</h2>
+            <p className="fr-terminal-arrival"><strong>소망호가 마지막 종착역에 도착했습니다!</strong></p>
+            <p>함께 웃고, 함께 기도하며<br />소중한 추억을 만들어 온 우리.</p>
+            <p>그동안 함께했던 모든 순간이<br />하나의 아름다운 여정이 되었습니다.</p>
+            <p>하지만 우리의 이야기는<br />여기서 끝나지 않습니다.</p>
+            <p className="fr-terminal-date"><strong>11월 21일, 우리 모두 함께!</strong></p>
+            <p>우리의 마지막 추억도 함께 만들어 주세요.</p>
+            <p className="fr-terminal-date"><strong>11월 21일, 소망부 마지막 교제에서 만나요!</strong></p>
+            <p className="fr-terminal-signature"><em>With Love, 소망부</em></p>
+          </div>
+        ) : <>
+          <h2>{inv.title}</h2>
+          <p className="fr-invite-msg">{inv.message.split('\n').map((line, i) => <span key={i}>{line}<br /></span>)}</p>
+          <p className="fr-invite-call">{inv.call}</p>
+        </>}
       </div>
     </div>
   );

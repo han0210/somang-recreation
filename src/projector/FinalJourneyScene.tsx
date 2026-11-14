@@ -13,7 +13,7 @@
 import { type CSSProperties, useEffect, useReducer, useRef } from 'react';
 import type { PublicFinalRoom } from '../game/finalRoom';
 import type { PublicView } from '../game/publicView';
-import { FinalInvitation, FinalRoomBoard, InvitationCard } from './FinalRoomBoard';
+import { FinalRoomBoard, InvitationCard } from './FinalRoomBoard';
 import {
   BANNER, type Box, FINAL_JOURNEY_ASSETS as A, finalJourneyBeat, JOURNEY_TEXT, JOURNEY_TIMING as T, type JourneyBeat, type JourneyScene,
   plazaBannerState, SIGNAL, STOP_X, trainBox, trainLayers, TRAIN_SCALE,
@@ -124,6 +124,7 @@ export function FinalJourneyScene({ beat, t, room, text: textOverride, seated = 
     : beat === 'repair' ? { base: 'stop', to: 'clear' }
     : { base: 'clear', to: null };
   const headlights = beat === 'repair' || beat === 'departure';
+  const invitation = beat === 'invitation' ? room?.invitation : null;
   return (
     <div className={`fj-screen beat-${beat} scene-${scene}`} style={style} aria-label="소망호 최종 여정">
       <img className="fj-layer fj-bg" src={scene === 'tunnel' ? A.tunnel : A.terminal} alt="" style={at({ x: 0, y: 0, w: 1920, h: 1080 })} />
@@ -138,8 +139,9 @@ export function FinalJourneyScene({ beat, t, room, text: textOverride, seated = 
         {headlights && <img className="fj-fx fj-bloom" src={A.headlightBloom} alt="" style={at(fx.bloom)} />}
         {beat === 'repair' && <div className="fj-fx fj-sparks" aria-hidden style={{ ...at(fx.sparks), backgroundImage: `url(${A.sparks})` }} />}
       </div>
-      <Banner text={text} kind={beat === 'repair' || beat === 'departure' ? 'ok' : 'info'} instant={bannerInstant} />
-      {beat === 'invitation' && room?.invitation && <FinalInvitation room={room} animating={t < 1500} delayMs={0} />}
+      {invitation
+        ? <InvitationCard invitation={invitation} animating={t < 1500} delayMs={0} variant="terminal" />
+        : <Banner text={text} kind={beat === 'repair' || beat === 'departure' ? 'ok' : 'info'} instant={bannerInstant} />}
     </div>
   );
 }

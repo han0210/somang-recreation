@@ -1199,6 +1199,11 @@ button.r3-hintbar:disabled { opacity: .6; cursor: default; }
 .fr-invite-card h2 { margin: 0 0 calc(var(--px) * 12); font-size: calc(var(--px) * 30); color: #8a2a1a; }
 .fr-invite-msg { margin: 0 0 calc(var(--px) * 14); font-size: calc(var(--px) * 18); line-height: 1.6; }
 .fr-invite-call { margin: 0; font-size: calc(var(--px) * 26); color: #b0401e; }
+.fr-terminal-copy { display: grid; gap: calc(var(--px) * 8); font-size: calc(var(--px) * 18); line-height: 1.35; }
+.fr-terminal-copy p, .fr-terminal-copy h2 { margin: 0; }
+.fr-terminal-brand, .fr-terminal-signature { font-size: calc(var(--px) * 14); }
+.fr-terminal-arrival, .fr-terminal-date { font-size: calc(var(--px) * 22); }
+.fr-terminal-date { color: #8a2a1a; }
 .fr-confetti span { position: absolute; top: -5%; width: calc(var(--px) * 6); height: calc(var(--px) * 6); background: #ffe066; animation: fr-fall 3.2s linear infinite; }
 .fr-confetti span:nth-child(3n) { background: #ff9a8a; } .fr-confetti span:nth-child(3n + 1) { background: #9fe08a; }
 @keyframes fr-fall { to { transform: translateY(calc(var(--px) * 600)) rotate(360deg); } }

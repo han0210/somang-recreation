@@ -1,11 +1,49 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { SOMANG_EXPRESS_SCALE } from '../art/somangExpressV2';
+import type { PublicFinalRoom } from '../game/finalRoom';
+import { FinalJourneyScene } from './FinalJourneyScene';
+import { InvitationCard } from './FinalRoomBoard';
 import {
   AFTER_SOLVE, BANNER, FINAL_JOURNEY_ASSETS as A, finalJourneyBeat, JOURNEY_TIMING as T, malfunctionTotalMs, plazaBannerState, RAIL_Y, SIGNAL, STOP_X, TRAIN_H, TRAIN_SCALE, TRAIN_SRC, TRAIN_W, trainBox, trainLayers,
 } from './finalJourney';
 
 const pngSize = (url: string) => { const buf = readFileSync(`public${url}`); return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) }; };
+
+describe('종착역 도착 초대장', () => {
+  const invitation = { title: '광장 제목', message: '광장 본문', call: '광장 안내' };
+  const room = { invitation } as PublicFinalRoom;
+  const renderBeat = (beat: 'terminal' | 'invitation') => renderToStaticMarkup(createElement(FinalJourneyScene, { beat, t: 0, room }));
+
+  it('초대장 구간에 승인 문안만 한 번 표시한다', () => {
+    const html = renderBeat('invitation');
+    expect(html.match(/<div class="fr-terminal-copy">(.*?)<\/div>/)?.[1]).toBe([
+      '<p class="fr-terminal-brand">PATIENCE OF HOPE</p>',
+      '<h2>마지막 종착역</h2>',
+      '<p class="fr-terminal-arrival"><strong>소망호가 마지막 종착역에 도착했습니다!</strong></p>',
+      '<p>함께 웃고, 함께 기도하며<br/>소중한 추억을 만들어 온 우리.</p>',
+      '<p>그동안 함께했던 모든 순간이<br/>하나의 아름다운 여정이 되었습니다.</p>',
+      '<p>하지만 우리의 이야기는<br/>여기서 끝나지 않습니다.</p>',
+      '<p class="fr-terminal-date"><strong>11월 21일, 우리 모두 함께!</strong></p>',
+      '<p>우리의 마지막 추억도 함께 만들어 주세요.</p>',
+      '<p class="fr-terminal-date"><strong>11월 21일, 소망부 마지막 교제에서 만나요!</strong></p>',
+      '<p class="fr-terminal-signature"><em>With Love, 소망부</em></p>',
+    ].join(''));
+    expect(html.match(/class="fr-invite-card"/g)).toHaveLength(1);
+    expect(html).not.toContain('fj-banner info');
+    expect(html).not.toContain(invitation.title);
+  });
+
+  it('도착 안내 구간과 광장 카드는 기존 문구 경로를 사용한다', () => {
+    expect(renderBeat('terminal')).toContain('소망호가 마지막 종착역에 도착했습니다</span>');
+    expect(renderBeat('terminal')).not.toContain('fr-invite-card');
+    const plaza = renderToStaticMarkup(createElement(InvitationCard, { invitation, variant: 'plaza', animating: false }));
+    expect(plaza).toContain(invitation.title);
+    expect(plaza).not.toContain('fr-terminal-copy');
+  });
+});
 
 describe('최종 여정 배치 (1920 × 1080, ASSET_QA_REPORT)', () => {
   it('그림 파일 크기 = 보고서 표', () => {
