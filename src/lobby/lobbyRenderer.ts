@@ -74,6 +74,17 @@ export interface LobbyFrame {
    * 보이는 자리는 20개(창 10 × 2) — 21번째부터는 그리지 않는다 (탑승·자격은 그대로, 화면 표시만 없음).
    */
   seated?: Array<{ id: string; avatar: AvatarSpec }>;
+  /** 휴대폰 처음 로비 (2026-11-14 승인 모바일 UI): 탑승 문 위 「소망호 탑승」 표시. 없으면 그리지 않는다 (프로젝터는 넘기지 않음) */
+  marker?: WorldMarker | null;
+}
+
+/** 월드에 붙는 표시 그림 (에셋 픽셀 좌표) + 앱이 쓰는 글자. 카메라와 함께 움직이고 캐릭터 뒤에 그린다 */
+export interface WorldMarker {
+  image: CanvasImageSource;
+  x: number; y: number; w: number; h: number;
+  text: string;
+  /** 글자 가운데 (에셋 픽셀) */
+  textX: number; textY: number; textSize: number;
 }
 
 /**
@@ -164,8 +175,11 @@ const TAG_FONT = 16; // 에셋 픽셀 (프로젝터: 승인 미리보기의 이�
 
 /**
  * @param options.tagFont 이름표 글자 크기 (에셋 픽셀). 휴대폰은 PHONE_TAG_FONT
+ * @param options.selfTag 내 캐릭터 머리 위 이름표 (기본 true). 휴대폰 승인 모바일 UI(2026-11-14)는 false —
+ *   이름은 왼쪽 위 이름 칩에 있고, 머리 위에는 작은 금색 화살표만 남긴다. 다른 참가자 이름표·프로젝터는 그대로.
  */
-export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, options: { tagFont?: number; endingArt?: EndingArt | null } = {}) {
+export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, options: { tagFont?: number; endingArt?: EndingArt | null; selfTag?: boolean } = {}) {
+  const selfTag = options.selfTag ?? true;
   const tagFont = options.tagFont ?? TAG_FONT;
   const TAG_H = Math.round(tagFont * 1.5);
   const ctx = canvas.getContext('2d')!;
@@ -206,6 +220,15 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(name, Math.round(cx), y + TAG_H / 2 + 1);
+  }
+
+  /** 탑승 문 표시: 승인 PNG를 최근접으로 늘려 그리고 글자는 앱이 쓴다 */
+  function drawMarker(m: WorldMarker) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(m.image, Math.round(m.x), Math.round(m.y), Math.round(m.w), Math.round(m.h));
+    ctx.restore();
+    label(m.text, m.textX, m.textY, m.textSize, '#f6e3bf', '#1e130d');
   }
 
   /** 캐릭터 머리 꼭대기에서 발 기준선까지의 높이 (에셋 픽셀, 이름표 위치용) */
@@ -474,6 +497,7 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
       }
 
       // 7. 들어가는 중인 캐릭터. 처음 로비: 객차 문으로 걸어가 계단을 올라 사라짐 / 그 밖: 포털로 빨려 들어가며 작아짐 + 반짝임
+      if (scene.kind === 'initial' && frame.marker) drawMarker(frame.marker);
       for (const e of scene.kind === 'initial' ? frame.entering ?? [] : []) boardTrain(e, frame.now);
       for (const e of scene.kind === 'initial' ? [] : frame.entering ?? []) {
         const k = Math.min(1, (frame.now - e.startedAt) / ENTER_FX_MS);
@@ -504,12 +528,16 @@ export function createLobbyRenderer(canvas: HTMLCanvasElement, art: LobbyArt, op
 
       // 9. 이름표 (겹치면 위 줄로). 기본 높이는 기존 캐릭터 기준, 더 큰 캐릭터(Idle PNG)는 머리 위로 올린다
       const tagYOf = (a: LobbyActor) => walkY - Math.max(WALKER_H * CHAR_SCALE, characterHeight(a.avatar)) - TAG_H - 4;
-      const rows = layoutTags(ordered.map((a) => ({ id: a.id, x: smooth.get(a.id)!, w: tagWidth(a.name, !!a.self) })));
-      for (const a of ordered) nameTag(a.name, smooth.get(a.id)!, tagYOf(a) - (rows.get(a.id) ?? 0) * (TAG_H + 2), !!a.self);
+      // 내 이름표를 숨기면(휴대폰) 다른 사람 이름표 줄 배치에서도 뺀다 (보이지 않는 판 때문에 위로 밀리지 않게)
+      const tagged = ordered.filter((a) => selfTag || !a.self);
+      const rows = layoutTags(tagged.map((a) => ({ id: a.id, x: smooth.get(a.id)!, w: tagWidth(a.name, !!a.self) })));
+      for (const a of tagged) nameTag(a.name, smooth.get(a.id)!, tagYOf(a) - (rows.get(a.id) ?? 0) * (TAG_H + 2), !!a.self);
       const me = ordered.find((a) => a.self);
       if (me) {
+        // 내 표시 화살표: 이름표가 있으면 그 위, 없으면 머리 바로 위
         const x = Math.round(smooth.get(me.id)!);
-        const y = tagYOf(me) - (rows.get(me.id) ?? 0) * (TAG_H + 2) - 16 + Math.round(Math.sin(frame.now / 200) * 3);
+        const top = selfTag ? tagYOf(me) - (rows.get(me.id) ?? 0) * (TAG_H + 2) : tagYOf(me) + TAG_H - 2;
+        const y = top - 16 + Math.round(Math.sin(frame.now / 200) * 3);
         ctx.fillStyle = '#ffe28a';
         for (let i = 0; i < 8; i++) ctx.fillRect(x - 8 + i, y + i, 16 - i * 2, 1);
       }

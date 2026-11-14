@@ -1,6 +1,7 @@
 /**
  * 참가자 페이지 (/join/, 휴대폰, 가로 화면 기준).
- * QR → 환영·가로 전환 안내 → 이름 입력 → 캐릭터 확인 → 공유 로비 → 포털 "입장하기" → 출발 대기.
+ * QR → 환영·가로 전환 안내 → 이름 입력 → 캐릭터 확인 → 공유 로비 → 소망호 객차 문 앞 "탑승하기" → 출발 대기.
+ * 화면 틀은 승인 모바일 UI mobile-approved-v1 (2026-11-14, mobileUi.ts · styles.css 「휴대폰 승인 모바일 UI」): 글자는 Galmuri.
  * 판단은 모두 서버(participant-join)가 하고, 이 화면은 joinController의 상태를 그린다.
  * 운영자 조작·정답 데이터는 없다 (공개 상태 PublicView만 구독).
  */
@@ -31,15 +32,13 @@ export const WELCOME = '소망부 레크리에이션에 오신 걸 환영합니�
 export const ROTATE = '휴대폰을 가로로 전환해주세요.';
 export const ROTATE_SUB = '가로 화면에서 이름을 입력하고 캐릭터를 움직일 수 있어요.';
 
-type Boot =
+export type Boot =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'ready'; controller: JoinController; source: PublicStateSource; connect: LobbyConnector };
 
 export function JoinApp() {
   const [boot, setBoot] = useState<Boot>({ kind: 'loading' });
-  const orientation = useOrientation();
-  const kb = useKeyboardOpen();
 
   useEffect(() => {
     void loadFonts();
@@ -67,6 +66,16 @@ export function JoinApp() {
     return () => { cancelled = true; source?.close(); };
   }, []);
 
+  return <JoinScreen boot={boot} />;
+}
+
+/**
+ * 휴대폰 화면 틀: 배경 · 세로 안내 · 단계별 화면. 서버 연결(boot)은 밖에서 받는다
+ * (JoinApp = 실제 서버, 개발 미리보기 #/join-ui = 가상 서버).
+ */
+export function JoinScreen({ boot }: { boot: Boot }) {
+  const orientation = useOrientation();
+  const kb = useKeyboardOpen();
   return (
     <main className={`join join-${orientation} ${kb ? 'kb-open' : ''}`}>
       <SceneBackdrop />
@@ -94,8 +103,8 @@ function RotateGuide() {
   );
 }
 
-function Panel({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
-  return <section className={`join-panel ${wide ? 'wide' : ''}`}>{children}</section>;
+function Panel({ children, wide, className = '' }: { children: React.ReactNode; wide?: boolean; className?: string }) {
+  return <section className={`join-panel ${wide ? 'wide' : ''} ${className}`}>{children}</section>;
 }
 
 function JoinFlow({ controller, source, connect }: { controller: JoinController; source: PublicStateSource; connect: LobbyConnector }) {
@@ -129,28 +138,29 @@ function JoinFlow({ controller, source, connect }: { controller: JoinController;
     case 'busy':
       return <Panel><p className="join-muted">확인 중…</p></Panel>;
     case 'enterName':
+      // 승인 시안: 패널 위 제목 · 환영 문구, 아래 「이름」 입력칸 + 확인 (한 칸)
       return (
-        <Panel wide>
+        <Panel className="join-entry">
           <div className="welcome-col">
-            <GameTitle variant="panel" as="div" />
+            <GameTitle variant="panel" as="div" subtitle={false} />
             <p className="welcome">{WELCOME}</p>
-            <p className="welcome-sub">{ROTATE_SUB}</p>
           </div>
           <form className="name-form" onSubmit={submit}>
             <label htmlFor="join-name">이름</label>
             <div className="name-row">
               <input id="join-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off"
-                autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={30} enterKeyHint="go" placeholder="실명을 입력해 주세요" />
+                autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={30} enterKeyHint="go" placeholder="실명을 입력해 주세요"
+                aria-invalid={state.message ? true : undefined} aria-describedby={state.message ? 'join-name-message' : undefined} />
               <button className="join-primary" type="submit" disabled={!name.trim()}>확인</button>
             </div>
-            {state.message && <p className="join-message" role="alert">{state.message}</p>}
+            {state.message && <p id="join-name-message" className="join-message" role="alert">{state.message}</p>}
           </form>
         </Panel>
       );
     case 'choose':
       return (
-        <Panel wide>
-          <p>같은 이름이 있어요. 본인을 골라 주세요.</p>
+        <Panel wide className="join-choose">
+          <p className="join-name">같은 이름이 있어요. 본인을 골라 주세요.</p>
           <div className="choose-row">
             {state.candidates.map((c) => (
               <button key={c.participantId} className="join-candidate" onClick={() => controller.choose(c.participantId)}>
@@ -163,15 +173,18 @@ function JoinFlow({ controller, source, connect }: { controller: JoinController;
         </Panel>
       );
     case 'confirm':
+      // 승인 시안: 왼쪽 캐릭터 액자, 오른쪽 질문 · 안내 · [다시 입력] [네, 맞아요]
       return (
-        <Panel wide>
-          <div className="confirm-char"><CharacterPreview spec={state.candidate.avatar} scale={4} /></div>
+        <Panel wide className="join-confirm">
+          <div className="confirm-char"><CharacterPreview spec={state.candidate.avatar} scale={3} /></div>
           <div className="confirm-col">
             <p className="join-name">{state.candidate.name} 님이 맞나요?</p>
             <p className="join-muted">확인하면 로비에 들어가 캐릭터를 움직일 수 있어요.</p>
             {state.candidate.claimed && <p className="join-message">이미 다른 휴대폰으로 연결된 이름이에요. 본인이 맞다면 운영자에게 알려 주세요.</p>}
-            <button className="join-primary" onClick={() => void controller.confirm()}>네, 맞아요</button>
-            <button className="join-secondary" onClick={controller.back}>아니요, 다시 입력</button>
+            <div className="confirm-actions">
+              <button className="join-secondary" onClick={controller.back}>아니요, 다시 입력</button>
+              <button className="join-primary" onClick={() => void controller.confirm()}>네, 맞아요</button>
+            </div>
           </div>
         </Panel>
       );
@@ -286,8 +299,8 @@ function EndingPlaza({ view, participant, connect, playerRef }: {
     <>
       <PhoneLobby participant={participant} view={view} connect={connect} mode="play" playerRef={playerRef} scene={scene} frozen={phase.kind === 'frozen'} />
       <div className="lobby-hud">
-        <span className="hud-chip px-frame">{participant.name}</span>
-        <span className="hud-chip px-frame">엔딩 광장</span>
+        <span className="hud-chip hud-name">{participant.name}</span>
+        <span className="hud-chip hud-count">엔딩 광장</span>
       </div>
       <div className="lobby-guide px-frame">
         {phase.kind === 'countdown' ? <>단체 사진 <b>{phase.secondsLeft}</b>초 전! 자리를 잡아 주세요</>
@@ -304,8 +317,8 @@ function TransitHud({ view, name, transit }: { view: PublicView; name: string; t
   return (
     <>
       <div className="lobby-hud">
-        <span className="hud-chip px-frame">{name}</span>
-        <span className="hud-chip px-frame">{stageLabel(transit.toStageId)} 입장 {entered}/{total}</span>
+        <span className="hud-chip hud-name">{name}</span>
+        <span className="hud-chip hud-count">{stageLabel(transit.toStageId)} 입장 {entered} / {total}</span>
       </div>
       <div className="lobby-guide px-frame">오른쪽 <b>{transit.toTitle}</b> 입구로 걸어가 <b>입장하기</b>를 눌러 주세요</div>
     </>
@@ -333,10 +346,10 @@ function LobbyHud({ view, name }: { view: PublicView; name: string }) {
   return (
     <>
       <div className="lobby-hud">
-        <span className="hud-chip px-frame">{name}</span>
-        <span className="hud-chip px-frame">입장 {entered}/{view.participants.length}</span>
+        <span className="hud-chip hud-name">{name}</span>
+        <span className="hud-chip hud-count">입장 {entered} / {view.participants.length}</span>
       </div>
-      <div className="lobby-guide px-frame">소망호 문 앞 계단으로 걸어가 <b>탑승하기</b>를 눌러 주세요</div>
+      {/* 승인 모바일 UI (2026-11-14): 아래 안내 줄 대신 탑승 문 위 「소망호 탑승」 표시(로비 캔버스)와 탑승 버튼 색으로 안내한다 */}
     </>
   );
 }

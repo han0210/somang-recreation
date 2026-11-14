@@ -7,6 +7,8 @@
  * mode='watch'는 입장 후 대기 화면 뒤에 로비를 보여줄 때(내 캐릭터·버튼 없음).
  * scene: 처음 로비(가운데 포털) 또는 단계 사이 로비(오른쪽 입구, 2026-11-06). 장면이 바뀌면 그 장면의 시작 위치에서 다시 시작하고,
  * 다른 장면의 위치는 보이지 않는다.
+ * 승인 모바일 UI (2026-11-14, mobileUi.ts): 내 머리 위 이름표 없음(이름은 왼쪽 위 칩), 처음 로비에서 움직이는 동안 탑승 문 위 「소망호 탑승」 표시,
+ * 이동 버튼은 기본·누름·잠김 그림, 탑승 버튼은 문 앞이면 금색·아니면(또는 요청 중) 흐린 그림. 입력 동작은 그대로.
  */
 import { useEffect, useRef, useState } from 'react';
 import type { PublicView } from '../game/publicView';
@@ -20,6 +22,7 @@ import { initialOnlyLobbyArt, type LobbyArt, loadInitialLobbyArt, loadLobbyArt }
 import { type ArtProgress, canDrawScene, retryUntil } from '../lobby/assets/artProgress';
 import { type EndingArt, loadEndingArt } from '../lobby/endingArt';
 import { loadFonts } from '../shared/fonts';
+import { boardingMarker, lobbyEnterLabel, mobileUiUrl } from './mobileUi';
 
 export interface LobbyConnector {
   (handlers: { onSnapshot(s: SnapshotMessage): void }): PhoneLobbyLink;
@@ -101,8 +104,15 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
     let renderer: ReturnType<typeof createLobbyRenderer> | null = null;
     const rebuild = () => {
       if (!art || !canvasRef.current) return;
-      renderer = createLobbyRenderer(canvasRef.current, art, { tagFont: PHONE_TAG_FONT, endingArt });
+      renderer = createLobbyRenderer(canvasRef.current, art, { tagFont: PHONE_TAG_FONT, endingArt, selfTag: false });
     };
+    // 탑승 문 표시 그림 (없어도 로비는 그대로 — 받으면 그때부터 보인다)
+    let marker: ReturnType<typeof boardingMarker> | null = null;
+    const markerImage = new Image();
+    markerImage.decoding = 'async';
+    markerImage.onload = () => { if (!stopped) marker = boardingMarker(markerImage); };
+    markerImage.onerror = () => console.warn('[join] 탑승 문 표시 그림을 불러오지 못했습니다');
+    markerImage.src = mobileUiUrl('boardingMarker');
     const isStopped = () => stopped;
     const slow = () => setArtSlow(true);
     void retryUntil(() => Promise.all([loadFonts(), loadInitialLobbyArt()]), { stopped: isStopped, onRetry: slow }).then((r) => {
@@ -150,7 +160,7 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
       const { viewW, viewH, top } = phoneView(rect.width, rect.height, sc);
       const focusX = playing || since ? selfX : sc.portalX;
       const seated = v ? seatedIn(sc, v, entering) : [];
-      renderer.draw({ now, actors, entering, portalReady: near, scene: sc, seated }, { left: phoneCameraLeft(focusX, viewW), top, viewW, viewH });
+      renderer.draw({ now, actors, entering, portalReady: near, scene: sc, seated, marker: playing ? marker : null }, { left: phoneCameraLeft(focusX, viewW), top, viewW, viewH });
     };
     raf = requestAnimationFrame(loop);
     return () => {
@@ -206,17 +216,18 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
       )}
       {mode === 'play' && (
         <>
-          <div className={`lobby-pad${frozen ? ' is-frozen' : ''}`} aria-label="이동">
-            <HoldButton label="왼쪽으로" glyph="◀" onPress={() => { if (!frozen) playerRef.current?.press(-1); }} onRelease={() => playerRef.current?.release(-1)} />
-            <HoldButton label="오른쪽으로" glyph="▶" onPress={() => { if (!frozen) playerRef.current?.press(1); }} onRelease={() => playerRef.current?.release(1)} />
+          <div className={`lobby-pad${frozen ? ' is-frozen' : ''}`} role="group" aria-label="이동">
+            <HoldButton label="왼쪽으로" glyph="◀" locked={frozen} onPress={() => { if (!frozen) playerRef.current?.press(-1); }} onRelease={() => playerRef.current?.release(-1)} />
+            <HoldButton label="오른쪽으로" glyph="▶" locked={frozen} onPress={() => { if (!frozen) playerRef.current?.press(1); }} onRelease={() => playerRef.current?.release(1)} />
           </div>
           {scene.kind !== 'ending' && <button
             type="button"
-            className={`lobby-enter ${ready ? 'is-ready' : ''}`}
+            className={`lobby-enter${ready && !busy ? ' is-ready' : ''}${busy ? ' is-busy' : ''}`}
             disabled={!ready || busy}
-            onClick={() => { const p = playerRef.current; if (p) onEnter?.(p.x()); }}
+            aria-busy={busy || undefined}
+            onClick={() => { const p = playerRef.current; if (p && !busy) onEnter?.(p.x()); }}
           >
-            {scene.kind === 'initial' ? (busy ? '탑승 중…' : '탑승하기') : busy ? '입장 중…' : '입장하기'}
+            {lobbyEnterLabel(scene, ready, !!busy)}
           </button>}
         </>
       )}
@@ -227,18 +238,23 @@ export function PhoneLobby({ participant, view, connect, mode, enteringSince, pl
 /**
  * 누르고 있는 동안만 이동하는 버튼.
  * 손가락을 떼거나(pointerup) 시스템이 터치를 취소하거나(pointercancel) 손가락이 버튼 밖으로 나가 포인터를 잃으면 즉시 멈춘다.
+ * 그림: 기본 / 누르는 중(is-pressed — 터치에서는 :active가 믿을 만하지 않아 상태로 표시) / 잠김(locked: 단체 사진 멈춤).
+ * 잠김은 disabled 속성 대신 aria-disabled로 표시한다 — 누르고 있던 손가락을 뗄 때(pointerup) 정지가 항상 전달되게 (기존 동작 그대로).
  */
-function HoldButton({ label, glyph, onPress, onRelease }: { label: string; glyph: string; onPress(): void; onRelease(): void }) {
+function HoldButton({ label, glyph, locked = false, onPress, onRelease }: { label: string; glyph: string; locked?: boolean; onPress(): void; onRelease(): void }) {
   const active = useRef(false);
-  const end = () => { if (active.current) { active.current = false; onRelease(); } };
+  const [pressed, setPressed] = useState(false);
+  const end = () => { setPressed(false); if (active.current) { active.current = false; onRelease(); } };
   return (
     <button
       type="button"
-      className="lobby-move"
+      className={`lobby-move${pressed && !locked ? ' is-pressed' : ''}${locked ? ' is-disabled' : ''}`}
       aria-label={label}
+      aria-disabled={locked || undefined}
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture?.(e.pointerId);
+        setPressed(true);
         if (!active.current) { active.current = true; onPress(); }
       }}
       onPointerUp={end}

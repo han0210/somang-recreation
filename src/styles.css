@@ -1348,3 +1348,90 @@ button.r3-hintbar:disabled { opacity: .6; cursor: default; }
 @keyframes stage-handoff-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes stage-handoff-out { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .stage-handoff-black.out, .stage-handoff-black.reveal { animation-duration: 1ms; } }
+
+/* ───── 휴대폰 승인 모바일 UI mobile-approved-v1 (2026-11-14, /join/) ─────
+   틀 PNG 15장(public/assets/lobby/ui/mobile-approved-v1/, src/join/mobileUi.ts)을 9-slice로 늘려 쓴다.
+   보이는 틀은 PNG 안 (3, 3)에서 시작하고 모서리 장식까지 9px 안에 들어가므로 테두리 9px(1:1, 늘리지 않음) + 가운데 채움.
+   글자·화살표 기호는 Galmuri. 기준 화면 844 × 390 (승인 시안), 위치는 safe-area를 더해 맞춘다.
+   모두 .join 안에서만 적용된다 (프로젝터·운영자 화면 무관). */
+.join {
+  --mui-side: max(36px, calc(env(safe-area-inset-left) + 8px));
+  --mui-side-r: max(36px, calc(env(safe-area-inset-right) + 8px));
+  --mui-top: max(20px, calc(env(safe-area-inset-top) + 8px));
+  --mui-bottom: calc(20px + env(safe-area-inset-bottom));
+  --mui-ink: #f6e3bf;
+  --mui-muted: #d8bf94;
+  --mui-dark-ink: #3a2414;
+}
+.join .join-backdrop-canvas { filter: brightness(0.92); }
+
+/* 등록·확인 패널 */
+.join .join-panel { border-style: solid; border-width: 9px; border-image: url(/assets/lobby/ui/mobile-approved-v1/entry-panel.png) 9 fill / 9px stretch;
+  background: transparent; box-shadow: none; border-radius: 0; padding: 12px 22px 16px; color: var(--mui-ink); max-width: min(624px, 100%); }
+.join .join-panel .game-title-main { color: var(--mui-ink); font-size: clamp(20px, 7vh, 28px); text-shadow: 2px 2px 0 #1e130d; }
+.join .join-panel .welcome { font-size: clamp(13px, 3.8vh, 15px); color: #e8c98f; text-shadow: none; font-weight: 400; }
+.join .join-panel .join-name { color: var(--mui-ink); font-size: clamp(17px, 5.4vh, 21px); }
+.join .join-panel .join-muted { color: var(--mui-muted); font-size: 14px; }
+.join .join-panel .join-message { color: #ffb8a8; font-size: 14px; }
+.join .join-entry { width: min(624px, 100%); align-items: stretch; gap: 10px; }
+.join .join-entry .welcome-col { flex: none; text-align: center; gap: 4px; }
+.join .join-entry .welcome-col .game-title { align-items: center; }
+.join .join-entry .name-form { flex: none; gap: 6px; }
+.join .name-form label { color: var(--mui-ink); font-size: 14px; }
+.join .name-row { gap: 12px; align-items: stretch; }
+/* 이름 입력칸: 승인 틀 + 진짜 입력칸 (16px 이상 → iOS 확대 없음) */
+.join .name-row input { border-style: solid; border-width: 9px; border-image: url(/assets/lobby/ui/mobile-approved-v1/name-input-frame.png) 9 fill / 9px stretch;
+  border-radius: 0; box-shadow: none; background: transparent; color: #2b1a10; font-size: 18px; padding: 4px 8px; min-height: 52px; box-sizing: border-box; }
+.join .name-row input::placeholder { color: #7d6347; opacity: 1; }
+.join .name-row input[aria-invalid='true'] { outline: 2px solid #ff9b86; outline-offset: 1px; }
+/* 버튼: 확인(금색) / 잠김 / 보조 */
+.join .join-primary, .join .join-secondary { border-style: solid; border-width: 9px; border-radius: 0; box-shadow: none; background: transparent; image-rendering: pixelated;
+  min-height: 52px; min-width: 112px; padding: 0 10px; font-size: 17px; font-weight: 700; box-sizing: border-box; }
+.join .join-primary { border-image: url(/assets/lobby/ui/mobile-approved-v1/primary-action.png) 9 fill / 9px stretch; color: var(--mui-dark-ink); }
+.join .join-primary:disabled { border-image: url(/assets/lobby/ui/mobile-approved-v1/primary-disabled.png) 9 fill / 9px stretch; color: #cbb89a; opacity: 1; cursor: default; }
+.join .join-secondary { border-image: url(/assets/lobby/ui/mobile-approved-v1/secondary-action.png) 9 fill / 9px stretch; color: var(--mui-ink); }
+.join .join-primary:active:not(:disabled), .join .join-secondary:active { transform: translateY(2px); }
+.join button:focus-visible, .join .name-row input:focus-visible { outline: 2px solid #ffe28a; outline-offset: 2px; }
+/* 캐릭터 확인: 왼쪽 액자, 오른쪽 질문·버튼 */
+.join .join-confirm { flex-wrap: nowrap; align-items: center; gap: 22px; padding: 14px 24px; }
+.join .confirm-char { border-style: solid; border-width: 9px; border-image: url(/assets/lobby/ui/mobile-approved-v1/character-preview-frame.png) 9 fill / 9px stretch;
+  width: 128px; height: 168px; box-sizing: border-box; flex: none; display: grid; place-items: end center; padding-bottom: 4px; }
+.join .join-confirm .confirm-col { flex: 1 1 auto; min-width: 0; text-align: center; gap: 8px; }
+.join .confirm-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 4px; }
+/* 동명이인 선택: 후보마다 캐릭터 액자 */
+.join .join-choose { gap: 10px 18px; }
+.join .join-candidate { border-style: solid; border-width: 9px; border-image: url(/assets/lobby/ui/mobile-approved-v1/character-preview-frame.png) 9 fill / 9px stretch;
+  border-radius: 0; background: transparent; color: var(--mui-ink); padding: 4px 10px; min-width: 96px; }
+.join .join-candidate:active { transform: translateY(2px); }
+
+/* 로비: 왼쪽 위 이름 칩, 오른쪽 위 입장 수 칩 */
+.join .lobby-hud { top: var(--mui-top); left: var(--mui-side); right: var(--mui-side-r); justify-content: space-between; flex-wrap: nowrap; gap: 12px; font-size: 15px; }
+.join .lobby-hud .hud-chip { border-style: solid; border-width: 9px; border-image: url(/assets/lobby/ui/mobile-approved-v1/name-chip.png) 9 fill / 9px stretch;
+  background: transparent; border-radius: 0; padding: 1px 8px; min-width: 104px; max-width: 42vw; box-sizing: border-box; color: var(--mui-ink); font-weight: 700;
+  line-height: 18px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.join .lobby-hud .hud-count { border-image: url(/assets/lobby/ui/mobile-approved-v1/count-chip.png) 9 fill / 9px stretch; min-width: 122px; }
+/* 이동 버튼 62 × 54 · 간격 12 · 아래 20 (+ safe-area) — 누르는 동안(is-pressed) / 잠김(is-disabled) 그림 */
+.join .lobby-pad { left: var(--mui-side); bottom: var(--mui-bottom); gap: 12px; }
+.join .lobby-pad.is-frozen { opacity: 1; }
+.join .lobby-move, .join .lobby-move:active { width: 62px; height: 54px; padding: 0; box-sizing: border-box; border-radius: 0; background: transparent;
+  border-style: solid; border-width: 9px; border-image: url(/assets/lobby/ui/mobile-approved-v1/direction-idle.png) 9 fill / 9px stretch;
+  color: var(--mui-ink); font-size: 20px; line-height: 1; display: grid; place-items: center; transform: none; }
+.join .lobby-move.is-pressed { border-image: url(/assets/lobby/ui/mobile-approved-v1/direction-pressed.png) 9 fill / 9px stretch; color: #ffd77a; transform: translateY(1px); }
+.join .lobby-move.is-disabled { border-image: url(/assets/lobby/ui/mobile-approved-v1/direction-disabled.png) 9 fill / 9px stretch; color: #a8977e; }
+/* 탑승 버튼: 문 앞이 아니거나 요청 중 = 흐린 그림, 문 앞 = 금색 */
+.join .lobby-enter { right: var(--mui-side-r); bottom: var(--mui-bottom); width: 212px; min-width: 0; height: 54px; padding: 0 6px; box-sizing: border-box;
+  border-radius: 0; background: transparent; border-style: solid; border-width: 9px;
+  border-image: url(/assets/lobby/ui/mobile-approved-v1/boarding-disabled.png) 9 fill / 9px stretch;
+  color: #c3b195; font-size: 17px; font-weight: 700; box-shadow: none; filter: none; animation: none; opacity: 1; }
+.join .lobby-enter.is-ready { border-image: url(/assets/lobby/ui/mobile-approved-v1/boarding-ready.png) 9 fill / 9px stretch; color: var(--mui-dark-ink);
+  filter: drop-shadow(0 0 6px rgba(255, 214, 120, 0.55)); }
+.join .lobby-enter.is-ready:active { transform: translateY(2px); }
+.join .lobby-enter.is-busy { color: var(--mui-ink); }
+/* 탑승 완료 · 대기: 작은 패널 (역·열차를 가리지 않게 위쪽) */
+.join .entered-panel { top: max(17%, calc(var(--mui-top) + 48px)); transform: translateX(-50%); width: min(372px, 86%); box-sizing: border-box;
+  border-style: solid; border-width: 9px; border-image: url(/assets/lobby/ui/mobile-approved-v1/waiting-panel.png) 9 fill / 9px stretch;
+  background: transparent; border-radius: 0; padding: 6px 14px 8px; gap: 4px; color: var(--mui-ink); font-size: 13px; line-height: 1.45; }
+.join .entered-panel .join-name { color: var(--mui-ink); font-size: 18px; }
+/* 단계 사이 로비·엔딩 광장 안내 줄: 아래 버튼과 겹치지 않게 위 가운데 (두 칩 사이) */
+.join .lobby-guide { top: var(--mui-top); bottom: auto; max-width: calc(100% - 2 * var(--mui-side) - 280px); overflow: hidden; text-overflow: ellipsis;
+  border-width: 9px; border-image: url(/assets/lobby/ui/mobile-approved-v1/name-chip.png) 9 fill / 9px stretch; color: var(--mui-ink); line-height: 18px; padding: 1px 8px; }

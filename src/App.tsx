@@ -18,6 +18,7 @@ import { Stage1Preview } from './dev/Stage1Preview';
 import { Stage2Preview } from './dev/Stage2Preview';
 import { Room2Preview } from './dev/Room2Preview';
 import { LobbyPreview } from './dev/LobbyPreview';
+import { JoinUiPreview } from './dev/JoinUiPreview';
 import { Room3Preview } from './dev/Room3Preview';
 import { GearVaultPlaytest } from './dev/GearVaultPlaytest';
 import { HeadPreview } from './dev/HeadPreview';
@@ -68,6 +69,7 @@ function Menu() {
       <a href="#/room2">STAGE 3 ROOM 2 디자인 미리보기 (서버 무관)</a>
       <a href="#/room3">STAGE 3 ROOM 3 미리보기 (서버 무관)</a>
       <a href="#/lobby">처음 로비 · 주황색 지붕 소망역 검수 (서버 무관, 가상 이름)</a>
+      <a href="#/join-ui">참가자 휴대폰 화면 (승인 모바일 UI, 가상 서버·가상 이름)</a>
       <a href="#/gear-vault">ROOM 3 기어 금고 플레이테스트 (독립 퍼즐 프로토타입)</a>
       <a href="#/head">머리만 교체 테스트 (김하선: 기존 몸 + 승인 머리)</a>
       <a href="#/head?cast=1">걷기 시트 테스트 (이혜진 128 걷기 · 로비 테스트 출연자, ←/→ 직접 조작)</a>
@@ -93,6 +95,7 @@ export function App() {
   if (route.startsWith('room2')) return <Room2Preview />;
   if (route.startsWith('room3')) return <Room3Preview />;
   if (route.startsWith('lobby')) return <LobbyPreview />;
+  if (route.startsWith('join-ui')) return <JoinUiPreview />;
   if (route.startsWith('gear-vault')) return <GearVaultPlaytest />;
   if (route.startsWith('head')) return <HeadPreview />;
   if (route === 'chibi') return <ChibiPreview />;
