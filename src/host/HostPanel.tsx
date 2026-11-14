@@ -13,6 +13,7 @@ import type { OperatorStore } from './operatorStore';
 import { PixelAvatar } from '../shared/PixelAvatar';
 import { CrosswordPanel } from './CrosswordPanel';
 import { LibraryPanel } from './LibraryPanel';
+import { libraryAwardCommands } from './libraryAward';
 import { useStageHandoff } from '../projector/useStageHandoff';
 import { isLibraryStage } from '../game/stage2';
 import { TransitPanel } from './TransitPanel';
@@ -77,12 +78,27 @@ export function HostPanel({ store, ctx, compact }: Props) {
   // 공개 화면 QR 패널 표시 여부 (운영자 화면 기준 마지막 지시; 공개 화면은 새로 열면 기본 표시)
   const [qrShown, setQrShown] = useState(true);
 
+  /**
+   * Stage 2 정답자 클릭 (2026-11-14, Stage 1처럼): 공개 전이면 정답 공개 → 점수 지급을 이어서, 공개 뒤면 점수 지급만.
+   * 지급할 수 없는 사람이면 정답을 공개하지 않고 이유만 보여 준다. 앞 명령이 거절되면 뒤 명령은 보내지 않는다.
+   */
+  const awardInLibrary = async (id: string) => {
+    const plan = libraryAwardCommands(state, ctx, id);
+    if (!plan.ok) { setMessage({ text: plan.error, error: true }); return; }
+    for (const cmd of plan.commands) {
+      const r = await store.dispatch(cmd);
+      if (!r.ok) { setMessage({ text: r.error, error: true }); return; }
+    }
+    setMessage({ text: `${plan.commands.length > 1 ? '정답 공개 · ' : ''}${nameOf(id)} +${q?.points ?? 0}점`, error: false });
+  };
+
   const onParticipantClick = (id: string, boarded: boolean) => {
     if (view.phase === 'lobby') send(boarded ? { type: 'UNBOARD', participantId: id } : { type: 'BOARD', participantId: id });
     else if (view.phase === 'playing') {
       if (!boarded) send({ type: 'BOARD', participantId: id }, `${nameOf(id)} 입장 처리`);
       else if (transit) return; // 단계 사이 로비: 점수 지급 없음, 입구 입장은 참가자 휴대폰으로만
       else if (crossword) setRespondent(respondent === id ? null : id);
+      else if (library) void awardInLibrary(id);
       else send({ type: 'GRANT_EXP', participantId: id }, `${nameOf(id)} +${q?.points ?? 0}점`);
     }
   };

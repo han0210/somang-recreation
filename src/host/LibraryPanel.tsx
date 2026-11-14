@@ -90,7 +90,7 @@ export function LibraryPanel({ view, state, ctx, send, handoffActive = false }: 
 
       <div className="xw-op-actions">
         <button className="accent" disabled={busy || revealed || !question} onClick={() => run({ type: 'REVEAL_ANSWER' }, '정답 공개')}>정답 공개</button>
-        <span className="hint">정답 공개 후 아래 참가자 카드를 눌러 정답자마다 점수 지급 (취소는 아래 기록에서)</span>
+        <span className="hint">아래 참가자 카드에서 정답자를 누르면 바로 정답 공개 + 점수 지급 (Stage 1처럼). 다른 정답자도 카드로 추가 지급, 취소는 아래 기록에서</span>
       </div>
 
       <div className="xw-op-actions">

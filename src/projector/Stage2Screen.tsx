@@ -239,22 +239,33 @@ function SeatCharacter({ p }: { p: PublicParticipant }) {
 }
 
 /**
- * 형제·자매 단상 (최종 시안): 팀 이름판 + 뒷줄 단상 → 뒷줄 캐릭터·이름판 → 앞줄 단상 → 앞줄 캐릭터·이름판 (뒷줄부터 그림).
+ * 형제·자매 단상 (최종 시안): 팀 이름판 + 뒷줄 캐릭터 → 뒷줄 단상 → 뒷줄 이름판 → 앞줄 캐릭터 → 앞줄 단상 → 앞줄 이름판 (뒷줄부터 그림).
+ * 2026-11-14: 캐릭터를 단상(책상) 그림 뒤로 — 책상 뒤에 선 모습 (예전: 단상 위에 캐릭터).
  * 입장한 참가자만 좌석 순(0–4 뒷줄, 5–9 앞줄)으로. 빈 좌석은 단상 그림의 빈 책상 그대로.
  * 캐릭터는 128 칸을 좌석의 잘림 칸(layout.json clip)으로 잘라 그리고, 이름·EXP는 빈 좌석 이름판 그림 위에 앱이 쓴다.
  */
 function Stage2Seats({ view, gains }: { view: PublicView; gains: ScoreGain[] }) {
   const { left, right } = splitSides(view.participants);
-  const seat = (side: 'left' | 'right', p: PublicParticipant, i: number) => {
+  /** 좌석 캐릭터 (2026-11-14: 단상 그림보다 먼저 그려 책상 뒤에 선 모습 — 다리는 책상에 가려짐) */
+  const seatChar = (side: 'left' | 'right', p: PublicParticipant, i: number) => {
     const s = seatBox(side, i);
     const gain = gains.find((g) => g.participantId === p.id);
     return (
-      <div key={p.id} className={`s2-seat ${side} ${gain ? 'scored' : ''}`} data-participant={p.id}>
+      <div key={`${p.id}-char`} className={`s2-seat ${side} ${gain ? 'scored' : ''}`}>
         <div className="s2-char" style={box(s.clip)}>
           <div className="s2-char-body" style={{ left: px(s.cx - L.character.size / 2 - s.clip.x), top: px(s.spriteTop - s.clip.y), width: px(L.character.size), height: px(L.character.size) }}>
             <SeatCharacter p={p} />
           </div>
         </div>
+      </div>
+    );
+  };
+  /** 좌석 이름판·점수 연출 (단상 그림 위) */
+  const seat = (side: 'left' | 'right', p: PublicParticipant, i: number) => {
+    const s = seatBox(side, i);
+    const gain = gains.find((g) => g.participantId === p.id);
+    return (
+      <div key={p.id} className={`s2-seat ${side} ${gain ? 'scored' : ''}`} data-participant={p.id}>
         <div className="s2-seat-plate" style={{ ...box(s.plate), backgroundImage: `url(${A.seatNameplate})` }}>
           <span className="s2-seat-name" style={{ fontSize: px(seatNameFontPx(p.name)) }}>{p.name}</span>
           <span className="s2-seat-score">{p.points} EXP</span>
@@ -276,6 +287,7 @@ function Stage2Seats({ view, gains }: { view: PublicView; gains: ScoreGain[] }) 
         <div className="s2-group" style={box(TEAMS[side].plaque)}>{side === 'left' ? '형제' : '자매'}</div>
         {([0, 1] as const).map((row) => (
           <div key={row} className="s2-team-row">
+            {list.slice(row * 5, row * 5 + 5).map((p, k) => seatChar(side, p, row * 5 + k))}
             <Img url={art[row]} r={TEAMS[side].rows[row]} />
             {list.slice(row * 5, row * 5 + 5).map((p, k) => seat(side, p, row * 5 + k))}
           </div>

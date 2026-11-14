@@ -61,9 +61,11 @@ export const STAGE2_ASSETS = {
     libraryOpen: `${STAGE2_APPROVED_BASE}library-open-passage.png`, // 1920 × 1080, 도착 (문 열린 통로)
     railwayOpen: `${STAGE2_APPROVED_BASE}railway-open-overlay-v3.png`, // 1920 × 97, 열린 통로 바닥용 (레일 v3)
     // 최종 시안 (2026-11-11): 뒷줄·앞줄 단상(610 × 150, 빈 책상 5개씩), 빈 팀 이름판(177 × 56), 빈 좌석 이름판(88 × 42)
-    brothersRear: `${STAGE2_APPROVED_BASE}podium-brothers-rear.png`,
+    // 뒷줄은 정리본 v2 (2026-11-14, ASSET_QA_REPORT「Stage 2 뒷줄 단상 정리 v2」): 맨 아래 5px에 남아 있던 앞줄 상판 조각(파랑·분홍)을 목재 경계로 복원.
+    // 크기·위치는 같다 (610 × 150, y 0–144 픽셀 동일). 원본 podium-*-rear.png는 되돌리기용으로 그대로 둔다.
+    brothersRear: `${STAGE2_APPROVED_BASE}podium-brothers-rear-clean-v2.png`,
     brothersFront: `${STAGE2_APPROVED_BASE}podium-brothers-front.png`,
-    sistersRear: `${STAGE2_APPROVED_BASE}podium-sisters-rear.png`,
+    sistersRear: `${STAGE2_APPROVED_BASE}podium-sisters-rear-clean-v2.png`,
     sistersFront: `${STAGE2_APPROVED_BASE}podium-sisters-front.png`,
     teamPlaquebrothers: `${STAGE2_APPROVED_BASE}team-plaque-brothers.png`,
     teamPlaquesisters: `${STAGE2_APPROVED_BASE}team-plaque-sisters.png`,

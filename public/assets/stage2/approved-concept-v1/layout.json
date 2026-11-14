@@ -24,10 +24,10 @@
     "crownBronze": "/assets/stage3/room1/approved-concept-v1/crown-bronze.png",
     "seatNameplate": "/assets/stage2/approved-concept-v1/seat-nameplate.png",
     "teamPlaquebrothers": "/assets/stage2/approved-concept-v1/team-plaque-brothers.png",
-    "brothersRear": "/assets/stage2/approved-concept-v1/podium-brothers-rear.png",
+    "brothersRear": "/assets/stage2/approved-concept-v1/podium-brothers-rear-clean-v2.png",
     "brothersFront": "/assets/stage2/approved-concept-v1/podium-brothers-front.png",
     "teamPlaquesisters": "/assets/stage2/approved-concept-v1/team-plaque-sisters.png",
-    "sistersRear": "/assets/stage2/approved-concept-v1/podium-sisters-rear.png",
+    "sistersRear": "/assets/stage2/approved-concept-v1/podium-sisters-rear-clean-v2.png",
     "sistersFront": "/assets/stage2/approved-concept-v1/podium-sisters-front.png"
   },
   "common": {
