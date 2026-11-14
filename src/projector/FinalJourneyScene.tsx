@@ -21,7 +21,6 @@ import {
 import { px } from './room3Layout';
 import { TrainPassengers } from './TrainPassengers';
 import { type SeatedPassenger, trainPassengers } from '../lobby/seatedPassengers';
-import { APPROVED_STAGE_TITLES, stageLabel } from '../game/stageNames';
 
 const ms = (v: number) => `${Math.round(v)}ms`;
 const at = (b: Box): CSSProperties => ({ left: px(b.x), top: px(b.y), width: px(b.w), height: px(b.h) });
@@ -65,16 +64,16 @@ export function FinalStageScreen({ view, room, names }: { view: PublicView; room
 }
 
 /**
- * Stage 3 도착 (2026-11-14 사용자 결정): ROOM 3 도착 장면과 같은 터널·열차 도착·정차, 문구는 원래 Stage 3 도착 문구
- * (첫 단계 이야기 문구, 공개 상태의 step.narration). 고장 연출(빨간 신호·경고등·등 꺼짐)은 ROOM 3 브리핑에만 있다.
+ * Stage 3 도착 (2026-11-14 사용자 결정): ROOM 3 도착 장면과 같은 터널·열차 도착·정차, 문구는 Stage 3 도착 브리핑
+ * (JOURNEY_TEXT.arrival 「사라진 종착역」). 고장 연출(빨간 신호·경고등·등 꺼짐)은 ROOM 3 브리핑에만 있다.
+ * 예전 도착 문구(「…사라진 종착역을 향해 출발합니다.」)는 ROOM 3 완료 뒤 수리·출발 문구(JOURNEY_TEXT.repair)에 합쳤다.
  * Stage 3 첫 단계(열차 이동)에서 보이고, 운영자가 ROOM 1을 시작할 때까지 정차한 모습으로 머문다.
  * 기준 시각은 이 화면이 처음 그려진 순간 — Stage 2 완료 전환 중에는 블랙아웃이 걷힐 때(reveal) 처음 그려지므로 그때부터 도착이 시작된다.
  * 장면이 하나뿐이고 CSS 애니메이션이 끝 모습에서 멈추므로(both) 다시 그리기 타이머가 필요 없다. 새로고침하면 도착을 처음부터 다시 보인다 (약 3.6초).
  */
 export function Stage3ArrivalScreen({ view }: { view: PublicView }) {
-  const text = { tag: `${stageLabel(3)} / 도착`, main: APPROVED_STAGE_TITLES[3]!, sub: view.escape?.step.narration ?? null };
   // t는 0 고정: 다시 그려질 때 지연 값이 바뀌면 진행 중인 애니메이션 위치가 밀리므로 바꾸지 않는다
-  return <FinalJourneyScene beat="arrival" t={0} text={text} seated={trainPassengers(view.participants)} />;
+  return <FinalJourneyScene beat="arrival" t={0} seated={trainPassengers(view.participants)} />;
 }
 
 /** 열차 연출 장면 하나 (beat가 바뀌면 key로 새로 그려 애니메이션을 처음부터 — t만큼 지난 지점에서) */
@@ -91,11 +90,14 @@ export function FinalJourneyScene({ beat, t, room, text: textOverride, seated = 
   const lamps = beat === 'malfunction' ? 'off' : beat === 'repair' || beat === 'departure' ? 'on' : null; // 그 밖에는 그림 기본(켜짐)
   // 구간 안 시각 → CSS 지연 (음수 = 이미 지난 만큼)
   const fade = beat === 'terminal' ? T.sceneFadeMs : 0;
-  const arriving = beat === 'arrival' || beat === 'malfunction' || beat === 'terminal';
+  // ROOM 3 시작(malfunction)은 이미 멈춰 있는 소망호에서 시작한다 (2026-11-14: 들어오는 움직임 없음, 문이 열리며 보임)
+  const arriving = beat === 'arrival' || beat === 'terminal';
   const stopAt = arriving ? fade + T.arriveMs : 0;
-  const text = textOverride ?? (beat === 'malfunction' ? JOURNEY_TEXT.malfunction : beat === 'repair' || beat === 'departure' ? JOURNEY_TEXT.repair : JOURNEY_TEXT.terminal);
+  const text = textOverride ?? (beat === 'arrival' ? JOURNEY_TEXT.arrival : beat === 'malfunction' ? JOURNEY_TEXT.malfunction
+    : beat === 'repair' || beat === 'departure' ? JOURNEY_TEXT.repair : JOURNEY_TEXT.terminal);
   // 문구: 도착 장면은 멈춘 뒤, 수리 장면은 바로 뒤, 출발·초대장 구간은 이어지는 장면이라 처음부터 보임
-  const bannerAt = arriving ? stopAt + T.bannerAfterStopMs : beat === 'repair' ? 500 : 0;
+  const bannerAt = arriving || beat === 'malfunction' ? stopAt + T.bannerAfterStopMs : beat === 'repair' ? 500 : 0;
+  // 출발·초대장 구간은 앞 장면 문구(수리·출발 / 종착역)가 이어지므로 바로 보임
   const bannerInstant = beat === 'departure' || beat === 'invitation';
   const style = {
     '--fj-t': ms(-t),
@@ -109,14 +111,21 @@ export function FinalJourneyScene({ beat, t, room, text: textOverride, seated = 
     '--fj-sparks-at': ms(T.sparksFromMs),
     '--fj-sparks': ms(T.sparksToMs - T.sparksFromMs),
   } as CSSProperties;
-  const signal = scene === 'tunnel' ? (beat === 'malfunction' ? 'stop' : 'clear') : null;
+  /**
+   * 신호 (2026-11-14): 바뀌는 순간이 보이게 두 장을 겹친다.
+   *  도착: 초록(다가오는 동안) → 열차가 멈추면 빨강 / ROOM 3 시작: 빨강 / 수리: 빨강 → 초록 / 출발: 초록
+   */
+  const signal: { base: 'stop' | 'clear'; to: 'stop' | 'clear' | null } | null = scene !== 'tunnel' ? null
+    : beat === 'arrival' ? { base: 'clear', to: 'stop' }
+    : beat === 'malfunction' ? { base: 'stop', to: null }
+    : beat === 'repair' ? { base: 'stop', to: 'clear' }
+    : { base: 'clear', to: null };
   const headlights = beat === 'repair' || beat === 'departure';
   return (
     <div className={`fj-screen beat-${beat} scene-${scene}`} style={style} aria-label="소망호 최종 여정">
       <img className="fj-layer fj-bg" src={scene === 'tunnel' ? A.tunnel : A.terminal} alt="" style={at({ x: 0, y: 0, w: 1920, h: 1080 })} />
-      {signal && (
-        <img className={`fj-layer fj-signal ${signal}`} src={signal === 'stop' ? A.signalStop : A.signalClear} alt={signal === 'stop' ? '정지 신호' : '진행 신호'} style={at(SIGNAL)} />
-      )}
+      {signal && <Signal kind={signal.base} />}
+      {signal?.to && <Signal kind={signal.to} switching />}
       <div className="fj-layer fj-train" style={at(train)} data-motion={beat === 'departure' ? 'depart' : arriving ? 'arrive' : 'stop'}>
         <img className="fj-train-img" src={A.train} alt="소망호" style={at({ x: 0, y: 0, w: train.w, h: train.h })} />
         <TrainPassengers seated={seated} style={at({ x: 0, y: 0, w: train.w, h: train.h })} />
@@ -129,6 +138,14 @@ export function FinalJourneyScene({ beat, t, room, text: textOverride, seated = 
       <Banner text={text} kind={beat === 'repair' || beat === 'departure' ? 'ok' : 'info'} instant={bannerInstant} />
       {beat === 'invitation' && room?.invitation && <FinalInvitation room={room} animating={t < 1500} delayMs={0} />}
     </div>
+  );
+}
+
+/** 신호등 한 장. switching이면 장면 안 정해진 순간(도착: 정차, 수리: 시작 직후)에 위에 켜진다 */
+function Signal({ kind, switching = false }: { kind: 'stop' | 'clear'; switching?: boolean }) {
+  return (
+    <img className={`fj-layer fj-signal ${kind}${switching ? ' switch' : ''}`} src={kind === 'stop' ? A.signalStop : A.signalClear}
+      alt={kind === 'stop' ? '정지 신호' : '진행 신호'} style={at(SIGNAL)} />
   );
 }
 

@@ -9,7 +9,7 @@ const STEPS = [
 ] as const;
 const go = (from: number) => stage3JumpTarget(STEPS, from, ['ch3']);
 
-describe('Stage 3 「다음」 한 번에 갈 단계 (방 완료 → 블랙아웃 → 다음 방)', () => {
+describe('Stage 3 「다음」 한 번에 갈 단계 (방 완료 → 문 닫힘 → 다음 방에서 문 열림)', () => {
   it('Stage 3 도착 → ROOM 1', () => expect(go(0)).toBe(2));
   it('ROOM 1 → ROOM 2 (해결·이동·장애물 건너뜀)', () => expect(go(2)).toBe(6));
   it('ROOM 2 → ROOM 3 미션 안내판 (대기 장애물 단계에서 멈춤)', () => expect(go(6)).toBe(9));

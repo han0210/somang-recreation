@@ -80,7 +80,10 @@ export function trainLayers(scale = TRAIN_SCALE) {
 /** 안내 문구 (시안 문구 그대로, Galmuri11) */
 export const JOURNEY_TEXT = {
   malfunction: { tag: 'FINAL STAGE / 도착', main: '소망호의 제어 시스템에 문제가 발생했습니다', sub: '보안 회로를 복구해야 다시 출발할 수 있습니다.' },
-  repair: { tag: 'FINAL STAGE / 복구', main: '소망호 수리 완료!', sub: '목적지 인증 성공 · 소망호가 다시 출발합니다.' },
+  /** Stage 3 도착 브리핑 (2026-11-14 사용자 승인 문구) */
+  arrival: { tag: 'FINAL STAGE / 도착', main: '사라진 종착역', sub: '세 개의 방을 모두 풀어야 소망호가 종착역에 닿을 수 있습니다.' },
+  /** ROOM 3 완료 뒤 수리 → 출발 (한 문구로 이어짐). 2026-11-14: 예전 Stage 3 도착 문구(사라진 종착역을 향해 출발)를 합침 */
+  repair: { tag: 'FINAL STAGE / 복구 · 출발', main: '소망호 수리 완료!', sub: '목적지 인증 성공 · 이제 마지막 목적지, 사라진 종착역을 향해 출발합니다.' },
   terminal: { tag: 'SOMANG EXPRESS / 종착', main: '소망호가 마지막 종착역에 도착했습니다', sub: null },
   plaza: { tag: 'SOMANG EXPRESS / 마지막 여정', main: '종착역에서 크리스마스 광장으로', sub: null },
 } as const;

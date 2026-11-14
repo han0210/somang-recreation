@@ -20,11 +20,8 @@ import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import type { PublicSeasonsRoom, Season, SeasonsAction } from '../game/seasonsRoom';
 import { SEASON_LABEL } from '../game/seasonsRoom';
 import { usePhotoSrc } from '../shared/localPhotos';
-import { doorLeafStyle } from './stage3DoorAssets';
 import { useCompletionSequence } from './roomCompletion';
-
-/** 출구 문 열림 시간 (CSS .sr-exit 애니메이션 2600ms와 같음) */
-const EXIT_DOOR_MS = 2600;
+import { DOOR_CLOSE_MS, StageDoor } from './StageDoor';
 import { BoxIcon, KeyIcon, MEDAL_GROOVE_Y } from './seasonsArt';
 import { R2C, R2C_ANCHORS, R2C_MEDAL_INNER, type R2Rect, r2Box, ROOM2_CONCEPT_ASSETS as A } from './stage3Room2Assets';
 
@@ -53,7 +50,7 @@ export function SeasonsRoomBoard({ room, onAction, busy }: Props) {
   const act = onAction && !busy ? onAction : undefined;
   const fx = useJustBecameTrue(room.photosSolved);
   // 완료 순서 (2026-11-14): 완성 비밀번호(열린 자물쇠) → 출구 문 열림 → 열린 뒤 화면
-  const finish = useCompletionSequence(room.completed, EXIT_DOOR_MS);
+  const finish = useCompletionSequence(room.completed, DOOR_CLOSE_MS);
   const wrong = room.view === 'lock' && !!room.lastUnlock && !room.lastUnlock.correct && room.lastUnlock.code === room.rings.join('');
   const phase = PHASE[room.view];
   const clue = room.view === 'photos' ? room.clues.photos : room.view === 'medallions' ? room.clues.medallions : room.clues.lock;
@@ -85,7 +82,7 @@ export function SeasonsRoomBoard({ room, onAction, busy }: Props) {
         </div>
       </section>
       <Actions room={room} act={act} />
-      {room.completed && finish !== 'reveal' && <ExitOverlay animating={finish === 'door'} />}
+      {room.completed && finish !== 'reveal' && <StageDoor mode={finish === 'door' ? 'closing' : 'closed'} text="두 번째 봉인이 풀렸습니다!" />}
     </div>
   );
 }
@@ -254,15 +251,6 @@ function LockView({ room, act, wrong }: { room: PublicSeasonsRoom; act?: (a: Sea
   );
 }
 
-function ExitOverlay({ animating }: { animating: boolean }) {
-  return (
-    <div className={`sr-exit${animating ? ' animating' : ' done'}`} aria-live="polite">
-      <div className="sr-exit-leaf left" style={doorLeafStyle('left')} />
-      <div className="sr-exit-leaf right" style={doorLeafStyle('right')} />
-      <div className="sr-exit-text">두 번째 봉인이 풀렸습니다!</div>
-    </div>
-  );
-}
 
 /** 값이 이 화면에서 false → true로 바뀐 순간부터 잠깐 true (새로 연 화면·재접속에서는 연출 없이 결과만) */
 function useJustBecameTrue(value: boolean, ms = 2600): boolean {

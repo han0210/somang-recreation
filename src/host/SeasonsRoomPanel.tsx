@@ -18,7 +18,7 @@ interface Props {
   state: GameState;
   ctx: GameContext;
   send: (cmd: GameCommand, success?: string) => Promise<void>;
-  /** Stage 3 「다음」: 다음 방까지 이어서 (2026-11-14, 방 완료 → 블랙아웃 → 다음 방) */
+  /** Stage 3 「다음」: 다음 방까지 이어서 (2026-11-14, 방 완료 → 문 닫힘 → 다음 방에서 문 열림) */
   jump: Stage3Jump | null;
 }
 

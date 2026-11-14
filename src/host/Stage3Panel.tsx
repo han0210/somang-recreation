@@ -43,7 +43,7 @@ export function Stage3Panel({ view, state, ctx, jump }: { view: PublicView; stat
           </>
         ) : <button className="primary" disabled={busy || !!jump.blocked} onClick={() => setConfirm(true)}>다음 ▶ {jump.title}</button>)}
         {jump?.blocked && <span className="hint">{jump.blocked}</span>}
-        {jump && !jump.blocked && <span className="hint">방 사이 장면 없이 블랙아웃 후 바로 넘어갑니다</span>}
+        {jump && !jump.blocked && <span className="hint">방 사이 장면 없이 문이 닫혔다가 다음 방에서 열립니다</span>}
         {!jump && <span className="hint">마지막 단계(엔딩 광장)입니다. 아래 엔딩 패널에서 단체 사진·최종 순위 발표를 진행하세요.</span>}
       </div>
     </section>
