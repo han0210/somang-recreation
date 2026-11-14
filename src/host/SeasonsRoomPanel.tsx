@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { clearLocalPhotos, importLocalPhotos, listLocalPhotoKeys, onLocalPhotosChanged } from '../shared/localPhotos';
 import { localPhotoKeys, type PublicSeasonsRoom, SEASON_LABEL, type SeasonsAction, type SeasonsRoom, seasonsPuzzleIds, validateSeasonsRoom } from '../game/seasonsRoom';
 import type { GameCommand, GameContext, GameState } from '../game/types';
+import type { Stage3Jump } from './stage3Jump';
 import { SeasonsRoomBoard } from '../projector/SeasonsRoomBoard';
 
 interface Props {
@@ -17,9 +18,11 @@ interface Props {
   state: GameState;
   ctx: GameContext;
   send: (cmd: GameCommand, success?: string) => Promise<void>;
+  /** Stage 3 「다음」: 다음 방까지 이어서 (2026-11-14, 방 완료 → 블랙아웃 → 다음 방) */
+  jump: Stage3Jump | null;
 }
 
-export function SeasonsRoomPanel({ room, view, state, ctx, send }: Props) {
+export function SeasonsRoomPanel({ room, view, state, ctx, send, jump }: Props) {
   const es = state.escape;
   const [busy, setBusy] = useState(false);
   const [showAnswers, setShowAnswers] = useState(false);
@@ -28,7 +31,6 @@ export function SeasonsRoomPanel({ room, view, state, ctx, send }: Props) {
   const act = (action: SeasonsAction) => void run({ type: 'ESCAPE_MECH', roomId: room.id, action });
   const ids = seasonsPuzzleIds(room);
   const report = validateSeasonsRoom(room);
-  const nextStep = ctx.escape.steps[es.stepIndex + 1];
   const hintButton = (id: string, list: string[], label: string, unlocked: boolean) => {
     const level = es.hintLevels[id] ?? 0;
     return (
@@ -64,9 +66,9 @@ export function SeasonsRoomPanel({ room, view, state, ctx, send }: Props) {
         </div>
       )}
       <div className="xw-op-actions">
-        <button className="primary" disabled={busy || !view.completed || !nextStep}
-          onClick={() => void run({ type: 'ESCAPE_ADVANCE', toStep: es.stepIndex + 1 }, '다음 단계')}>
-          다음 단계 ▶ {nextStep ? `(${nextStep.title})` : ''}
+        <button className="primary" disabled={busy || !view.completed || !jump || !!jump.blocked}
+          onClick={() => { if (jump) { setBusy(true); void jump.run().finally(() => setBusy(false)); } }}>
+          다음 ▶ {jump ? `(${jump.title})` : ''}
         </button>
         {!view.completed && <span className="hint">출구 자물쇠를 열면 다음 단계로 갈 수 있습니다.</span>}
       </div>

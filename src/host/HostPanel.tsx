@@ -21,6 +21,7 @@ import { PhotoRoomPanel } from './PhotoRoomPanel';
 import { SeasonsRoomPanel } from './SeasonsRoomPanel';
 import { EndingPanel, FinalRoomPanel } from './FinalRoomPanel';
 import { Stage3Panel } from './Stage3Panel';
+import { advanceStage3, type Stage3Jump, stage3JumpTarget } from './stage3Jump';
 import { participantStatus, PARTICIPANT_STATUS_LABEL, summarizeParticipants } from './participantStatus';
 
 interface Props {
@@ -72,6 +73,25 @@ export function HostPanel({ store, ctx, compact }: Props) {
     const r = await store.dispatch(cmd);
     setMessage(r.ok ? (success ? { text: success, error: false } : null) : { text: r.error, error: true });
   };
+
+  /**
+   * Stage 3 「다음」 (2026-11-14): 방 사이 전환 장면 없이 다음 방(멈출 단계)까지 한 칸씩 이어서 보낸다.
+   * Stage3Panel·ROOM 1·ROOM 2 패널의 다음 버튼이 함께 쓴다. 진행 가능 여부는 첫 칸을 기존 규칙으로 확인한다.
+   */
+  const stage3Target = state.escape && ctx.escape ? stage3JumpTarget(ctx.escape.steps, state.escape.stepIndex, (ctx.escape.finalRooms ?? []).map((r) => r.chapterId)) : null;
+  const stage3Jump: Stage3Jump | null = state.escape && ctx.escape && stage3Target !== null ? (() => {
+    const from = state.escape.stepIndex;
+    const title = ctx.escape.steps[stage3Target]!.title;
+    const check = validateCommand(state, { type: 'ESCAPE_ADVANCE', toStep: from + 1 }, ctx, Date.now());
+    return {
+      title,
+      blocked: check.ok ? null : check.error,
+      run: async () => {
+        const r = await advanceStage3((cmd) => store.dispatch(cmd), from, stage3Target);
+        if (r) setMessage(r.ok ? { text: `다음: ${title}`, error: false } : { text: r.error, error: true });
+      },
+    };
+  })() : null;
 
   const nameOf = (id: string) => ctx.participants.find((p) => p.id === id)?.name ?? id;
   const recentGrants = [...state.grants].reverse().slice(0, 12);
@@ -196,11 +216,11 @@ export function HostPanel({ store, ctx, compact }: Props) {
 
       {transit && <TransitPanel view={view} transit={transit} send={async (cmd, ok) => { await send(cmd, ok); }} />}
 
-      {view.phase === 'playing' && !transit && view.escape && <Stage3Panel view={view} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
+      {view.phase === 'playing' && !transit && view.escape && <Stage3Panel view={view} state={state} ctx={ctx} jump={stage3Jump} />}
       {finalRoom && finalView && <FinalRoomPanel room={finalRoom} view={finalView} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
       {plaza && <EndingPanel view={view} send={async (cmd, ok) => { await send(cmd, ok); }} />}
-      {seasonsRoom && seasonsView && <SeasonsRoomPanel room={seasonsRoom} view={seasonsView} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
-      {photoRoom && <PhotoRoomPanel room={photoRoom} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} />}
+      {seasonsRoom && seasonsView && <SeasonsRoomPanel room={seasonsRoom} view={seasonsView} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} jump={stage3Jump} />}
+      {photoRoom && <PhotoRoomPanel room={photoRoom} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} jump={stage3Jump} />}
       {library && <LibraryPanel view={view} state={state} ctx={ctx} send={async (cmd, ok) => { await send(cmd, ok); }} handoffActive={!!handoff} />}
 
       {view.phase === 'playing' && !transit && !crossword && !library && question && (

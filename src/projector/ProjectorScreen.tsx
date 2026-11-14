@@ -30,9 +30,9 @@ import { LibraryClearOverlay, Stage2Screen, useLibraryClear } from './Stage2Scre
 import { isLibraryStage } from '../game/stage2';
 import { PhotoRoomScreen } from './PhotoRoomScreen';
 import { SeasonsRoomScreen } from './SeasonsRoomBoard';
-import { FinalStageScreen, PlazaEntryBanner } from './FinalJourneyScene';
+import { FinalStageScreen, PlazaEntryBanner, Stage3ArrivalScreen } from './FinalJourneyScene';
 import { EndingPlazaOverlay } from './EndingPlazaOverlay';
-import { Stage3StepScreen } from './Stage3StepScreen';
+import { useBlackoutReveal } from './useBlackoutReveal';
 import { usePhotoPhase } from '../shared/photoPhase';
 import { endingScene, transitScene } from '../lobby/geometry';
 
@@ -129,6 +129,11 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
   const photo = usePhotoPhase(plaza?.photo);
   // Stage 3 방·광장이 아닌 단계 (이동·장애물·해결): 공용 단계 화면 (버스 퀴즈 화면 대신)
   const s3Step = view.phase === 'playing' && !transit && !hold && !!view.escape && !photoRoom && !seasons && !finalRoom && !plaza;
+  // 2026-11-14: 첫 단계는 Stage 3 도착(예전 ROOM 3 도착·고장 장면), 나머지 사이 단계는 블랙아웃 (방 완료 → 블랙아웃 → 다음 방)
+  // 예전 공용 단계 화면(Stage3StepScreen)은 쓰지 않는다
+  const s3Arrival = s3Step && view.escape?.step.index === 0;
+  const s3Black = s3Step && !s3Arrival;
+  const s3Reveal = useBlackoutReveal(s3Black);
   const libraryClear = useLibraryClear(view);
   const clearing = useStageClear(view) ?? (libraryClear ? 'library' as const : null);
   // STAGE 1·2 도착·시작 전환 연출 단계 (보이는 모습만, 화면이 계속 켜져 있는 이 단계에서 따라가야 로비 → 브리핑 변화를 실시간으로 안다)
@@ -151,7 +156,9 @@ export function ProjectorScreen({ source, themeFor = defaultThemeFor, closeupCar
           {plazaScene && <EndingPlazaOverlay phase={photo} />}
           {/* 최종 순위: 엔딩 광장 위에 겹쳐 표시 (운영자 ON/OFF). 광장 장면은 뒤에서 그대로 */}
           {plazaScene && plaza?.rankingVisible && <FinalRankingOverlay ranking={view.ranking} />}
-          {s3Step && <Stage3StepScreen view={view} />}
+          {s3Arrival && <Stage3ArrivalScreen />}
+          {s3Black && <div className="stage-handoff-black out" aria-hidden />}
+          {s3Reveal !== null && <div key={s3Reveal} className="stage-handoff-black reveal" aria-hidden />}
           {clearing === 'library' && <LibraryClearOverlay total={libraryClear?.total ?? 0} />}
           {clearing && clearing !== 'library' && <StageClearOverlay title={APPROVED_STAGE_TITLES[1]!} board={clearing === 'no-board' ? null : clearing} />}
           {view.phase !== 'lobby' && !transit && !hold && !crossword && !library && !photoRoom && !seasons && !finalRoom && !plaza && !s3Step && !clearing && <Hud view={view} />}

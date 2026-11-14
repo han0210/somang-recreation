@@ -2,7 +2,7 @@
  * FINAL STAGE 최종 여정 화면 (공개 화면 전용, 조작 없음) — 승인 final-journey-concept-v1 그림을 층별로 쌓는다.
  *
  * - FinalStageScreen: ROOM 3가 있는 단계에서 프로젝터가 그리는 것. 공개 상태(phase·서버 기록 시각)로 연출 구간을 골라
- *   A 도착·고장 → ROOM 3 화면(미션 안내·진행·복구) → B 수리 완료·자동 출발 → C 종착역 도착 → 기존 초대장 순서로 보인다.
+ *   ROOM 3 화면(미션 안내·진행·복구 — 도착·고장 A는 2026-11-14부터 Stage3ArrivalScreen) → B 수리 완료·자동 출발 → C 종착역 도착 → 기존 초대장 순서로 보인다.
  * - PlazaEntryBanner: D. 운영자가 연 엔딩 광장 위에 잠깐 「종착역에서 크리스마스 광장으로」.
  * - 층: 배경(터널·승강장) → 신호 → [열차 묶음: 소망호 v2 → 등 조각(고장: 꺼짐 / 수리·출발: 켜짐) → 경고등 → 전조등 빛 → 복구 불꽃 4칸] → 문구 판 → 초대장.
  *   열차 묶음 안의 모든 층은 같은 원점·배율(trainLayers, 소망호 v2 manifest)이라 열차와 함께 움직인다.
@@ -59,6 +59,17 @@ export function FinalStageScreen({ view, room, names }: { view: PublicView; room
   const { beat, t } = useFinalJourney(view, room);
   if (beat === 'board' || beat === 'restored') return <FinalRoomBoard room={room} names={names} showInvitation={false} />;
   return <FinalJourneyScene key={beat} beat={beat} t={t} room={room} />;
+}
+
+/**
+ * Stage 3 도착 (2026-11-14 사용자 결정: 예전 ROOM 3 도착·고장 장면이 Stage 3 도착).
+ * Stage 3 첫 단계(열차 이동)에서 보인다: 터널에 소망호가 들어와 멈추고 빨간 신호·경고등·고장 문구가 켜진 채로 운영자가 ROOM 1을 시작할 때까지 머문다.
+ * 기준 시각은 이 화면이 처음 그려진 순간 — Stage 2 완료 전환 중에는 블랙아웃이 걷힐 때(reveal) 처음 그려지므로 그때부터 도착이 시작된다.
+ * 장면이 하나뿐이고 CSS 애니메이션이 끝 모습에서 멈추므로(both) 다시 그리기 타이머가 필요 없다. 새로고침하면 도착을 처음부터 다시 보인다 (약 3.6초).
+ */
+export function Stage3ArrivalScreen() {
+  // t는 0 고정: 다시 그려질 때 지연 값이 바뀌면 진행 중인 애니메이션 위치가 밀리므로 바꾸지 않는다
+  return <FinalJourneyScene beat="malfunction" t={0} />;
 }
 
 /** 열차 연출 장면 하나 (beat가 바뀌면 key로 새로 그려 애니메이션을 처음부터 — t만큼 지난 지점에서) */

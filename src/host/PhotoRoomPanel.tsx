@@ -11,18 +11,21 @@
 import { useState } from 'react';
 import { maskPuzzleId, passwordPuzzleId, photoRoomScoring, roomHintId, type PhotoRoom, validatePhotoRoom } from '../game/photoRoom';
 import type { GameCommand, GameContext, GameState } from '../game/types';
+import type { Stage3Jump } from './stage3Jump';
 
 interface Props {
   room: PhotoRoom;
   state: GameState;
   ctx: GameContext;
   send: (cmd: GameCommand, success?: string) => Promise<void>;
+  /** Stage 3 「다음」: 다음 방까지 이어서 (2026-11-14, 방 완료 → 블랙아웃 → 다음 방) */
+  jump: Stage3Jump | null;
 }
 
 /** 정답자 없음 (점수 없이 판정만) */
 const NOBODY = '';
 
-export function PhotoRoomPanel({ room, state, ctx, send }: Props) {
+export function PhotoRoomPanel({ room, state, ctx, send, jump }: Props) {
   const es = state.escape;
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState<Record<number, string>>({});
@@ -48,7 +51,6 @@ export function PhotoRoomPanel({ room, state, ctx, send }: Props) {
   const pwHints = es.hintLevels[pwId] ?? 0;
   const report = validatePhotoRoom(room);
   const step = ctx.escape.steps[es.stepIndex];
-  const nextStep = ctx.escape.steps[es.stepIndex + 1];
   const lastWrong = [...es.attempts].reverse().find((a) => a.puzzleId === pwId && !a.correct);
   const hintInfo = (no: number) => es.roomHints?.[roomHintId(room, no)];
   const revealedCount = room.clues.filter((_, i) => hintInfo(i + 1)).length;
@@ -196,9 +198,9 @@ export function PhotoRoomPanel({ room, state, ctx, send }: Props) {
 
       <div className="xw-op-actions">
         <span className="hint">현재 단계: {step?.title ?? '-'}</span>
-        <button className="primary" disabled={busy || !doorOpen || !nextStep}
-          onClick={() => void run({ type: 'ESCAPE_ADVANCE', toStep: es.stepIndex + 1 }, '다음 단계')}>
-          다음 단계 ▶ {nextStep ? `(${nextStep.title})` : ''}
+        <button className="primary" disabled={busy || !doorOpen || !jump || !!jump.blocked}
+          onClick={() => { if (jump) { setBusy(true); void jump.run().finally(() => setBusy(false)); } }}>
+          다음 ▶ {jump ? `(${jump.title})` : ''}
         </button>
       </div>
     </section>
