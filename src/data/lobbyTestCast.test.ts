@@ -32,14 +32,14 @@ describe('로비 테스트 출연자 (유영훈·반예선 + 슬라이드 파일
     expect(Math.abs(lee.lobbyX - PORTAL_X)).toBeGreaterThan(PORTAL_ENTER_RANGE);
     for (const o of cast.filter((p) => p !== lee)) expect(Math.abs(lee.lobbyX - o.lobbyX)).toBeGreaterThan(40);
   });
-  it('김의종은 걷기 시트(128, 6프레임, 2026-11-12) + 대체 그림은 cast-b128-p64-avg-v2 후보와 같은 바이트, 포털·다른 출연자와 떨어진 자리', () => {
+  it('김의종은 걷기 시트(128, 6프레임, 2026-11-14 발 정렬 v02) + 대체 그림은 cast-b128-p64-avg-v2 후보와 같은 바이트, 포털·다른 출연자와 떨어진 자리', () => {
     const cast = lobbyTestCast();
     const a = cast.find((p) => p.name === '김의종')!;
-    expect(a.avatar.walkSprite).toBe('/assets/characters/test/kim-ui-jong-walk-v01-128x128x6.png');
-    expect(a.avatar.idleSprite).toBe('/assets/characters/test/kim-ui-jong-idle-b128avg-v01-128x128.png');
+    expect(a.avatar.walkSprite).toBe('/assets/characters/test/kim-ui-jong-walk-v02-128x128x6.png');
+    expect(a.avatar.idleSprite).toBe('/assets/characters/test/kim-ui-jong-idle-b128avg-v02-128x128.png');
     expect(a.avatar.idleFacing).toBe('left');
     expect(existsSync(`public${a.avatar.walkSprite}`)).toBe(true);
-    const cand = 'design-references/characters/pipeline/candidates/kim-ui-jong/v01/kim-ui-jong-B128-p64avg-logical-128.png';
+    const cand = 'design-references/characters/pipeline/candidates/kim-ui-jong/v02/kim-ui-jong-B128-p64avg-logical-128.png';
     if (existsSync(cand)) expect(readFileSync(`public${a.avatar.idleSprite}`).equals(readFileSync(cand))).toBe(true);
     expect(a.lobbyX).toBe(PORTAL_X - TEST_LOBBY_OFFSET * 3);
     expect(Math.abs(a.lobbyX - PORTAL_X)).toBeGreaterThan(PORTAL_ENTER_RANGE);
@@ -88,11 +88,11 @@ describe('로비 테스트 출연자 (유영훈·반예선 + 슬라이드 파일
     expect(yoo!.lobbyX).toBeLessThan(PORTAL_X - PORTAL_ENTER_RANGE);
     expect(ban!.lobbyX).toBeGreaterThan(PORTAL_X + PORTAL_ENTER_RANGE);
   });
-  it('유영훈은 걷기 시트(128, 6프레임, 2026-11-12) + 대체 그림은 cast-b128-p64-avg-v2 후보와 같은 바이트', () => {
+  it('유영훈은 걷기 시트(128, 6프레임, 2026-11-14 발 정렬 v02) + 대체 그림은 cast-b128-p64-avg-v2 후보와 같은 바이트', () => {
     const [yoo] = lobbyTestCast();
-    expect(yoo!.avatar.walkSprite).toBe('/assets/characters/test/yoo-young-hoon-walk-v01-128x128x6.png');
-    expect(yoo!.avatar.idleSprite).toBe('/assets/characters/test/yoo-young-hoon-idle-b128avg-v01-128x128.png');
-    const cand = 'design-references/characters/pipeline/candidates/yoo-young-hoon/v01/yoo-young-hoon-B128-p64avg-logical-128.png';
+    expect(yoo!.avatar.walkSprite).toBe('/assets/characters/test/yoo-young-hoon-walk-v02-128x128x6.png');
+    expect(yoo!.avatar.idleSprite).toBe('/assets/characters/test/yoo-young-hoon-idle-b128avg-v02-128x128.png');
+    const cand = 'design-references/characters/pipeline/candidates/yoo-young-hoon/v02/yoo-young-hoon-B128-p64avg-logical-128.png';
     if (existsSync(cand)) expect(readFileSync(`public${yoo!.avatar.idleSprite}`).equals(readFileSync(cand))).toBe(true);
   });
   it('승인된 Idle PNG 복사본을 쓰고, 파일이 원본과 같은 바이트다', () => {

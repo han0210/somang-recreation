@@ -1,0 +1,76 @@
+{
+  "characterId": "noh-tae-yeol",
+  "version": "v02",
+  "source": "noh-tae-yeol-source-v02.png",
+  "originalFilename": "노태열-v01.png",
+  "sha256": "460d654c21a012bc109225fd4092f7ef8d633a51207a5e5d27794a6d59a562a7",
+  "registeredAt": "2026-11-14T02:21:34.157Z",
+  "note": null,
+  "inspection": {
+    "width": 1254,
+    "height": 1254,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1153580,
+      "opaque": 1392,
+      "partial": 417544,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 334,
+      "minY": 55,
+      "maxX": 918,
+      "maxY": 1210,
+      "width": 585,
+      "height": 1156
+    },
+    "opaqueColors": 31528,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7173852062030975,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.51,
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "cell": 3,
+          "score": 0.345,
+          "offsetX": 2,
+          "offsetY": 1
+        },
+        {
+          "cell": 4,
+          "score": 0.257,
+          "offsetX": 2,
+          "offsetY": 0
+        },
+        {
+          "cell": 5,
+          "score": 0.213,
+          "offsetX": 2,
+          "offsetY": 0
+        },
+        {
+          "cell": 6,
+          "score": 0.189,
+          "offsetX": 4,
+          "offsetY": 4
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 71.7%: 아트 재생성 검토 권장"
+    ]
+  }
+}

@@ -17,7 +17,8 @@ const nfc = (s: string) => s.normalize('NFC');
 export const TEST_IDLE_SPRITES: ReadonlyMap<string, string> = new Map([
   // 유영훈 2026-11-12: 승인 그림 approved/유영훈.png(정장, ROSTER test1 v07) → cast-b128-p64-avg-v2 후보 그대로 (원래 왼쪽을 봄).
   // 걷기 시트를 못 불러올 때의 대체 그림. 이전 64×64 그림(다른 옷)은 public에 보존만
-  ['유영훈', '/assets/characters/test/yoo-young-hoon-idle-b128avg-v01-128x128.png'],
+  // 2026-11-14: 발 정렬 승인본 approved/유영훈-v01.png(SHA-256 b5ee958f…) → 후보 yoo-young-hoon/v02 그대로. v01 그림은 보존만
+  ['유영훈', '/assets/characters/test/yoo-young-hoon-idle-b128avg-v02-128x128.png'],
   // 반예선 2026-11-13: 승인 그림 → cast-b128-p64-avg-v2 후보 그대로 (원래 왼쪽). 이전 64×64 그림은 보존만
   ['반예선', '/assets/characters/test/ban-ye-seon-idle-b128avg-v01-128x128.png'],
   // 추천안 A(슬라이드 이동) 파일럿: 승인 원본 → 캐스트 공통 설정 cast-b128-p64-avg-v2(면적평균·64색, 2026-11-12 도트 강도 완화)
@@ -30,16 +31,17 @@ export const TEST_IDLE_SPRITES: ReadonlyMap<string, string> = new Map([
   // v03(아이보리 코트) 그림은 public에 보존만
   ['이혜진', '/assets/characters/test/lee-hye-jin-idle-b128avg-v04-128x128.png'],
   // 2026-11-13 남은 승인 캐릭터 8명 (걷기 전체 미리보기 #/head?cast=all 의 대체 그림, 원래 왼쪽, 테스트 파생본·2026-11-14 사용자 승인)
-  ['노태열', '/assets/characters/test/noh-tae-yeol-idle-b128avg-v01-128x128.png'],
-  ['백창대', '/assets/characters/test/baek-chang-dae-idle-b128avg-v01-128x128.png'],
+  ['노태열', '/assets/characters/test/noh-tae-yeol-idle-b128avg-v02-128x128.png'], // 2026-11-14 발 정렬 승인본 후보 v02 (v01 보존만)
+  ['백창대', '/assets/characters/test/baek-chang-dae-idle-b128avg-v02-128x128.png'], // 2026-11-14 발 정렬 승인본 후보 v02 (v01 보존만)
   ['안우리', '/assets/characters/test/ahn-woo-ri-idle-b128avg-v01-128x128.png'],
   ['이차영', '/assets/characters/test/lee-cha-young-idle-b128avg-v02-128x128.png'], // 2026-11-13 발끝 방향 수정본(approved/이차영-v03.png) 기준
-  ['정병관', '/assets/characters/test/jung-byung-kwan-idle-b128avg-v01-128x128.png'],
-  ['정의찬', '/assets/characters/test/jung-eui-chan-idle-b128avg-v01-128x128.png'],
+  ['정병관', '/assets/characters/test/jung-byung-kwan-idle-b128avg-v02-128x128.png'], // 2026-11-14 발 정렬 승인본 후보 v02 (v01 보존만)
+  ['정의찬', '/assets/characters/test/jung-eui-chan-idle-b128avg-v02-128x128.png'], // 2026-11-14 발 정렬 승인본 후보 v02 (v01 보존만)
   ['양은하', '/assets/characters/test/yang-eun-ha-idle-b128avg-v01-128x128.png'],
   ['윤소정', '/assets/characters/test/yoon-so-jung-idle-b128avg-v01-128x128.png'],
   // 2026-11-12: 김의종(ROSTER person-006 v04)·박예은(person-011 v03) 승인 그림 → cast-b128-p64-avg-v2 후보 그대로 (둘 다 원래 왼쪽을 봄)
-  ['김의종', '/assets/characters/test/kim-ui-jong-idle-b128avg-v01-128x128.png'],
+  // 2026-11-14: 김의종 발 정렬 승인본 approved/김의종-v01.png(SHA-256 a40f6d4b…) → 후보 kim-ui-jong/v02 그대로. v01 그림은 보존만
+  ['김의종', '/assets/characters/test/kim-ui-jong-idle-b128avg-v02-128x128.png'],
   ['박예은', '/assets/characters/test/park-ye-eun-idle-b128avg-v01-128x128.png'],
 ].map(([name, path]) => [nfc(name!), path!]));
 
@@ -52,10 +54,12 @@ export const TEST_WALK_SPRITES: ReadonlyMap<string, string> = new Map([
   ['김하선', '/assets/characters/test/kim-ha-seon-walk-v04-128x128x6.png'],
   // 유영훈 2026-11-12: cast-b128-p64-avg-v2 후보 → 걷기 시트 v01 (design-references/characters/animations/yoo-young-hoon/ 의
   // 같은 바이트 복사본, 2026-11-12 사용자 승인). 눈이 웃는 감은 눈이라 깜빡임 프레임은 대기와 같다
-  ['유영훈', '/assets/characters/test/yoo-young-hoon-walk-v01-128x128x6.png'],
+  // 2026-11-14: 발 정렬 승인본 → 걷기 시트 v02 (공통 생성기 walk_sheet.py, 테스트 파생본·2026-11-14 사용자 승인). v01은 보존만
+  ['유영훈', '/assets/characters/test/yoo-young-hoon-walk-v02-128x128x6.png'],
   // 김의종·박예은 2026-11-12: cast-b128-p64-avg-v2 후보 → 걷기 시트 v01 (design-references/characters/animations/kim-ui-jong/,
   // park-ye-eun/ 의 같은 바이트 복사본, 2026-11-12 사용자 승인)
-  ['김의종', '/assets/characters/test/kim-ui-jong-walk-v01-128x128x6.png'],
+  // 2026-11-14: 김의종 발 정렬 승인본 → 걷기 시트 v02 (공통 생성기 walk_sheet.py, 테스트 파생본·2026-11-14 사용자 승인). v01은 보존만
+  ['김의종', '/assets/characters/test/kim-ui-jong-walk-v02-128x128x6.png'],
   ['박예은', '/assets/characters/test/park-ye-eun-walk-v01-128x128x6.png'],
   // 반예선 2026-11-13: 걷기 시트 v01 (design-references/characters/animations/ban-ye-seon/, 테스트 파생본·2026-11-14 사용자 승인)
   ['반예선', '/assets/characters/test/ban-ye-seon-walk-v01-128x128x6.png'],
@@ -66,12 +70,12 @@ export const TEST_WALK_SPRITES: ReadonlyMap<string, string> = new Map([
   // v03(2026-11-12 승인)은 보존만
   ['이혜진', '/assets/characters/test/lee-hye-jin-walk-v04-128x128x6.png'],
   // 2026-11-13 남은 승인 캐릭터 8명: 공통 생성기 scripts/pipeline/walk_sheet.py → 걷기 시트 v01 (테스트 파생본·2026-11-14 사용자 승인)
-  ['노태열', '/assets/characters/test/noh-tae-yeol-walk-v01-128x128x6.png'],
-  ['백창대', '/assets/characters/test/baek-chang-dae-walk-v01-128x128x6.png'],
+  ['노태열', '/assets/characters/test/noh-tae-yeol-walk-v02-128x128x6.png'], // 2026-11-14 발 정렬 v02, 2026-11-14 사용자 승인 (v01 보존만)
+  ['백창대', '/assets/characters/test/baek-chang-dae-walk-v02-128x128x6.png'], // 2026-11-14 발 정렬 v02, 2026-11-14 사용자 승인 (v01 보존만)
   ['안우리', '/assets/characters/test/ahn-woo-ri-walk-v01-128x128x6.png'],
   ['이차영', '/assets/characters/test/lee-cha-young-walk-v02-128x128x6.png'], // v02: 발끝 방향 수정본 기준 (v01은 보존만)
-  ['정병관', '/assets/characters/test/jung-byung-kwan-walk-v01-128x128x6.png'],
-  ['정의찬', '/assets/characters/test/jung-eui-chan-walk-v01-128x128x6.png'],
+  ['정병관', '/assets/characters/test/jung-byung-kwan-walk-v02-128x128x6.png'], // 2026-11-14 발 정렬 v02, 2026-11-14 사용자 승인 (v01 보존만)
+  ['정의찬', '/assets/characters/test/jung-eui-chan-walk-v02-128x128x6.png'], // 2026-11-14 발 정렬 v02, 2026-11-14 사용자 승인 (v01 보존만)
   ['양은하', '/assets/characters/test/yang-eun-ha-walk-v01-128x128x6.png'],
   ['윤소정', '/assets/characters/test/yoon-so-jung-walk-v01-128x128x6.png'],
 ].map(([name, path]) => [nfc(name!), path!]));

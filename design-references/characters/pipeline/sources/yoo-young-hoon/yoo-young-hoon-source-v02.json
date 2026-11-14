@@ -1,0 +1,76 @@
+{
+  "characterId": "yoo-young-hoon",
+  "version": "v02",
+  "source": "yoo-young-hoon-source-v02.png",
+  "originalFilename": "유영훈-v01.png",
+  "sha256": "b5ee958fdfdb3bfc5e28bcf58a916ba18c4b352dba46a4433b041c27ca8f2e94",
+  "registeredAt": "2026-11-13T17:32:21.413Z",
+  "note": null,
+  "inspection": {
+    "width": 1254,
+    "height": 1254,
+    "header": {
+      "bitDepth": 8,
+      "colorType": 6
+    },
+    "alpha": {
+      "transparent": 1177958,
+      "opaque": 1178,
+      "partial": 393380,
+      "hasTransparency": true
+    },
+    "bbox": {
+      "minX": 360,
+      "minY": 99,
+      "maxX": 894,
+      "maxY": 1174,
+      "width": 535,
+      "height": 1076
+    },
+    "opaqueColors": 34570,
+    "grid": {
+      "cell": 1,
+      "offsetX": 0,
+      "offsetY": 0,
+      "confidence": 0,
+      "gradientRatio": 0.7251414354226876,
+      "top": [
+        {
+          "cell": 2,
+          "score": 0.505,
+          "offsetX": 1,
+          "offsetY": 1
+        },
+        {
+          "cell": 3,
+          "score": 0.358,
+          "offsetX": 0,
+          "offsetY": 0
+        },
+        {
+          "cell": 4,
+          "score": 0.262,
+          "offsetX": 3,
+          "offsetY": 3
+        },
+        {
+          "cell": 5,
+          "score": 0.208,
+          "offsetX": 0,
+          "offsetY": 3
+        },
+        {
+          "cell": 6,
+          "score": 0.19,
+          "offsetX": 0,
+          "offsetY": 3
+        }
+      ]
+    },
+    "nativeCharacterSize": null,
+    "warnings": [
+      "정수배 픽셀 격자를 찾지 못함: 목표 높이 기준 샘플링으로 처리 (손실 가능)",
+      "부드러운 그라데이션 비율 72.5%: 아트 재생성 검토 권장"
+    ]
+  }
+}
