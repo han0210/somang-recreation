@@ -13,6 +13,7 @@
 
 - **Stage 3 도착** = ROOM 3와 같은 터널 도착·정차 장면, 고장 연출 없이 원래 Stage 3 도착 문구(FINAL STAGE / 도착 · ESCAPE ROOM · 첫 단계 이야기 문구). Stage 2 완료 → 블랙아웃 → 이 장면 (첫 단계 s01, `Stage3ArrivalScreen`).
 - **방 사이 전환 장면 없음**: 방 완료 → 블랙아웃 → 다음 방. 사이 단계(해결·이동·장애물)는 공개 화면에서 검은 화면으로만 지나간다 (`useBlackoutReveal`). 예전 공용 단계 화면 `Stage3StepScreen`은 쓰지 않는다.
+- **방 전환 문** (2026-11-14): ROOM 1 → 2(`.pr-door-leaf`)·ROOM 2 → 3(`.sr-exit-leaf`) 문 열림은 기존 방식(방향·시간·계단식·동작 줄이기·문구) 그대로, 문짝만 승인 그림 `public/assets/stage3/transition-doors/v1/door-leaf-left·right.png`(각 960×1080, `stage3DoorAssets.ts`). 방 완료 순서(두 방 공통, `roomCompletion.ts`): 완성 비밀번호 3초 → 문 열림 → 열린 뒤 화면. 그다음 운영자 「다음 ▶」 → 블랙아웃 → 다음 방.
 - **ROOM 3 시작**: ROOM 2 완료 → 블랙아웃 → 도착·고장 장면(ROOM 3 브리핑: 빨간 신호·경고등·「소망호의 제어 시스템에 문제가 발생했습니다」) → ROOM 3 미션 안내판 (원래대로). 해결 뒤 수리·출발·종착역·초대장은 그대로.
 - **운영자**: 「다음 ▶」 한 번 = 다음 멈출 단계(방 조사·ROOM 3 대기·엔딩)까지 `ESCAPE_ADVANCE`를 한 칸씩 이어 보낸다 (`src/host/stage3Jump.ts`). 멈춤 순서: s01 → s03 → s07 → s10 → s11 → s12.
 - 서버 대본(12단계)·검증 규칙·콘텐츠는 바꾸지 않았다 → 서버 함수 재배포·새 seed 불필요, Vercel 배포만.

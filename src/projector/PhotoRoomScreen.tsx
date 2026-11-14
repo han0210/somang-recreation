@@ -20,12 +20,14 @@
  * - 문이 열리는 연출은 표시일 뿐이며 진행·완료 판정은 엔진 상태(doorOpen)가 결정한다.
  */
 import { maskRankName } from './rankName';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { DEFAULT_CONFIG } from '../game/config';
 import { levelFromExp } from '../game/level';
 import type { PublicPhotoRoom } from '../game/photoRoom';
 import type { PublicView } from '../game/publicView';
 import { usePhotoSrc } from '../shared/localPhotos';
+import { doorLeafStyle } from './stage3DoorAssets';
+import { useCompletionSequence } from './roomCompletion';
 import {
   type ConceptRect, conceptBox, faceMaskBox, fitPhotoBox, R1C, R1C_CARD, R1C_HINT_ROWS, R1C_RANK_ROWS, R1C_WHEEL_FACE, R1C_WHEELS,
   ROOM1_CONCEPT_ASSETS as A, ROOM1_FACE_MASKS,
@@ -53,7 +55,8 @@ export function revealImageStyle(box: { left: number; top: number; width: number
 
 export function PhotoRoomScreen({ view }: { view: PublicView }) {
   const room = view.escape?.photoRoom;
-  const doorFx = useDoorOpening(room ?? null);
+  // 완료 순서 (2026-11-14): 완성 비밀번호 → 문 열림 → 열린 뒤 화면(원본 사진)
+  const finish = useCompletionSequence(room?.doorOpen ?? false, DOOR_FX_MS);
   if (!room) return null;
   const solvedCount = room.masks.filter((m) => m.solved).length;
   // 가면 오답 표시: 직전 제출이 이 방의 가면 퍼즐이고 틀렸을 때 그 카드만 (이름은 보여 주지 않음)
@@ -76,9 +79,9 @@ export function PhotoRoomScreen({ view }: { view: PublicView }) {
       <RankingPanel ranking={view.ranking} />
       <HintPanel room={room} nameOf={nameOf} />
       <MaskCards room={room} wrongMask={wrongMask} />
-      {/* 문이 열리는 연출이 끝나면 팝업을 내려 원본 사진을 보여 준다 (연출 중에는 문짝이 덮음) */}
-      {room.passwordUnlocked && !(room.doorOpen && !doorFx) && <PasswordPopup room={room} />}
-      {(doorFx || room.doorOpen) && <DoorOverlay animating={doorFx} />}
+      {/* 완성 비밀번호를 먼저 보여 주고(reveal), 문이 열리는 동안(door)은 문짝이 덮고, 연출이 끝나면 팝업을 내려 원본 사진을 보여 준다 */}
+      {room.passwordUnlocked && !(room.doorOpen && finish === null) && <PasswordPopup room={room} />}
+      {room.doorOpen && finish !== 'reveal' && <DoorOverlay animating={finish === 'door'} />}
     </div>
   );
 }
@@ -244,29 +247,10 @@ function PasswordPopup({ room }: { room: PublicPhotoRoom }) {
 function DoorOverlay({ animating }: { animating: boolean }) {
   return (
     <div className={`pr-door${animating ? ' animating' : ' done'}`} aria-live="polite">
-      <div className="pr-door-leaf left" />
-      <div className="pr-door-leaf right" />
+      <div className="pr-door-leaf left" style={doorLeafStyle('left')} />
+      <div className="pr-door-leaf right" style={doorLeafStyle('right')} />
       <div className="pr-door-text">첫 번째 문이 열렸습니다!</div>
     </div>
   );
 }
 
-/**
- * doorOpen이 이 화면에서 false → true로 바뀐 순간에만 연출 (새로 연 화면·재접속은 이미 열린 상태를 정지 화면으로 보여 준다).
- */
-function useDoorOpening(room: PublicPhotoRoom | null): boolean {
-  const open = room?.doorOpen ?? false;
-  const prev = useRef<boolean | null>(null);
-  const [fx, setFx] = useState(false);
-  useEffect(() => {
-    const was = prev.current;
-    prev.current = open;
-    if (was === false && open) {
-      setFx(true);
-      const t = window.setTimeout(() => setFx(false), DOOR_FX_MS);
-      return () => window.clearTimeout(t);
-    }
-    return undefined;
-  }, [open]);
-  return fx;
-}
