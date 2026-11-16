@@ -1478,3 +1478,7 @@ button.r3-hintbar:disabled { opacity: .6; cursor: default; }
 /* 운영자 엔딩 패널 시상 버튼 (2026-11-14): 크게 */
 .end-award-btn { font-size: 1.15em; font-weight: 700; padding: 0.6em 1.4em; }
 .end-award-btn.on { background: #6b4a12; color: #ffe9a8; border-color: #e8c36f; }
+/* 시상 카드 캐릭터 (2026-11-16, FinalRankingOverlay WinnerCharacter): 승인 128 그림을 모든 순위에서 같은 크기로 (1920 화면에서 원본 1:1), 선명한 픽셀 */
+.frk-char { display: block; width: calc(var(--px) * 64); height: calc(var(--px) * 64); image-rendering: pixelated; flex: none; }
+.frk-char-walk { background-repeat: no-repeat; background-size: 600% 100%; background-position: 0 0; }
+.frk-char-fallback { display: flex; align-items: flex-end; justify-content: center; }
